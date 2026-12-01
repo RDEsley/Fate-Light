@@ -8,13 +8,26 @@ export type AlertSource = AttentionItem["source"];
 export type AlertBucket = "later" | "overdue" | "week";
 
 /** Mesmos nomes das frequências de cobrança, para as duas agendas falarem a mesma língua. */
-export const alertRecurrenceValues = ["none", "weekly", "monthly", "annual"] as const;
+export const alertRecurrenceValues = [
+  "none",
+  "weekly",
+  "biweekly",
+  "monthly",
+  "bimonthly",
+  "quarterly",
+  "semiannual",
+  "annual",
+] as const;
 export type AlertRecurrence = (typeof alertRecurrenceValues)[number];
 
 export const alertRecurrences: { label: string; value: AlertRecurrence }[] = [
   { label: "Não repetir", value: "none" },
   { label: "Toda semana", value: "weekly" },
+  { label: "A cada 2 semanas", value: "biweekly" },
   { label: "Todo mês", value: "monthly" },
+  { label: "A cada 2 meses", value: "bimonthly" },
+  { label: "A cada 3 meses", value: "quarterly" },
+  { label: "A cada 6 meses", value: "semiannual" },
   { label: "Todo ano", value: "annual" },
 ];
 
@@ -66,7 +79,7 @@ export type AlertRow = {
 };
 
 export const alertSources: Record<AlertSource, { label: string; open: string; plural: string }> = {
-  adjustment: { label: "Reajuste", open: "Abrir cliente", plural: "Reajustes" },
+  adjustment: { label: "Reajuste", open: "Abrir serviço", plural: "Reajustes" },
   charge: { label: "Cobrança", open: "Abrir cobrança", plural: "Cobranças" },
   domain: { label: "Domínio", open: "Abrir domínio", plural: "Domínios" },
   expense: { label: "Despesa", open: "Abrir despesa", plural: "Despesas" },
