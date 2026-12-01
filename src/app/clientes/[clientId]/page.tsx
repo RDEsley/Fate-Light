@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -6,6 +6,7 @@ import { z } from "zod";
 import { AccountShell } from "@/app/_components/account-shell";
 import { ChargeRow, chargeListColumns, chargeListLabels } from "@/app/cobrancas/charge-row";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { FocusRecord } from "@/components/ui/focus-record";
 import { FormPanel } from "@/components/ui/form-panel";
 import { Icon } from "@/components/ui/icon";
 import { OpenPanelLink } from "@/components/ui/open-panel-link";
@@ -14,7 +15,13 @@ import { clientEntityTypeLabel } from "@/features/clients/entity-schemas";
 import { clientStatusInfo, isBillableClientStatus } from "@/features/clients/status";
 import { ClientStatusChip } from "@/features/clients/status-chip";
 import { toFiscalDocumentKind } from "@/features/documents/fiscal-document";
-import { formatCurrency, isoDateInTimeZone, isoDateOfInstant } from "@/features/mvp/format";
+import { alertDeadline, alertRecurrences } from "@/features/alerts/board";
+import {
+  formatCurrency,
+  formatDatePtBr,
+  isoDateInTimeZone,
+  isoDateOfInstant,
+} from "@/features/mvp/format";
 import { type BillingFrequency } from "@/features/mvp/recurrence";
 import { ownRevenue } from "@/features/mvp/schemas";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
@@ -58,6 +65,7 @@ export default async function ClientDetailsPage({
   searchParams: Promise<{
     action?: string;
     entity?: string;
+    focus?: string;
     serviceId?: string;
     status?: string;
   }>;
@@ -84,6 +92,7 @@ export default async function ClientDetailsPage({
     { data: domainRows },
     { data: expenseRows },
     { data: otherClients },
+    { data: clientAlerts },
   ] = await Promise.all([
     context.supabase
       .from("clients")
@@ -150,6 +159,15 @@ export default async function ClientDetailsPage({
       .is("archived_at", null)
       .order("name")
       .limit(200),
+    // Lembretes avulsos vinculados a este cliente: é para cá que "Abrir cliente" da central leva.
+    context.supabase
+      .from("manual_alerts")
+      .select("id, title, due_on, severity, recurrence")
+      .eq("client_id", clientId.data)
+      .eq("workspace_id", context.workspaceId)
+      .eq("state", "open")
+      .order("due_on")
+      .limit(20),
   ]);
   if (error || servicesError || catalogError || !client) notFound();
 
@@ -251,6 +269,7 @@ export default async function ClientDetailsPage({
       title={client.name}
     >
       <ClientStatusMessage status={parameters.status} />
+      <FocusRecord targetId={parameters.focus} />
       <div className="page-toolbar">
         <Link className="button button--ghost button--small" href="/clientes">
           <Icon className="size-4" name="arrow-left" /> Clientes
@@ -259,6 +278,14 @@ export default async function ClientDetailsPage({
           {archived ? null : (
             <Link className="button button--secondary" href={`/clientes/${client.id}/editar`}>
               <Icon className="size-4" name="edit" /> Editar cliente
+            </Link>
+          )}
+          {archived ? null : (
+            <Link
+              className="button button--secondary"
+              href={`/alertas?client=${client.id}#criar-alerta` as Route}
+            >
+              <Icon className="size-4" name="bell" /> Novo lembrete
             </Link>
           )}
           {billable ? (
@@ -457,13 +484,38 @@ export default async function ClientDetailsPage({
         </section>
       ) : null}
 
-      {archived ? null : (
-        <ClientWhatsAppCard
-          clientId={client.id}
-          clientName={client.name}
-          clientPhone={client.phone}
-        />
-      )}
+      {clientAlerts?.length ? (
+        <section className="panel-card mt-4" id="lembretes">
+          <div className="section-heading mb-4">
+            <span className="section-heading__icon bg-warning-soft text-warning">
+              <Icon name="bell" />
+            </span>
+            <div>
+              <h2>Lembretes deste cliente</h2>
+              <p>Alertas abertos vinculados a ele. Edite, adie ou resolva na central de alertas.</p>
+            </div>
+          </div>
+          <ul className="grid gap-2">
+            {clientAlerts.map((alert) => {
+              const deadline = alertDeadline(alert.due_on, today);
+              const recurrence = alertRecurrences.find(({ value }) => value === alert.recurrence);
+              return (
+                <li key={alert.id}>
+                  <Link className="helper-note" href={`/alertas?focus=manual-${alert.id}` as Route}>
+                    <Icon className="size-4" name="bell" />
+                    <span>
+                      <strong>{alert.title}</strong> · {formatDatePtBr(alert.due_on)} ·{" "}
+                      {deadline.label}
+                      {alert.severity === "danger" ? " · Urgente" : ""}
+                      {recurrence && recurrence.value !== "none" ? ` · ${recurrence.label}` : ""}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
 
       <section className="panel-card mt-4" id="servicos">
         <div className="section-heading mb-4">
@@ -731,6 +783,14 @@ export default async function ClientDetailsPage({
           />
         </section>
       ) : null}
+
+      {archived ? null : (
+        <ClientWhatsAppCard
+          clientId={client.id}
+          clientName={client.name}
+          clientPhone={client.phone}
+        />
+      )}
 
       {!archived ? (
         <section className="mt-4">

@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { AccountShell } from "@/app/_components/account-shell";
 import { Icon } from "@/components/ui/icon";
+import { FocusRecord } from "@/components/ui/focus-record";
 import { FormPanel } from "@/components/ui/form-panel";
 import { StatusToast } from "@/components/ui/toaster";
 import { getAttentionItems } from "@/features/alerts/attention";
@@ -18,6 +19,7 @@ export const metadata: Metadata = { title: "Alertas" };
 
 const statusMessages: Record<string, { message: string; tone: "error" | "success" | "warning" }> = {
   created: { message: "Alerta criado. Ele já está no seu radar.", tone: "success" },
+  deleted: { message: "Alerta excluído.", tone: "success" },
   error: { message: "Não foi possível salvar o alerta. Tente novamente.", tone: "error" },
   "expense-already-settled": {
     message: "Esta despesa já estava paga. Nenhuma nova ocorrência foi criada.",
@@ -44,14 +46,15 @@ const statusMessages: Record<string, { message: string; tone: "error" | "success
   repeated: { message: "Alerta resolvido. O próximo já está agendado.", tone: "success" },
   resolved: { message: "Alerta resolvido e retirado da lista aberta.", tone: "success" },
   snoozed: { message: "Alerta adiado. A nova data já vale no radar.", tone: "success" },
+  updated: { message: "Alerta atualizado.", tone: "success" },
 };
 
 export default async function AlertsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ client?: string; focus?: string; status?: string }>;
 }) {
-  const { status } = await searchParams;
+  const { client: clientParam, focus, status } = await searchParams;
   const context = await requireWorkspaceContext();
   const [attention, { data: clients }] = await Promise.all([
     getAttentionItems(context),
@@ -65,6 +68,15 @@ export default async function AlertsPage({
   const today = isoDateInTimeZone(context.workspaceTimezone);
   const rows = toAlertRows(attention.items, today);
   const feedback = status ? (statusMessages[status] ?? statusMessages.error) : null;
+  const clientOptions = (clients ?? []).map((client) => ({
+    id: client.id,
+    name: client.name,
+    status: client.commercial_status,
+    tradeName: client.trade_name,
+  }));
+  // `?client=` vem do botão "Novo lembrete" da ficha: abre o formulário já com o cliente.
+  const presetClientId = clientOptions.find((client) => client.id === clientParam)?.id;
+  const focusId = rows.some((row) => row.id === focus) ? focus : undefined;
 
   return (
     <AccountShell
@@ -80,16 +92,15 @@ export default async function AlertsPage({
       title="Central de alertas"
     >
       {feedback ? <StatusToast message={feedback.message} tone={feedback.tone} /> : null}
-      <FormPanel className="mb-5" description="Lembrete interno com data" title="Criar alerta">
-        <ManualAlertForm
-          clients={(clients ?? []).map((client) => ({
-            id: client.id,
-            name: client.name,
-            status: client.commercial_status,
-            tradeName: client.trade_name,
-          }))}
-          today={today}
-        />
+      <FocusRecord targetId={focusId} />
+      <FormPanel
+        className="mb-5"
+        defaultOpen={Boolean(presetClientId)}
+        description="Lembrete interno com data"
+        id="criar-alerta"
+        title="Criar alerta"
+      >
+        <ManualAlertForm clients={clientOptions} defaultClientId={presetClientId} today={today} />
       </FormPanel>
 
       {attention.total > rows.length ? (
@@ -101,7 +112,13 @@ export default async function AlertsPage({
       ) : null}
 
       {rows.length ? (
-        <AlertBoard rows={rows} total={attention.total} />
+        <AlertBoard
+          clients={clientOptions}
+          focusId={focusId}
+          rows={rows}
+          today={today}
+          total={attention.total}
+        />
       ) : (
         <section className="empty-state">
           <span className="empty-state__icon">
