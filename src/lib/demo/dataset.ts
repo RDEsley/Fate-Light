@@ -313,6 +313,7 @@ export function buildDemoDataset(today: string) {
       ...audit,
       additional_fee: 0,
       additional_fee_is_revenue: true,
+      billing_day: Number(values.due_date.slice(8, 10)),
       cancel_reason: null,
       cancel_reason_code: null,
       cancelled_at: null,
@@ -497,6 +498,7 @@ export function buildDemoDataset(today: string) {
       Partial<Row<"expenses">>,
   ): Row<"expenses"> => ({
     ...audit,
+    billing_day: Number(values.due_date.slice(8, 10)),
     client_entity_id: null,
     client_id: null,
     expense_type: "fixed",
