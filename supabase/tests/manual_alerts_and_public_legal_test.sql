@@ -1,6 +1,6 @@
 begin;
 
-select plan(16);
+select plan(17);
 
 select ok(
   (select relrowsecurity and relforcerowsecurity
@@ -77,11 +77,15 @@ select throws_ok(
   null,
   'Repetição fora das opções é recusada'
 );
+select lives_ok(
+  $$update public.manual_alerts set recurrence = 'quarterly' where title = 'Enviar relatório'$$,
+  'Owner edita a repetição para a cada 3 meses'
+);
 select throws_ok(
-  $$update public.manual_alerts set recurrence = 'none'$$,
-  '42501',
+  $$update public.manual_alerts set recurrence = 'daily' where title = 'Enviar relatório'$$,
+  '23514',
   null,
-  'Vínculo e repetição não mudam depois de criados'
+  'Edição também recusa repetição fora das opções'
 );
 reset role;
 
@@ -120,7 +124,7 @@ reset role;
 select set_config('request.jwt.claim.sub', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', true);
 delete from public.clients where id = 'dddddddd-0001-4ddd-8ddd-dddddddddddd';
 select results_eq(
-  $$select count(*) from public.manual_alerts where title = 'Enviar relatório' and client_id is null and recurrence = 'monthly'$$,
+  $$select count(*) from public.manual_alerts where title = 'Enviar relatório' and client_id is null and recurrence = 'quarterly'$$,
   array[1::bigint],
   'Excluir o cliente mantém o lembrete, apenas sem o vínculo'
 );
