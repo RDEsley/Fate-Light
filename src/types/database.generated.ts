@@ -207,6 +207,7 @@ export type Database = {
         Row: {
           additional_fee: number
           additional_fee_is_revenue: boolean
+          billing_day: number | null
           cancel_reason: string | null
           cancel_reason_code: string | null
           cancelled_at: string | null
@@ -235,6 +236,7 @@ export type Database = {
         Insert: {
           additional_fee?: number
           additional_fee_is_revenue?: boolean
+          billing_day?: number | null
           cancel_reason?: string | null
           cancel_reason_code?: string | null
           cancelled_at?: string | null
@@ -263,6 +265,7 @@ export type Database = {
         Update: {
           additional_fee?: number
           additional_fee_is_revenue?: boolean
+          billing_day?: number | null
           cancel_reason?: string | null
           cancel_reason_code?: string | null
           cancelled_at?: string | null
@@ -890,6 +893,7 @@ export type Database = {
       expenses: {
         Row: {
           amount: number
+          billing_day: number | null
           category: string
           client_entity_id: string | null
           client_id: string | null
@@ -912,6 +916,7 @@ export type Database = {
         }
         Insert: {
           amount: number
+          billing_day?: number | null
           category: string
           client_entity_id?: string | null
           client_id?: string | null
@@ -934,6 +939,7 @@ export type Database = {
         }
         Update: {
           amount?: number
+          billing_day?: number | null
           category?: string
           client_entity_id?: string | null
           client_id?: string | null
