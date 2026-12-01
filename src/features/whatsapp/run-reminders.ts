@@ -45,6 +45,9 @@ function groupReminders(reminders: ClaimedReminder[]) {
   const groups = new Map<string, ClaimedReminder[]>();
   for (const reminder of reminders) {
     const key = [
+      // Credencial e Pix entram na chave: dois workspaces com o mesmo número não se misturam.
+      reminder.access_token,
+      reminder.pix_key,
       reminder.phone_number_id,
       reminder.template_name,
       reminder.recipient_phone,
