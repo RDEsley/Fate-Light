@@ -50,10 +50,12 @@ export async function sendTemplateMessage(
 /** Confere `X-Hub-Signature-256` (HMAC-SHA256 do corpo bruto com o app secret). */
 export function isValidWebhookSignature(rawBody: string, header: string | null, secret: string) {
   if (!header?.startsWith("sha256=")) return false;
+  // Compara bytes, não caracteres: um cabeçalho com acento tem mais bytes do que caracteres e
+  // derrubaria timingSafeEqual em vez de só ser recusado.
   const expected = createHmac("sha256", secret).update(rawBody, "utf8").digest("hex");
-  const received = header.slice("sha256=".length);
-  if (received.length !== expected.length) return false;
-  return timingSafeEqual(Buffer.from(received, "utf8"), Buffer.from(expected, "utf8"));
+  const left = Buffer.from(header.slice("sha256=".length), "utf8");
+  const right = Buffer.from(expected, "utf8");
+  return left.length === right.length && timingSafeEqual(left, right);
 }
 
 export type WebhookStatus = {
