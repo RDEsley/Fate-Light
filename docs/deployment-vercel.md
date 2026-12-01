@@ -89,9 +89,8 @@ Sem as quatro variáveis acima, as rotas respondem 503 e nada é enviado. Para l
 1. Na Meta, crie um app com o produto WhatsApp e um número da WhatsApp Cloud API.
 2. Gere um token permanente de usuário do sistema com `whatsapp_business_messaging`.
 3. Crie e aprove templates de categoria **Utilidade** com cinco variáveis no corpo, nesta ordem:
-   nome do contato, serviço, valor, vencimento e chave PIX. Exemplo:
-   `Olá, {{1}}! Hoje é o dia do pagamento referente a {{2}}. Valor: {{3}}. Vencimento: {{4}}.
-   PIX: {{5}}. Após o pagamento, envie o comprovante por aqui.` Um cabeçalho de imagem é opcional.
+   nome do contato, serviço, valor, vencimento e chave PIX. O texto
+   pronto de cada um está em **Configurações → WhatsApp**. Um cabeçalho de imagem é opcional.
 4. Em Webhooks, use `https://seu-dominio/api/webhooks/whatsapp`, o mesmo
    `WHATSAPP_WEBHOOK_VERIFY_TOKEN` e assine o campo `messages`.
 5. (veja docs/whatsapp-setup.md) No Fate Light, preencha **Configurações → WhatsApp** e ative cada cliente na ficha dele.
