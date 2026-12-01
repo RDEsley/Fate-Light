@@ -2162,6 +2162,7 @@ export type Database = {
         Args: {
           p_delivery_id: string
           p_error_message?: string
+          p_retry?: boolean
           p_wa_message_id?: string
         }
         Returns: undefined
@@ -2204,10 +2205,6 @@ export type Database = {
           p_payment_method: string
         }
         Returns: string
-      }
-      settle_client_service_charges: {
-        Args: { p_payment_method: string; p_service_id: string }
-        Returns: number
       }
       settle_expense_and_schedule_next: {
         Args: { p_expense_id: string; p_paid_on?: string }

@@ -57,3 +57,9 @@ contato e os dados da cobrança, configurada por cliente.
 ## Verificação
 
 pgTAP `whatsapp_charge_reminders_test.sql`; Vitest em `src/features/whatsapp/`.
+
+## Atualização em 2026-12-01
+
+A repetição no mesmo dia vale só quando o pedido não chegou à Meta ou foi recusado. Sem resposta
+(tempo esgotado, conexão interrompida, 502/504 ou aceite sem id) a mensagem pode ter saído: o envio
+fica como falha e não é repetido, porque cobrar duas vezes é pior que deixar de lembrar.

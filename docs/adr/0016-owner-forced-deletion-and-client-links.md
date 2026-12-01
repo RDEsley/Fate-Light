@@ -120,3 +120,8 @@ vencimento, era de meses ou anos à frente — "Quitar pendências" parecia
 adiantar cobrança que ninguém tinha pago de verdade. A função passa a exigir
 `due_date <= current_date`; ciclos futuros continuam pendentes e são
 liquidados normalmente quando o vencimento chega.
+
+## Atualização em 2026-12-01
+
+`settle_client_service_charges` foi removida. O app já não a usava: a ficha quita em lote com
+`settle_charge_and_schedule_next`, que agenda o próximo ciclo. A função antiga não agendava.

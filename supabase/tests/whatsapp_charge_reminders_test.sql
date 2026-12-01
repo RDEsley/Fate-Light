@@ -1,6 +1,6 @@
 begin;
 
-select plan(28);
+select plan(30);
 
 select ok(
   (select bool_and(relrowsecurity and relforcerowsecurity)
@@ -230,6 +230,23 @@ select results_eq(
   'Workspace B não herda o token do A'
 );
 reset role;
+
+-- Falha sem confirmação da Meta esgota as tentativas; a comum continua podendo repetir.
+reset role;
+update public.whatsapp_reminder_deliveries set status = 'sending', attempts = 1;
+select public.record_whatsapp_send_result(id, null, 'Recusado')
+from public.whatsapp_reminder_deliveries;
+select is(
+  (select max(attempts)::integer from public.whatsapp_reminder_deliveries), 1,
+  'Falha confirmada mantém as tentativas restantes'
+);
+update public.whatsapp_reminder_deliveries set status = 'sending', attempts = 1;
+select public.record_whatsapp_send_result(id, null, 'Sem confirmação', false)
+from public.whatsapp_reminder_deliveries;
+select is(
+  (select min(attempts)::integer from public.whatsapp_reminder_deliveries), 3,
+  'Falha sem confirmação não é reenviada'
+);
 
 select * from finish();
 rollback;
