@@ -45,6 +45,7 @@ export async function createManualAlert(formData: FormData) {
     due_on: parsed.data.dueOn,
     notes: parsed.data.notes,
     recurrence: parsed.data.recurrence,
+    recurrence_anchor_on: parsed.data.dueOn,
     severity: parsed.data.severity,
     title: parsed.data.title,
     workspace_id: context.workspaceId,
