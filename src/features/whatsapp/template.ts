@@ -76,23 +76,29 @@ export function buildTemplateRequest(message: ReminderMessage) {
   };
 }
 
+const paymentDetails = "Valor: {{3}}\nVencimento: {{4}}\nChave PIX: {{5}}";
+
 /**
  * Texto sugerido para cadastrar na Meta, um por momento do aviso. As cinco variáveis seguem a
- * ordem de `templateVariables`; mude o texto à vontade, mas mantenha as cinco chaves.
+ * ordem de `templateVariables`; mude o texto à vontade, mas mantenha as cinco chaves. O texto não
+ * pede resposta: o sistema não lê mensagens recebidas pelo número da API.
  */
 export const suggestedTemplateBodies: Record<ReminderKind, string> = {
   before:
-    "Olá, {{1}}! Passando para lembrar do pagamento referente a {{2}}. Valor: {{3}}. " +
-    "Vencimento: {{4}}. PIX: {{5}}. Após o pagamento, envie o comprovante por aqui. " +
+    "Olá, {{1}}! Passando para lembrar do pagamento referente a {{2}}.\n\n" +
+    `${paymentDetails}\n\n` +
+    "Após o pagamento, envie o comprovante pelo nosso canal de atendimento. " +
     "Obrigado pela parceria!",
   due:
-    "Olá, {{1}}! Hoje é o dia do pagamento referente a {{2}}. Valor: {{3}}. " +
-    "Vencimento: {{4}}. PIX: {{5}}. Após o pagamento, envie o comprovante por aqui. " +
+    "Olá, {{1}}! Hoje é o dia do pagamento referente a {{2}}.\n\n" +
+    `${paymentDetails}\n\n` +
+    "Após o pagamento, envie o comprovante pelo nosso canal de atendimento. " +
     "Obrigado pela parceria!",
   overdue:
-    "Olá, {{1}}! Identificamos que o pagamento referente a {{2}} (valor: {{3}}, vencimento: " +
-    "{{4}}) ainda está em aberto. PIX: {{5}}. Se já pagou, envie o comprovante por aqui. " +
-    "Qualquer dúvida, é só responder.",
+    "Olá, {{1}}! O pagamento referente a {{2}} ainda consta em aberto.\n\n" +
+    `${paymentDetails}\n\n` +
+    "Se você já pagou, envie o comprovante pelo nosso canal de atendimento. " +
+    "Em caso de dúvida, fale com a nossa equipe.",
 };
 
 /** Prévia do texto sugerido com dados de exemplo, como o cliente vai ler. */
