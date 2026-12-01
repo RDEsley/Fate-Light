@@ -16,6 +16,7 @@ import {
   buildTemplateRequest,
   previewReminderText,
   reminderBodyValues,
+  suggestedTemplateBodies,
 } from "@/features/whatsapp/template";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 
@@ -98,6 +99,13 @@ describe("template da mensagem", () => {
   it("gera a prévia mostrada na configuração", () => {
     expect(previewReminderText("due", message)).toContain("Olá, Marina!");
     expect(previewReminderText("due", message)).toContain("PIX: financeiro@example.test");
+  });
+
+  it("sugere textos com as cinco variáveis na ordem e sem pedir resposta ao número da API", () => {
+    for (const body of Object.values(suggestedTemplateBodies)) {
+      expect(body.match(/\{\{\d\}\}/g)).toEqual(["{{1}}", "{{2}}", "{{3}}", "{{4}}", "{{5}}"]);
+      expect(body).not.toMatch(/por aqui|responder/);
+    }
   });
 });
 
