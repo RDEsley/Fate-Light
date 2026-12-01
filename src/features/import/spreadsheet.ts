@@ -62,6 +62,13 @@ function issue(
   issues.push({ field, level, message, row, sheet });
 }
 
+/** Dia que existe no calendário: 31/02 tem de virar aviso na prévia, não erro ao gravar. */
+function civilDate(year: string, month: string, day: string) {
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  const value = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+  return date.toISOString().slice(0, 10) === value ? value : "";
+}
+
 function dateValue(input: unknown) {
   if (input instanceof Date && !Number.isNaN(input.valueOf())) {
     return [input.getUTCFullYear(), input.getUTCMonth() + 1, input.getUTCDate()]
@@ -73,11 +80,10 @@ function dateValue(input: unknown) {
     return dateValue(new Date(epoch + Math.round(input) * 86_400_000));
   }
   const raw = text(input);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  if (iso) return civilDate(iso[1], iso[2], iso[3]);
   const brazilian = /^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/.exec(raw);
-  if (brazilian) {
-    return `${brazilian[3]}-${brazilian[2].padStart(2, "0")}-${brazilian[1].padStart(2, "0")}`;
-  }
+  if (brazilian) return civilDate(brazilian[3], brazilian[2], brazilian[1]);
   return "";
 }
 
@@ -85,9 +91,13 @@ function moneyValue(input: unknown) {
   if (typeof input === "number" && Number.isFinite(input)) return Math.abs(input).toFixed(2);
   const raw = text(input).replace(/R\$/gi, "").replace(/\s/g, "");
   if (!raw) return "0.00";
-  const normalized = raw.includes(",")
-    ? raw.replace(/\./g, "").replace(",", ".")
-    : raw.replace(/,/g, "");
+  // "1.000" é mil reais: dinheiro tem duas casas, então grupos de três são milhar. Com os dois
+  // sinais presentes, o último é o decimal ("1.000,50" e "1,000.50").
+  const decimal = raw.lastIndexOf(",") > raw.lastIndexOf(".") ? "," : ".";
+  const grouped = /^-?\d{1,3}(\.\d{3})+$/.test(raw);
+  const normalized = grouped
+    ? raw.replaceAll(".", "")
+    : raw.replaceAll(decimal === "," ? "." : ",", "").replace(decimal, ".");
   const parsed = Number(normalized);
   return Number.isFinite(parsed) ? Math.abs(parsed).toFixed(2) : "";
 }
@@ -212,7 +222,14 @@ function parseCanonicalSheet(
       issue(issues, sheet.sheet, sourceRow, "Informe o Tipo da linha.", "Tipo");
       return;
     }
-    if (!clientName || !validateText(issues, sheet.sheet, sourceRow, "Cliente", clientName, 2, 160))
+    // Despesa da própria empresa não tem cliente; nas demais, linha sem cliente é erro, e não
+    // uma linha que some sem aviso.
+    const companyExpense =
+      ["despesa", "expense"].includes(type) && !clientName && !clientEntityName;
+    if (
+      !companyExpense &&
+      !validateText(issues, sheet.sheet, sourceRow, "Cliente", clientName, 2, 160)
+    )
       return;
 
     if (["cliente", "client"].includes(type)) {
@@ -668,7 +685,31 @@ export function normalizeWorkbook(sheets: Sheet[]): NormalizedWorkbook {
   return { entities, issues, legacy, payload, rowCount };
 }
 
-export function parseCsv(content: string): Sheet[] {
+/**
+ * Texto de um CSV. O Excel em português salva "CSV" em ANSI (Windows-1252), que lido como UTF-8
+ * troca cada acento por "�" e deixa de reconhecer colunas como "Descrição".
+ */
+export function decodeCsv(bytes: Uint8Array) {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("windows-1252").decode(bytes);
+  }
+}
+
+/** Separador do cabeçalho: vírgula no padrão, ponto e vírgula no Excel em português, ou tab. */
+function csvDelimiter(content: string) {
+  const header = content
+    .trimStart()
+    .split(/[\r\n]/, 1)[0]
+    .replace(/"[^"]*"/g, "");
+  const count = (delimiter: string) => header.split(delimiter).length;
+  return [",", ";", "\t"].reduce((best, next) => (count(next) > count(best) ? next : best));
+}
+
+export function parseCsv(source: string): Sheet[] {
+  const content = source.replace(/^\uFEFF/, "");
+  const delimiter = csvDelimiter(content);
   const rows: SheetRow[] = [];
   let row: SheetRow = [];
   let cell = "";
@@ -680,7 +721,7 @@ export function parseCsv(content: string): Sheet[] {
         cell += '"';
         index += 1;
       } else quoted = !quoted;
-    } else if (character === "," && !quoted) {
+    } else if (character === delimiter && !quoted) {
       row.push(cell);
       cell = "";
     } else if ((character === "\n" || character === "\r") && !quoted) {
