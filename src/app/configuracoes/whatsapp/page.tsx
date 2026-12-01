@@ -43,6 +43,21 @@ export default async function WhatsAppSettingsPage() {
         </aside>
 
         <div className="settings-layout__content">
+          <div className="whatsapp-note">
+            <strong>Recurso avançado</strong>
+            <p>
+              Exige conta própria na Meta, com número, modelos aprovados e token, e a Meta pode
+              cobrar por mensagem. O status de entrega pode não aparecer no histórico.{" "}
+              <a
+                className="underline"
+                href="https://github.com/RDEsley/Fate-Light/blob/main/docs/whatsapp-setup.md"
+                rel="noreferrer"
+                target="_blank"
+              >
+                Ver o passo a passo
+              </a>
+            </p>
+          </div>
           <WhatsAppSettingsForm
             hasToken={hasToken === true}
             readOnly={guest}
