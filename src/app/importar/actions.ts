@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import readWorkbook from "read-excel-file/node";
 import { revalidatePath } from "next/cache";
 
-import { normalizeWorkbook, parseCsv } from "@/features/import/spreadsheet";
+import { decodeCsv, normalizeWorkbook, parseCsv } from "@/features/import/spreadsheet";
 import type { ImportActionState, ImportIssue, ImportPreview } from "@/features/import/types";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
@@ -27,10 +27,7 @@ async function readFile(formData: FormData) {
   const extension = file.name.toLowerCase().split(".").pop();
   if (extension !== "xlsx" && extension !== "csv") throw new Error("file-type");
   const bytes = Buffer.from(await file.arrayBuffer());
-  const sheets =
-    extension === "csv"
-      ? parseCsv(new TextDecoder("utf-8").decode(bytes).replace(/^\uFEFF/, ""))
-      : await readWorkbook(bytes);
+  const sheets = extension === "csv" ? parseCsv(decodeCsv(bytes)) : await readWorkbook(bytes);
   return {
     digest: createHash("sha256").update(bytes).digest("hex"),
     normalized: normalizeWorkbook(sheets),
@@ -123,9 +120,7 @@ async function validateRelations(
   normalized.payload.charges.forEach((charge, index) => {
     if (
       charge.serviceName &&
-      !serviceKeys.has(
-        serviceKey(charge.clientName, charge.clientEntityName, charge.serviceName),
-      )
+      !serviceKeys.has(serviceKey(charge.clientName, charge.clientEntityName, charge.serviceName))
     ) {
       issues.push({
         field: "Serviço",

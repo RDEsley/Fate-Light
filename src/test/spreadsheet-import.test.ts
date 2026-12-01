@@ -1,4 +1,5 @@
-import { normalizeWorkbook, parseCsv } from "@/features/import/spreadsheet";
+import { GET as downloadTemplate } from "@/app/importar/modelo.csv/route";
+import { decodeCsv, normalizeWorkbook, parseCsv } from "@/features/import/spreadsheet";
 
 describe("spreadsheet import normalization", () => {
   it("normaliza CSV canônico com relações financeiras", () => {
@@ -24,6 +25,86 @@ describe("spreadsheet import normalization", () => {
     expect(result.payload.charges[0].dueDate).toBe("2026-09-05");
     expect(result.payload.expenses[0]).toMatchObject({ amount: "120.50", category: "software" });
     expect(result.payload.domains[0].domain).toBe("acme.example");
+  });
+
+  it("oferece um modelo que o próprio importador aceita sem erros", async () => {
+    const response = downloadTemplate();
+    expect(response.headers.get("Content-Disposition")).toContain(
+      "modelo-importacao-fate-light.csv",
+    );
+    const result = normalizeWorkbook(parseCsv((await response.text()).replace(/^\uFEFF/, "")));
+    expect(result.issues.filter(({ level }) => level === "error")).toEqual([]);
+    expect(result.rowCount).toBe(7);
+  });
+
+  it("lê o CSV salvo pelo Excel em português: ponto e vírgula e ANSI", () => {
+    const csv = [
+      "Tipo;Cliente;Descrição;Vencimento;Categoria;Valor;Tipo de despesa",
+      "cliente;João, Padaria;;;;;",
+      "despesa;João, Padaria;Manutenção;06/09/2026;software;1.000;fixa",
+    ].join("\r\n");
+    const bytes = Uint8Array.from(csv, (character) => character.charCodeAt(0));
+
+    const result = normalizeWorkbook(parseCsv(decodeCsv(bytes)));
+
+    expect(result.issues.filter(({ level }) => level === "error")).toEqual([]);
+    expect(result.payload.clients[0]).toMatchObject({ name: "João, Padaria" });
+    expect(result.payload.expenses[0]).toMatchObject({
+      amount: "1000.00",
+      description: "Manutenção",
+    });
+    expect(decodeCsv(new TextEncoder().encode("Descrição"))).toBe("Descrição");
+  });
+
+  it.each([
+    ["1.000", "1000.00"],
+    ["R$ 1.234.567", "1234567.00"],
+    ["1.000,50", "1000.50"],
+    ["1,000.50", "1000.50"],
+    ["120.5", "120.50"],
+    ["120,5", "120.50"],
+  ])("entende o valor %s", (value, amount) => {
+    const result = normalizeWorkbook(
+      parseCsv(
+        [
+          "Tipo;Cliente;Descrição;Vencimento;Categoria;Valor;Tipo de despesa",
+          `despesa;;Software;06/09/2026;software;${value};fixa`,
+        ].join("\n"),
+      ),
+    );
+    expect(result.payload.expenses[0]).toMatchObject({ amount });
+  });
+
+  it("acusa linha sem cliente em vez de descartá-la, exceto despesa da empresa", () => {
+    const result = normalizeWorkbook(
+      parseCsv(
+        [
+          "Tipo;Cliente;Empresa/Marca;Descrição;Vencimento;Receita própria;Categoria;Valor",
+          "cobrança;;;Mensalidade;06/09/2026;100;;",
+          "despesa;;Marca;Anúncio;06/09/2026;;software;10",
+          "despesa;;;Software;06/09/2026;;software;10",
+        ].join("\n"),
+      ),
+    );
+    expect(result.issues.filter(({ level }) => level === "error")).toMatchObject([
+      { field: "Cliente", row: 2 },
+      { field: "Cliente", row: 3 },
+    ]);
+    expect(result.payload.expenses).toMatchObject([{ clientName: "", description: "Software" }]);
+  });
+
+  it("acusa na prévia uma data que não existe no calendário", () => {
+    const result = normalizeWorkbook(
+      parseCsv(
+        [
+          "Tipo;Cliente;Descrição;Vencimento;Categoria;Valor;Tipo de despesa",
+          "despesa;;Software;31/02/2026;software;10;fixa",
+        ].join("\n"),
+      ),
+    );
+    expect(result.issues.filter(({ level }) => level === "error")).toMatchObject([
+      { field: "Vencimento" },
+    ]);
   });
 
   it("lê linhas Empresa/Marca sem mudar o significado da coluna Empresa no cliente", () => {
