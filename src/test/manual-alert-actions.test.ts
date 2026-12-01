@@ -32,7 +32,13 @@ vi.mock("@/lib/auth/workspace-context", () => ({
   })),
 }));
 
-import { createManualAlert, resolveManualAlert, snoozeManualAlert } from "@/app/alertas/actions";
+import {
+  createManualAlert,
+  deleteManualAlert,
+  resolveManualAlert,
+  snoozeManualAlert,
+  updateManualAlert,
+} from "@/app/alertas/actions";
 
 const clientId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 
@@ -202,6 +208,71 @@ describe("manual alert actions", () => {
       "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     );
     expect(mocks.updateQuery.eq).toHaveBeenCalledWith("state", "open");
+  });
+
+  it("edita só lembrete aberto do workspace da sessão e aceita repetir a cada 3 meses", async () => {
+    const form = new FormData();
+    form.set("id", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
+    form.set("title", "Revisar contrato");
+    form.set("dueOn", "2026-12-01");
+    form.set("severity", "danger");
+    form.set("recurrence", "quarterly");
+    form.set("clientId", clientId);
+
+    await expect(updateManualAlert(form)).rejects.toThrow("REDIRECT:/alertas?status=updated");
+    expect(mocks.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        client_id: clientId,
+        recurrence: "quarterly",
+        title: "Revisar contrato",
+      }),
+    );
+    expect(mocks.updateQuery.eq).toHaveBeenCalledWith(
+      "workspace_id",
+      "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    );
+    expect(mocks.updateQuery.eq).toHaveBeenCalledWith("state", "open");
+
+    mocks.update.mockClear();
+    form.set("recurrence", "daily");
+    await expect(updateManualAlert(form)).rejects.toThrow("REDIRECT:/alertas?status=invalid");
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("exclui filtrando identificador, workspace e estado aberto", async () => {
+    const deleteQuery = {
+      eq: vi.fn(),
+      then: (resolve: (v: { error: null }) => unknown) => resolve({ error: null }),
+    };
+    deleteQuery.eq.mockImplementation(() => deleteQuery);
+    mocks.from.mockReturnValue({ delete: vi.fn(() => deleteQuery) });
+
+    await expect(deleteManualAlert(resolveForm())).rejects.toThrow(
+      "REDIRECT:/alertas?status=deleted",
+    );
+    expect(deleteQuery.eq).toHaveBeenCalledWith(
+      "workspace_id",
+      "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    );
+    expect(deleteQuery.eq).toHaveBeenCalledWith("state", "open");
+
+    const invalid = new FormData();
+    invalid.set("id", "não-é-uuid");
+    await expect(deleteManualAlert(invalid)).rejects.toThrow("REDIRECT:/alertas?status=error");
+  });
+
+  it("repete a cada 3 meses ao resolver", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-08T15:00:00.000Z"));
+    mocks.updateQuery.maybeSingle.mockResolvedValue({
+      data: resolved({ due_on: "2026-10-05", recurrence: "quarterly" }),
+      error: null,
+    });
+    await expect(resolveManualAlert(resolveForm())).rejects.toThrow(
+      "REDIRECT:/alertas?status=repeated",
+    );
+    vi.useRealTimers();
+    expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ due_on: "2027-01-05" }));
   });
 
   it("recusa prazo de adiamento fora das opções oferecidas", async () => {

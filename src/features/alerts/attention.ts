@@ -130,7 +130,7 @@ export const getAttentionItems = cache(async function getAttentionItems(
   const items: AttentionItem[] = [
     ...(manualAlerts ?? []).map((alert) => ({
       date: alert.due_on,
-      href: `/alertas#manual-${alert.id}` as Route,
+      href: `/alertas?focus=manual-${alert.id}` as Route,
       id: `manual-${alert.id}`,
       clientId: alert.client_id,
       meta: `${alert.notes ? `${alert.notes} · ` : ""}${formatDatePtBr(alert.due_on)}`,
@@ -206,7 +206,8 @@ export const getAttentionItems = cache(async function getAttentionItems(
     })),
     ...(adjustments ?? []).map((service) => ({
       date: service.next_adjustment_date!,
-      href: `/clientes/${service.client_id}` as Route,
+      // Leva ao cartão do serviço que vence o reajuste, não à ficha inteira.
+      href: `/clientes/${service.client_id}?focus=service-${service.id}#servicos` as Route,
       id: `adjustment-${service.id}`,
       meta: `${service.clients?.name ?? "Cliente"} · ${formatDatePtBr(service.next_adjustment_date)}`,
       severity: service.next_adjustment_date! < today ? ("danger" as const) : ("warning" as const),

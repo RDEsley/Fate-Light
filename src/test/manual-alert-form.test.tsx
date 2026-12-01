@@ -3,6 +3,7 @@ import { vi } from "vitest";
 
 vi.mock("@/app/alertas/actions", () => ({
   createManualAlert: vi.fn(),
+  updateManualAlert: vi.fn(),
 }));
 
 import { ManualAlertForm } from "@/app/alertas/manual-alert-form";
@@ -48,15 +49,33 @@ describe("manual alert form", () => {
 
     const more = screen.getByText("Personalizar lembrete").closest("details");
     expect(more).not.toHaveAttribute("open");
-    expect(screen.getByRole("radio", { name: "Não repetir" })).toBeChecked();
-    expect(screen.getByRole("radio", { name: "Todo mês" })).not.toBeChecked();
+    expect(document.querySelector<HTMLInputElement>('input[name="recurrence"]')).toHaveValue(
+      "none",
+    );
     expect(screen.getByRole("combobox", { name: /^cliente/i })).not.toBeRequired();
+  });
+
+  it("abre o bloco de personalização com o cliente pré-escolhido", () => {
+    render(
+      <ManualAlertForm
+        clients={[
+          { id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", name: "Padaria", status: "active" },
+        ]}
+        defaultClientId="cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        today="2026-10-08"
+      />,
+    );
+
+    expect(screen.getByText("Personalizar lembrete").closest("details")).toHaveAttribute("open");
+    expect(document.querySelector<HTMLInputElement>('input[name="clientId"]')).toHaveValue(
+      "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    );
   });
 
   it("não mostra o campo de cliente enquanto não há clientes cadastrados", () => {
     render(<ManualAlertForm today="2026-10-08" />);
 
     expect(screen.queryByRole("combobox", { name: /^cliente/i })).not.toBeInTheDocument();
-    expect(screen.getByRole("radiogroup", { name: "Repetir" })).toBeInTheDocument();
+    expect(document.querySelector('input[name="recurrence"]')).toBeInTheDocument();
   });
 });
