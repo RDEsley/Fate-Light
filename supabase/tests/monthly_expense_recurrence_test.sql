@@ -122,9 +122,9 @@ select results_eq(
   $$values
     ('2026-01-31'::text, 'paid'::text, 1),
     ('2026-02-28'::text, 'paid'::text, 2),
-    ('2026-03-28'::text, 'pending'::text, 3)
+    ('2026-03-31'::text, 'pending'::text, 3)
   $$,
-  'Série avança para março mantendo o dia clampado'
+  'Série volta ao dia 31 em março (ADR-0027)'
 );
 
 select results_eq(
