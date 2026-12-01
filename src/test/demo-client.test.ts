@@ -251,6 +251,7 @@ describe("demo client — somente leitura", () => {
       client.from("charges").delete().eq("id", id),
       client.from("manual_alerts").upsert({
         due_on: today,
+        recurrence_anchor_on: today,
         title: "Lembrete",
         workspace_id: demoWorkspaceId,
       }),
