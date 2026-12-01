@@ -38,10 +38,11 @@ export async function GET(request: Request) {
         if (error) throw new Error("claim_failed");
         return data ?? [];
       },
-      record: async (deliveryId, messageId, sendError) => {
+      record: async (deliveryId, messageId, sendError, retry) => {
         // Argumentos ausentes valem `null` na função: sucesso grava o id, falha grava o erro.
         const { error } = await supabase.rpc("record_whatsapp_send_result", {
           p_delivery_id: deliveryId,
+          ...(retry ? {} : { p_retry: false }),
           ...(messageId ? { p_wa_message_id: messageId } : {}),
           ...(sendError ? { p_error_message: sendError } : {}),
         });

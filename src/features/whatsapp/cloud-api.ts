@@ -4,7 +4,27 @@ import { buildTemplateRequest, type ReminderMessage } from "./template";
 
 const graphApiVersion = "v23.0";
 
-export type SendResult = { messageId: string; ok: true } | { error: string; ok: false };
+/** `retry: false`: a Meta pode ter aceitado a mensagem, então repetir duplicaria a cobrança. */
+export type SendResult =
+  { messageId: string; ok: true } | { error: string; ok: false; retry?: boolean };
+
+const unconfirmedMessage =
+  "Sem confirmação da Meta. Não foi reenviado para evitar mensagem duplicada.";
+
+/** Falhas que acontecem antes de o pedido sair: nada chegou à Meta. */
+const notSentCodes = new Set([
+  "EAI_AGAIN",
+  "ECONNREFUSED",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+  "ENOTFOUND",
+  "UND_ERR_CONNECT_TIMEOUT",
+]);
+
+function neverLeft(error: unknown) {
+  const cause = (error as { cause?: { code?: unknown } } | null)?.cause;
+  return typeof cause?.code === "string" && notSentCodes.has(cause.code);
+}
 
 type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 
@@ -41,9 +61,14 @@ export async function sendTemplateMessage(
         : undefined;
 
     if (response.ok && messageId) return { messageId, ok: true };
+    // Aceito sem id, ou gateway que desistiu de esperar: não dá para saber se foi enviado.
+    if (response.ok || response.status === 502 || response.status === 504) {
+      return { error: unconfirmedMessage, ok: false, retry: false };
+    }
     return { error: describeError(payload, response.status), ok: false };
-  } catch {
-    return { error: "Falha de conexão com a Meta.", ok: false };
+  } catch (error) {
+    if (neverLeft(error)) return { error: "Falha de conexão com a Meta.", ok: false };
+    return { error: unconfirmedMessage, ok: false, retry: false };
   }
 }
 
