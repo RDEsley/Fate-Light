@@ -1,6 +1,6 @@
 begin;
 
-select plan(13);
+select plan(16);
 
 insert into auth.users (id, email)
 values ('73737373-7373-4373-8373-737373737373', 'lifecycle@example.test');
@@ -126,6 +126,29 @@ select throws_ok(
   'Exige confirmação exata para limpar o workspace'
 );
 
+select throws_ok(
+  $$select public.reset_current_workspace_operational_data(null)$$,
+  '22023',
+  'invalid confirmation',
+  'Confirmação nula não limpa o workspace'
+);
+
+reset role;
+insert into public.client_entities (
+  workspace_id, client_id, entity_type, display_name, status, created_by, updated_by
+) values (
+  current_setting('test.lifecycle_workspace')::uuid,
+  '73737373-0002-4373-8373-737373737373',
+  'brand', 'Marca do cliente', 'active',
+  '73737373-7373-4373-8373-737373737373', '73737373-7373-4373-8373-737373737373'
+);
+insert into public.manual_alerts (workspace_id, title, due_on, client_id)
+values (
+  current_setting('test.lifecycle_workspace')::uuid, 'Lembrete do cliente', current_date,
+  '73737373-0002-4373-8373-737373737373'
+);
+set local role authenticated;
+
 select lives_ok(
   $$select public.reset_current_workspace_operational_data('EXCLUIR TUDO')$$,
   'Limpa os dados operacionais em uma transação'
@@ -135,6 +158,18 @@ select results_eq(
   $$select count(*) from public.clients$$,
   array[0::bigint],
   'A limpeza remove os clientes'
+);
+
+select results_eq(
+  $$select count(*) from public.client_entities$$,
+  array[0::bigint],
+  'A limpeza remove empresas e marcas'
+);
+
+select results_eq(
+  $$select count(*) from public.manual_alerts$$,
+  array[0::bigint],
+  'A limpeza remove os lembretes avulsos'
 );
 
 select results_eq(

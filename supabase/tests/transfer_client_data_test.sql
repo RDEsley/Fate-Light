@@ -1,6 +1,6 @@
 begin;
 
-select plan(18);
+select plan(20);
 
 insert into auth.users (id, email)
 values
@@ -187,6 +187,17 @@ values (
   'person', 'Outro Workspace', 'active'
 );
 
+select set_config('request.jwt.claim.sub', 'a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1', true);
+insert into public.manual_alerts (workspace_id, title, due_on, client_id)
+select workspace_id, 'Lembrete da origem', current_date, id
+from public.clients where id = 'a1a1a1a1-0002-41a1-81a1-a1a1a1a1a1a1'::uuid;
+
+insert into public.whatsapp_reminder_deliveries (
+  workspace_id, charge_id, client_id, kind, due_date, scheduled_on, recipient_phone, contact_name
+)
+select workspace_id, id, client_id, 'due', due_date, due_date, '5561999999999', 'Contato'
+from public.charges where id = 'a1a1a1a1-00c1-41a1-81a1-a1a1a1a1a1a1'::uuid;
+
 -- Cross-workspace negado.
 select set_config('request.jwt.claim.sub', 'b2b2b2b2-b2b2-42b2-82b2-b2b2b2b2b2b2', true);
 set local role authenticated;
@@ -322,6 +333,19 @@ select results_eq(
     where client_id = 'a1a1a1a1-0002-41a1-81a1-a1a1a1a1a1a1'::uuid$$,
   $$select 0$$,
   'Origem sem serviços após transferência'
+);
+
+select results_eq(
+  $$select client_id::text from public.manual_alerts where title = 'Lembrete da origem'$$,
+  $$select 'a1a1a1a1-0001-41a1-81a1-a1a1a1a1a1a1'$$,
+  'Lembretes vinculados acompanham o cliente'
+);
+
+select results_eq(
+  $$select client_id::text from public.whatsapp_reminder_deliveries
+    where charge_id = 'a1a1a1a1-00c1-41a1-81a1-a1a1a1a1a1a1'::uuid$$,
+  $$select 'a1a1a1a1-0001-41a1-81a1-a1a1a1a1a1a1'$$,
+  'Histórico de envios acompanha a cobrança'
 );
 
 select results_eq(
