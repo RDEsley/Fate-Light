@@ -1223,7 +1223,7 @@ export type Database = {
           id?: string
           notes?: string | null
           recurrence?: string
-          recurrence_anchor_on?: string
+          recurrence_anchor_on: string
           resolved_at?: string | null
           severity?: string
           state?: string
