@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { createDomain } from "@/app/_actions/mvp";
 import { AccountShell } from "@/app/_components/account-shell";
@@ -14,7 +15,9 @@ import { addDays, formatCurrency, isoDateInTimeZone } from "@/features/mvp/forma
 import {
   appendIdInFilter,
   idsMatchingText,
-  textSearchOrFilter,
+  isPageBeyondEnd,
+  textSearchParts,
+  uuidParameter,
 } from "@/features/search/list-query";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
@@ -51,6 +54,8 @@ export default async function DomainsPage({
     : "all";
   const today = isoDateInTimeZone(context.workspaceTimezone);
   const nextMonth = addDays(today, 30);
+  const filteredClientId = uuidParameter(parameters.clientId);
+  const filteredEntityId = uuidParameter(parameters.entity);
   const page = Math.max(1, Number.parseInt(parameters.page ?? "1", 10) || 1);
   const firstRow = (page - 1) * pageSize;
 
@@ -88,13 +93,13 @@ export default async function DomainsPage({
     .eq("workspace_id", context.workspaceId)
     .order("expires_on")
     .range(firstRow, firstRow + pageSize - 1);
-  if (parameters.clientId) domainsRequest = domainsRequest.eq("client_id", parameters.clientId);
-  if (parameters.entity) domainsRequest = domainsRequest.eq("client_entity_id", parameters.entity);
+  if (filteredClientId) domainsRequest = domainsRequest.eq("client_id", filteredClientId);
+  if (filteredEntityId) domainsRequest = domainsRequest.eq("client_entity_id", filteredEntityId);
   if (query) {
-    const parts = textSearchOrFilter(
+    const parts = textSearchParts(
       ["domain", "registrar", "payment_responsibility", "notes"],
       query,
-    ).split(",");
+    );
     appendIdInFilter(parts, "client_id", idsMatchingText(clients, query, ["name", "trade_name"]));
     appendIdInFilter(
       parts,
@@ -137,12 +142,14 @@ export default async function DomainsPage({
     const next = new URLSearchParams();
     if (query) next.set("q", query);
     if (state !== "all") next.set("state", state);
-    if (parameters.clientId) next.set("clientId", parameters.clientId);
-    if (parameters.entity) next.set("entity", parameters.entity);
+    if (filteredClientId) next.set("clientId", filteredClientId);
+    if (filteredEntityId) next.set("entity", filteredEntityId);
     if (targetPage > 1) next.set("page", String(targetPage));
     const suffix = next.toString();
     return ("/dominios" + (suffix ? "?" + suffix : "")) as never;
   };
+
+  if (page > 1 && isPageBeyondEnd(error)) redirect(domainHref(1));
 
   return (
     <AccountShell

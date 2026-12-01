@@ -4,7 +4,10 @@ import {
   appendIdInFilter,
   escapeIlikePattern,
   idsMatchingText,
+  isPageBeyondEnd,
   textSearchOrFilter,
+  textSearchParts,
+  uuidParameter,
 } from "@/features/search/list-query";
 
 describe("list search helpers", () => {
@@ -14,8 +17,29 @@ describe("list search helpers", () => {
 
   it("monta filtro or textual", () => {
     expect(textSearchOrFilter(["domain", "notes"], "Acme")).toBe(
-      "domain.ilike.%Acme%,notes.ilike.%Acme%",
+      'domain.ilike."%Acme%",notes.ilike."%Acme%"',
     );
+  });
+
+  it("protege vírgula, parênteses, aspas e barra do termo buscado", () => {
+    expect(textSearchParts(["name"], "Silva, João (61)")).toEqual([
+      'name.ilike."%Silva, João (61)%"',
+    ]);
+    expect(textSearchParts(["name"], 'a"b')).toEqual(['name.ilike."%a\\"b%"']);
+    expect(textSearchParts(["name"], "100%")).toEqual(['name.ilike."%100\\\\%%"']);
+  });
+
+  it("ignora identificador de URL que não é UUID", () => {
+    expect(uuidParameter("abc")).toBeNull();
+    expect(uuidParameter(undefined)).toBeNull();
+    const id = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+    expect(uuidParameter(id)).toBe(id);
+  });
+
+  it("separa página além do fim dos demais erros", () => {
+    expect(isPageBeyondEnd({ code: "PGRST103" })).toBe(true);
+    expect(isPageBeyondEnd({ code: "PGRST100" })).toBe(false);
+    expect(isPageBeyondEnd(null)).toBe(false);
   });
 
   it("anexa ids relacionados sem poluir quando vazio", () => {

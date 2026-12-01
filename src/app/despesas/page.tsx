@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Fragment } from "react";
 
 import { AccountShell } from "@/app/_components/account-shell";
@@ -20,7 +21,9 @@ import {
 import {
   appendIdInFilter,
   idsMatchingText,
-  textSearchOrFilter,
+  isPageBeyondEnd,
+  textSearchParts,
+  uuidParameter,
 } from "@/features/search/list-query";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
@@ -75,6 +78,8 @@ export default async function ExpensesPage({
   const dueWindow = parameters.due === "next7" ? "next7" : "all";
   const today = isoDateInTimeZone(context.workspaceTimezone);
   const nextWeek = addDays(today, 7);
+  const filteredClientId = uuidParameter(parameters.clientId);
+  const filteredEntityId = uuidParameter(parameters.entity);
   const page = Math.max(1, Number.parseInt(parameters.page ?? "1", 10) || 1);
   const firstRow = (page - 1) * pageSize;
 
@@ -95,9 +100,7 @@ export default async function ExpensesPage({
       .limit(2000),
   ]);
 
-  const searchParts = query
-    ? textSearchOrFilter(["description", "category", "notes"], query).split(",")
-    : [];
+  const searchParts = query ? textSearchParts(["description", "category", "notes"], query) : [];
   if (query) {
     appendIdInFilter(
       searchParts,
@@ -127,8 +130,8 @@ export default async function ExpensesPage({
         nullsFirst: false,
       });
     if (status) request = request.eq("status", status);
-    if (parameters.clientId) request = request.eq("client_id", parameters.clientId);
-    if (parameters.entity) request = request.eq("client_entity_id", parameters.entity);
+    if (filteredClientId) request = request.eq("client_id", filteredClientId);
+    if (filteredEntityId) request = request.eq("client_entity_id", filteredEntityId);
     if (searchParts.length) request = request.or(searchParts.join(","));
     if (dueWindow === "next7") {
       request = request.gte("due_date", today).lte("due_date", nextWeek);
@@ -165,12 +168,14 @@ export default async function ExpensesPage({
     if (query) next.set("q", query);
     if (targetState !== "all") next.set("state", targetState);
     if (targetDue !== "all") next.set("due", targetDue);
-    if (parameters.clientId) next.set("clientId", parameters.clientId);
-    if (parameters.entity) next.set("entity", parameters.entity);
+    if (filteredClientId) next.set("clientId", filteredClientId);
+    if (filteredEntityId) next.set("entity", filteredEntityId);
     if (targetPage > 1) next.set("page", String(targetPage));
     const suffix = next.toString();
     return `/despesas${suffix ? `?${suffix}` : ""}` as never;
   };
+  if (page > 1 && isPageBeyondEnd(error)) redirect(expenseHref(1));
+
   return (
     <AccountShell
       description="Registre custos pagos ou pendentes. Despesas fixas podem repetir todo mês ao serem quitadas."
@@ -194,10 +199,8 @@ export default async function ExpensesPage({
         </label>
         {state !== "all" ? <input name="state" type="hidden" value={state} /> : null}
         {dueWindow !== "all" ? <input name="due" type="hidden" value={dueWindow} /> : null}
-        {parameters.clientId ? (
-          <input name="clientId" type="hidden" value={parameters.clientId} />
-        ) : null}
-        {parameters.entity ? <input name="entity" type="hidden" value={parameters.entity} /> : null}
+        {filteredClientId ? <input name="clientId" type="hidden" value={filteredClientId} /> : null}
+        {filteredEntityId ? <input name="entity" type="hidden" value={filteredEntityId} /> : null}
         <button className="button button--primary" type="submit">
           Filtrar
         </button>
