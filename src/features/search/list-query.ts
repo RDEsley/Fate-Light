@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 /**
  * Escape de metacaracteres do padrão ILIKE do Postgres/PostgREST.
  */
@@ -6,11 +8,33 @@ export function escapeIlikePattern(value: string) {
 }
 
 /**
- * Cláusula `or` do PostgREST para colunas textuais da própria tabela.
+ * Condições do `or` do PostgREST, uma por coluna. O valor vai entre aspas porque vírgula,
+ * parênteses e ponto são sintaxe do filtro: sem elas, buscar "(61)" ou "Silva, João"
+ * derrubava a consulta inteira.
  */
-export function textSearchOrFilter(columns: string[], query: string) {
+export function textSearchParts(columns: string[], query: string) {
   const pattern = `%${escapeIlikePattern(query)}%`;
-  return columns.map((column) => `${column}.ilike.${pattern}`).join(",");
+  const quoted = `"${pattern.replace(/[\\"]/g, "\\$&")}"`;
+  return columns.map((column) => `${column}.ilike.${quoted}`);
+}
+
+/** Cláusula `or` do PostgREST para colunas textuais da própria tabela. */
+export function textSearchOrFilter(columns: string[], query: string) {
+  return textSearchParts(columns, query).join(",");
+}
+
+/** Identificador vindo da URL: o que não é UUID não filtra, em vez de virar erro do banco. */
+export function uuidParameter(value: unknown) {
+  const parsed = z.uuid().safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
+/**
+ * O PostgREST responde 416 quando a página pedida passa do fim da lista (link antigo, ou o
+ * último registro da página acabou de sair dela). É caso de voltar à primeira, não de erro.
+ */
+export function isPageBeyondEnd(error: { code?: string } | null) {
+  return error?.code === "PGRST103";
 }
 
 /**

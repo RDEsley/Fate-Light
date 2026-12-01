@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import type { Route } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { AccountShell } from "@/app/_components/account-shell";
 import { Icon } from "@/components/ui/icon";
 import { SearchClearField } from "@/components/ui/search-clear-field";
 import { partnershipFrom } from "@/features/clients/partnership";
 import { clientListHref, parseClientQuery } from "@/features/clients/query";
-import { textSearchOrFilter } from "@/features/search/list-query";
+import { isPageBeyondEnd, textSearchOrFilter } from "@/features/search/list-query";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
 import { ClientStatusMessage } from "./status-message";
@@ -81,6 +82,7 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
   }
   if (showingEntities) request = request.in("id", [...entityCounts.keys()]);
   const { data: clients, error, count } = await request;
+  if (query.page > 1 && isPageBeyondEnd(error)) redirect(clientListHref(query, 1));
   const total = count ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 

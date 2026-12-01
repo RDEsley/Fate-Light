@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { AccountShell } from "@/app/_components/account-shell";
 import { SettingsTabs } from "@/app/_components/settings-tabs";
@@ -8,7 +9,12 @@ import { Icon, type IconName } from "@/components/ui/icon";
 import { SearchClearField } from "@/components/ui/search-clear-field";
 import { SelectField } from "@/components/ui/select-field";
 import { formatDateTimePtBr } from "@/features/mvp/format";
-import { appendIdInFilter, textSearchOrFilter } from "@/features/search/list-query";
+import {
+  appendIdInFilter,
+  isPageBeyondEnd,
+  textSearchParts,
+  uuidParameter,
+} from "@/features/search/list-query";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
 export const metadata: Metadata = { title: "Histórico" };
@@ -50,6 +56,7 @@ export default async function HistoryPage({
   const entityType = entityOptions.some(([value]) => value === parameters.type)
     ? parameters.type!
     : "all";
+  const filteredClientId = uuidParameter(parameters.clientId);
   const page = Math.max(1, Number.parseInt(parameters.page ?? "1", 10) || 1);
   const firstRow = (page - 1) * pageSize;
 
@@ -69,7 +76,7 @@ export default async function HistoryPage({
     .order("occurred_at", { ascending: false })
     .range(firstRow, firstRow + pageSize - 1);
   if (query) {
-    const parts = textSearchOrFilter(["summary", "action"], query).split(",");
+    const parts = textSearchParts(["summary", "action"], query);
     appendIdInFilter(
       parts,
       "client_id",
@@ -86,7 +93,7 @@ export default async function HistoryPage({
     eventsRequest = eventsRequest.or(parts.join(","));
   }
   if (entityType !== "all") eventsRequest = eventsRequest.eq("entity_type", entityType);
-  if (parameters.clientId) eventsRequest = eventsRequest.eq("client_id", parameters.clientId);
+  if (filteredClientId) eventsRequest = eventsRequest.eq("client_id", filteredClientId);
 
   const { data: events, error, count } = await eventsRequest;
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / pageSize));
@@ -94,11 +101,13 @@ export default async function HistoryPage({
     const next = new URLSearchParams();
     if (query) next.set("q", query);
     if (entityType !== "all") next.set("type", entityType);
-    if (parameters.clientId) next.set("clientId", parameters.clientId);
+    if (filteredClientId) next.set("clientId", filteredClientId);
     if (targetPage > 1) next.set("page", String(targetPage));
     const suffix = next.toString();
     return `/historico${suffix ? `?${suffix}` : ""}` as never;
   };
+
+  if (page > 1 && isPageBeyondEnd(error)) redirect(historyHref(1));
 
   return (
     <AccountShell
@@ -145,7 +154,7 @@ export default async function HistoryPage({
                 tradeName: client.trade_name,
               }))}
               defaultFilter="all"
-              defaultValue={parameters.clientId}
+              defaultValue={filteredClientId ?? undefined}
               label="Cliente"
               optional
             />
