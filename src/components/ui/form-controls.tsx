@@ -87,6 +87,7 @@ type ClientFilter = "active" | "all" | "inactive";
 
 const statusLabels: Record<string, string> = {
   active: "Ativo",
+  archived: "Arquivado",
   blacklist: "Lista negra",
   budget: "Orçamento",
   inactive: "Inativo",

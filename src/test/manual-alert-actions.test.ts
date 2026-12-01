@@ -49,6 +49,7 @@ function resolved(overrides: Record<string, unknown> = {}) {
     due_on: "2026-10-05",
     notes: "Retornar ao cliente",
     recurrence: "none",
+    recurrence_anchor_on: overrides.due_on ?? "2026-10-05",
     severity: "warning",
     title: "Revisar orçamento",
     ...overrides,
@@ -63,7 +64,11 @@ describe("manual alert actions", () => {
     mocks.updateQuery.eq.mockImplementation(() => mocks.updateQuery);
     mocks.updateQuery.select.mockClear();
     mocks.updateQuery.maybeSingle.mockReset().mockResolvedValue({ data: resolved(), error: null });
-    mocks.from.mockReset().mockReturnValue({ insert: mocks.insert, update: mocks.update });
+    mocks.from.mockReset().mockReturnValue({
+      insert: mocks.insert,
+      select: () => mocks.updateQuery,
+      update: mocks.update,
+    });
   });
 
   const resolveForm = () => {
@@ -150,6 +155,7 @@ describe("manual alert actions", () => {
       due_on: "2026-11-05",
       notes: "Retornar ao cliente",
       recurrence: "monthly",
+      recurrence_anchor_on: "2026-10-05",
       severity: "warning",
       title: "Revisar orçamento",
       workspace_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
@@ -239,11 +245,31 @@ describe("manual alert actions", () => {
     expect(mocks.update).not.toHaveBeenCalled();
   });
 
+  it("não confirma edição, adiamento ou exclusão de lembrete que já não está aberto", async () => {
+    mocks.updateQuery.maybeSingle.mockResolvedValue({ data: null, error: null });
+    mocks.from.mockReturnValue({
+      delete: mocks.update,
+      select: () => mocks.updateQuery,
+      update: mocks.update,
+    });
+    const form = resolveForm();
+    form.set("title", "Revisar contrato");
+    form.set("dueOn", "2026-12-01");
+    form.set("severity", "danger");
+    form.set("days", "7");
+
+    for (const action of [updateManualAlert, snoozeManualAlert, deleteManualAlert]) {
+      await expect(action(form)).rejects.toThrow("REDIRECT:/alertas?status=not-open");
+    }
+  });
+
   it("exclui filtrando identificador, workspace e estado aberto", async () => {
     const deleteQuery = {
       eq: vi.fn(),
-      then: (resolve: (v: { error: null }) => unknown) => resolve({ error: null }),
+      maybeSingle: vi.fn().mockResolvedValue({ data: { id: "x" }, error: null }),
+      select: vi.fn(),
     };
+    deleteQuery.select.mockImplementation(() => deleteQuery);
     deleteQuery.eq.mockImplementation(() => deleteQuery);
     mocks.from.mockReturnValue({ delete: vi.fn(() => deleteQuery) });
 
@@ -273,6 +299,48 @@ describe("manual alert actions", () => {
     );
     vi.useRealTimers();
     expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ due_on: "2027-01-05" }));
+  });
+
+  it("adiar não desloca a série: a próxima conta da âncora e a leva adiante", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-02-28T15:00:00.000Z"));
+    mocks.updateQuery.maybeSingle.mockResolvedValue({
+      data: resolved({
+        due_on: "2026-02-28",
+        recurrence: "monthly",
+        recurrence_anchor_on: "2026-01-31",
+      }),
+      error: null,
+    });
+    await expect(resolveManualAlert(resolveForm())).rejects.toThrow(
+      "REDIRECT:/alertas?status=repeated",
+    );
+    vi.useRealTimers();
+    expect(mocks.insert).toHaveBeenCalledWith(
+      expect.objectContaining({ due_on: "2026-03-31", recurrence_anchor_on: "2026-01-31" }),
+    );
+  });
+
+  it("só recomeça a série quando a data muda ou a repetição é ligada", async () => {
+    const edit = async (current: Record<string, unknown>) => {
+      mocks.update.mockClear();
+      mocks.updateQuery.maybeSingle.mockResolvedValue({ data: resolved(current), error: null });
+      const form = resolveForm();
+      form.set("title", "Revisar contrato");
+      form.set("dueOn", "2026-12-01");
+      form.set("severity", "warning");
+      form.set("recurrence", "monthly");
+      await expect(updateManualAlert(form)).rejects.toThrow("REDIRECT:/alertas?status=updated");
+    };
+    const restarted = expect.objectContaining({ recurrence_anchor_on: "2026-12-01" });
+
+    await edit({ due_on: "2026-12-01", recurrence: "monthly" });
+    expect(mocks.update).toHaveBeenCalledOnce();
+    expect(mocks.update).not.toHaveBeenCalledWith(restarted);
+    await edit({ due_on: "2026-11-20", recurrence: "monthly" });
+    expect(mocks.update).toHaveBeenCalledWith(restarted);
+    await edit({ due_on: "2026-12-01", recurrence: "none" });
+    expect(mocks.update).toHaveBeenCalledWith(restarted);
   });
 
   it("recusa prazo de adiamento fora das opções oferecidas", async () => {

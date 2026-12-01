@@ -36,18 +36,24 @@ export function parseAlertRecurrence(value: unknown): AlertRecurrence {
 }
 
 /** Quantas ocorrências, no máximo, são puladas para um lembrete resolvido com muito atraso. */
-const maxSkippedOccurrences = 600;
+const maxSkippedOccurrences = 6000;
 
 /**
- * Data da próxima ocorrência de um lembrete que se repete. Conta sempre a partir da data
- * original — "todo dia 31" não vira "todo dia 28" depois de fevereiro — e pula o que já
- * passou: resolver com atraso não pode criar um lembrete que nasce vencido.
+ * Data da próxima ocorrência de um lembrete que se repete. Conta sempre a partir da âncora da
+ * série — "todo dia 31" não vira "todo dia 28" depois de fevereiro, e adiar não desloca as
+ * próximas — e pula o que já passou: resolver com atraso não pode criar um lembrete que nasce
+ * vencido, nem repetir uma data anterior à que acabou de ser resolvida.
  */
-export function nextAlertDate(dueOn: string, recurrence: AlertRecurrence, today: string) {
+export function nextAlertDate(
+  { anchorOn, dueOn }: { anchorOn: string; dueOn: string },
+  recurrence: AlertRecurrence,
+  today: string,
+) {
   if (recurrence === "none") return null;
+  const after = dueOn > today ? dueOn : today;
   for (let step = 1; step <= maxSkippedOccurrences; step += 1) {
-    const next = addBillingPeriod(dueOn, recurrence, step);
-    if (next > today) return next;
+    const next = addBillingPeriod(anchorOn, recurrence, step);
+    if (next > after) return next;
   }
   return null;
 }

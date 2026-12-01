@@ -18,6 +18,7 @@ vi.mock("@/app/alertas/actions", () => ({
 import { AlertBoard } from "@/app/alertas/alert-board";
 import type { AttentionItem } from "@/features/alerts/attention";
 import {
+  type AlertRecurrence,
   alertBucket,
   alertDeadline,
   googleCalendarUrl,
@@ -100,16 +101,36 @@ describe("alert board rules", () => {
   });
 
   it("calcula a próxima ocorrência a partir da data original e nunca no passado", () => {
-    expect(nextAlertDate("2026-10-05", "none", today)).toBeNull();
-    expect(nextAlertDate("2026-10-08", "weekly", today)).toBe("2026-10-15");
-    expect(nextAlertDate("2026-10-05", "monthly", today)).toBe("2026-11-05");
-    expect(nextAlertDate("2026-10-05", "annual", today)).toBe("2027-10-05");
+    const next = (date: string, recurrence: AlertRecurrence, on: string) =>
+      nextAlertDate({ anchorOn: date, dueOn: date }, recurrence, on);
+    expect(next("2026-10-05", "none", today)).toBeNull();
+    expect(next("2026-10-08", "weekly", today)).toBe("2026-10-15");
+    expect(next("2026-10-05", "monthly", today)).toBe("2026-11-05");
+    expect(next("2026-10-05", "annual", today)).toBe("2027-10-05");
     // Resolvido com atraso: pula as ocorrências que já passaram.
-    expect(nextAlertDate("2026-09-01", "weekly", today)).toBe("2026-10-13");
-    expect(nextAlertDate("2026-07-31", "monthly", today)).toBe("2026-10-31");
+    expect(next("2026-09-01", "weekly", today)).toBe("2026-10-13");
+    expect(next("2026-07-31", "monthly", today)).toBe("2026-10-31");
     // "Todo dia 31" continua no dia 31 depois de passar por um mês curto.
-    expect(nextAlertDate("2026-01-31", "monthly", "2026-02-10")).toBe("2026-02-28");
-    expect(nextAlertDate("2026-01-31", "monthly", "2026-03-01")).toBe("2026-03-31");
+    expect(next("2026-01-31", "monthly", "2026-02-10")).toBe("2026-02-28");
+    expect(next("2026-01-31", "monthly", "2026-03-01")).toBe("2026-03-31");
+  });
+
+  it("segue a âncora da série depois de fevereiro e de um adiamento", () => {
+    expect(
+      nextAlertDate({ anchorOn: "2026-01-31", dueOn: "2026-02-28" }, "monthly", "2026-02-28"),
+    ).toBe("2026-03-31");
+    // Adiado do dia 5 para o dia 9: a próxima continua no dia 5.
+    expect(
+      nextAlertDate({ anchorOn: "2026-10-05", dueOn: "2026-10-09" }, "monthly", "2026-10-09"),
+    ).toBe("2026-11-05");
+    // Resolvido antes da hora: não repete a data que acabou de ser fechada.
+    expect(
+      nextAlertDate({ anchorOn: "2026-01-31", dueOn: "2026-02-28" }, "monthly", "2026-02-10"),
+    ).toBe("2026-03-31");
+    // Série semanal antiga não se esgota.
+    expect(
+      nextAlertDate({ anchorOn: "2010-01-01", dueOn: "2026-10-02" }, "weekly", "2026-10-08"),
+    ).toBe("2026-10-09");
   });
 
   it("trata repetição desconhecida como lembrete que não se repete", () => {
@@ -298,6 +319,37 @@ describe("AlertBoard", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Site institucional" }));
     expect(screen.queryByRole("button", { name: "Editar" })).not.toBeInTheDocument();
+  });
+
+  it("mantém o cliente arquivado na edição e fecha o formulário quando o lembrete muda", () => {
+    const clientId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+    const board = (subject: string) => (
+      <AlertBoard
+        rows={toAlertRows(
+          [
+            item({
+              clientId,
+              date: today,
+              id: "manual-11111111-1111-4111-8111-111111111111",
+              owner: "Loja Arquivada",
+              source: "manual",
+              subject,
+            }),
+          ],
+          today,
+        )}
+        today={today}
+        total={1}
+      />
+    );
+    const { rerender } = render(board("Enviar relatório"));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar relatório" }));
+    fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+    expect(document.querySelector('input[name="clientId"]')).toHaveValue(clientId);
+    expect(screen.getByDisplayValue("Loja Arquivada")).toBeInTheDocument();
+
+    rerender(board("Enviar contrato"));
+    expect(screen.queryByLabelText("O que lembrar")).not.toBeInTheDocument();
   });
 
   it("abre já a linha do alerta citado por ?focus=", () => {
