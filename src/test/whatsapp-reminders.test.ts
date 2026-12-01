@@ -285,6 +285,26 @@ describe("execução do agendador", () => {
     expect(wait.mock.calls).toEqual([[1_000], [2_000]]);
   });
 
+  it("segue com os demais lembretes quando um resultado não é gravado", async () => {
+    const claim = vi
+      .fn()
+      .mockResolvedValueOnce([
+        claimed({ delivery_id: "a" }),
+        claimed({ delivery_id: "b", due_date: "2026-12-11" }),
+      ]);
+    const record = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("record_failed"))
+      .mockResolvedValue(undefined);
+    const send = vi.fn().mockResolvedValue({ messageId: "wamid.x", ok: true });
+
+    await expect(runReminders({ claim, record, send, wait: async () => {} })).rejects.toThrow(
+      "record_failed",
+    );
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(record).toHaveBeenLastCalledWith("b", "wamid.x", null);
+  });
+
   it("não ultrapassa três tentativas quando o envio continua falhando", async () => {
     const reminder = claimed({ delivery_id: "retry-2" });
     const claim = vi
