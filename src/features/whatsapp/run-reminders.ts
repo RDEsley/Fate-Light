@@ -73,6 +73,17 @@ function sumAmounts(group: ClaimedReminder[]) {
 export async function runReminders(deps: ReminderRunDependencies): Promise<ReminderRunSummary> {
   const outcomes = new Map<string, boolean>();
   let reminders = await deps.claim();
+  let recordError: unknown = null;
+
+  // Falhar ao gravar um resultado não pode abandonar os demais: eles já estão reservados e o
+  // agendamento expira na virada do dia. O erro sobe no fim, para a execução sair como falha.
+  const record = async (deliveryId: string, messageId: string | null, error: string | null) => {
+    try {
+      await deps.record(deliveryId, messageId, error);
+    } catch (cause) {
+      recordError ??= cause;
+    }
+  };
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS && reminders.length > 0; attempt += 1) {
     let failedThisAttempt = false;
@@ -85,7 +96,7 @@ export async function runReminders(deps: ReminderRunDependencies): Promise<Remin
       const phone = normalizeWhatsAppPhone(leader.recipient_phone);
       if (!phone) {
         for (const item of group) {
-          await deps.record(item.delivery_id, null, "Telefone do cliente inválido.");
+          await record(item.delivery_id, null, "Telefone do cliente inválido.");
         }
         failedThisAttempt = true;
         continue;
@@ -111,7 +122,7 @@ export async function runReminders(deps: ReminderRunDependencies): Promise<Remin
         // O id da Meta é único por linha: a primeira recebe o id real (e os status do
         // webhook); as demais do mesmo envio guardam uma variação rastreável.
         for (const [index, item] of group.entries()) {
-          await deps.record(
+          await record(
             item.delivery_id,
             index === 0 ? result.messageId : `${result.messageId}#${index + 1}`,
             null,
@@ -119,7 +130,7 @@ export async function runReminders(deps: ReminderRunDependencies): Promise<Remin
           outcomes.set(item.delivery_id, true);
         }
       } else {
-        for (const item of group) await deps.record(item.delivery_id, null, result.error);
+        for (const item of group) await record(item.delivery_id, null, result.error);
         failedThisAttempt = true;
       }
     }
@@ -129,6 +140,8 @@ export async function runReminders(deps: ReminderRunDependencies): Promise<Remin
     await (deps.wait ?? pause)(RETRY_DELAYS_MS[attempt]);
     reminders = await deps.claim();
   }
+
+  if (recordError) throw recordError;
 
   const sent = [...outcomes.values()].filter(Boolean).length;
   return { claimed: outcomes.size, failed: outcomes.size - sent, sent };
