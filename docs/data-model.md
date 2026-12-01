@@ -637,6 +637,8 @@ O rateio é apenas sugestão editável antes da confirmação. Em qualquer distr
 
 ## Assistente com IA (ADR-0026)
 
+- `manual_alerts.recurrence_anchor_on`: data que define a série do lembrete. A próxima ocorrência
+  conta dela; adiar muda só `due_on`, e editar a data (ou ligar a repetição) recomeça a série.
 - `manual_alerts.charge_id`: vínculo opcional com a cobrança, único enquanto o lembrete está aberto.
 - `agent_consents`: aceite versionado por workspace.
 - `agent_runs`: pergunta mascarada, tools, resultado, duração e modelo, por 30 dias.
