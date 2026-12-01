@@ -255,7 +255,24 @@ function AlertListRow({
   today: string;
 }) {
   const kind = alertSources[row.source];
-  const [editing, setEditing] = useState(false);
+  // Salvar volta para esta mesma tela sem remontar a linha. Guardar a versão aberta, em vez de
+  // um liga/desliga, faz a edição fechar sozinha quando o lembrete chega com outros dados.
+  const version = JSON.stringify([
+    row.clientId,
+    row.date,
+    row.notes,
+    row.recurrence,
+    row.subject,
+    row.urgent,
+  ]);
+  const [editedVersion, setEditedVersion] = useState<string | null>(null);
+  const editing = editedVersion === version;
+  // Cliente arquivado não vem na lista; sem ele aqui o campo apareceria vazio e, quando não
+  // há cliente ativo nenhum, salvar desfaria o vínculo.
+  const formClients =
+    row.clientId && !clients.some((client) => client.id === row.clientId)
+      ? [...clients, { id: row.clientId, name: row.owner ?? "Cliente", status: "archived" }]
+      : clients;
   const inCalendar = useCalendarMarks().includes(calendarKey(row));
   const subtitle = [
     row.urgent ? "Urgente" : null,
@@ -358,7 +375,7 @@ function AlertListRow({
             <button
               aria-expanded={editing}
               className="service-action"
-              onClick={() => setEditing((value) => !value)}
+              onClick={() => setEditedVersion(editing ? null : version)}
               type="button"
             >
               <Icon className="size-4" name="edit" /> {editing ? "Fechar edição" : "Editar"}
@@ -400,7 +417,7 @@ function AlertListRow({
               severity: row.urgent ? "danger" : "warning",
               title: row.subject,
             }}
-            clients={clients}
+            clients={formClients}
             today={today}
           />
         </div>

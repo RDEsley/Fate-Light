@@ -21,6 +21,12 @@ const manualAlertSchema = z.object({
   title: z.string().trim().min(2).max(120),
 });
 
+/** A central e as fichas, que listam os lembretes vinculados a cada cliente. */
+function revalidateAlertSurfaces() {
+  revalidatePath("/alertas");
+  revalidatePath("/clientes/[clientId]", "page");
+}
+
 export async function createManualAlert(formData: FormData) {
   const parsed = manualAlertSchema.safeParse({
     clientId: formData.get("clientId") || undefined,
@@ -44,7 +50,7 @@ export async function createManualAlert(formData: FormData) {
     workspace_id: context.workspaceId,
   });
   if (error) redirect("/alertas?status=error");
-  revalidatePath("/alertas");
+  revalidateAlertSurfaces();
   redirect("/alertas?status=created");
 }
 
@@ -62,9 +68,25 @@ export async function updateManualAlert(formData: FormData) {
   if (!parsed.success) redirect("/alertas?status=invalid");
 
   const context = await requireWorkspaceContext();
-  const { error } = await context.supabase
+  const { data: current, error: currentError } = await context.supabase
+    .from("manual_alerts")
+    .select("due_on, recurrence")
+    .eq("id", parsed.data.id)
+    .eq("workspace_id", context.workspaceId)
+    .eq("state", "open")
+    .maybeSingle();
+  if (currentError) redirect("/alertas?status=error");
+  if (!current) {
+    revalidateAlertSurfaces();
+    redirect("/alertas?status=not-open");
+  }
+  // Uma data nova, ou a repetição que acaba de ser ligada, começa outra série. Corrigir só o
+  // título de um lembrete adiado não pode mudar o dia das próximas ocorrências.
+  const startsSeries = current.due_on !== parsed.data.dueOn || current.recurrence === "none";
+  const { data, error } = await context.supabase
     .from("manual_alerts")
     .update({
+      ...(startsSeries ? { recurrence_anchor_on: parsed.data.dueOn } : {}),
       client_id: parsed.data.clientId ?? null,
       due_on: parsed.data.dueOn,
       notes: parsed.data.notes ?? null,
@@ -74,10 +96,12 @@ export async function updateManualAlert(formData: FormData) {
     })
     .eq("id", parsed.data.id)
     .eq("workspace_id", context.workspaceId)
-    .eq("state", "open");
+    .eq("state", "open")
+    .select("id")
+    .maybeSingle();
   if (error) redirect("/alertas?status=error");
-  revalidatePath("/alertas");
-  revalidatePath("/clientes/[clientId]", "page");
+  revalidateAlertSurfaces();
+  if (!data) redirect("/alertas?status=not-open");
   redirect("/alertas?status=updated");
 }
 
@@ -86,15 +110,17 @@ export async function deleteManualAlert(formData: FormData) {
   const id = z.uuid().safeParse(formData.get("id"));
   if (!id.success) redirect("/alertas?status=error");
   const context = await requireWorkspaceContext();
-  const { error } = await context.supabase
+  const { data, error } = await context.supabase
     .from("manual_alerts")
     .delete()
     .eq("id", id.data)
     .eq("workspace_id", context.workspaceId)
-    .eq("state", "open");
+    .eq("state", "open")
+    .select("id")
+    .maybeSingle();
   if (error) redirect("/alertas?status=error");
-  revalidatePath("/alertas");
-  revalidatePath("/clientes/[clientId]", "page");
+  revalidateAlertSurfaces();
+  if (!data) redirect("/alertas?status=not-open");
   redirect("/alertas?status=deleted");
 }
 
@@ -116,14 +142,17 @@ export async function snoozeManualAlert(formData: FormData) {
 
   const context = await requireWorkspaceContext();
   const dueOn = addDays(isoDateInTimeZone(context.workspaceTimezone), Number(parsed.data.days));
-  const { error } = await context.supabase
+  const { data, error } = await context.supabase
     .from("manual_alerts")
     .update({ due_on: dueOn })
     .eq("id", parsed.data.id)
     .eq("workspace_id", context.workspaceId)
-    .eq("state", "open");
+    .eq("state", "open")
+    .select("id")
+    .maybeSingle();
   if (error) redirect("/alertas?status=error");
-  revalidatePath("/alertas");
+  revalidateAlertSurfaces();
+  if (!data) redirect("/alertas?status=not-open");
   redirect("/alertas?status=snoozed");
 }
 
@@ -142,14 +171,18 @@ export async function resolveManualAlert(formData: FormData) {
     .eq("id", id.data)
     .eq("workspace_id", context.workspaceId)
     .eq("state", "open")
-    .select("title, notes, due_on, severity, client_id, recurrence")
+    .select("title, notes, due_on, severity, client_id, recurrence, recurrence_anchor_on")
     .maybeSingle();
   if (error) redirect("/alertas?status=error");
-  revalidatePath("/alertas");
+  revalidateAlertSurfaces();
 
   const recurrence = parseAlertRecurrence(resolved?.recurrence);
   const nextDue = resolved
-    ? nextAlertDate(resolved.due_on, recurrence, isoDateInTimeZone(context.workspaceTimezone))
+    ? nextAlertDate(
+        { anchorOn: resolved.recurrence_anchor_on, dueOn: resolved.due_on },
+        recurrence,
+        isoDateInTimeZone(context.workspaceTimezone),
+      )
     : null;
   if (!resolved || !nextDue) redirect("/alertas?status=resolved");
 
@@ -158,6 +191,7 @@ export async function resolveManualAlert(formData: FormData) {
     due_on: nextDue,
     notes: resolved.notes,
     recurrence,
+    recurrence_anchor_on: resolved.recurrence_anchor_on,
     severity: resolved.severity,
     title: resolved.title,
     workspace_id: context.workspaceId,
