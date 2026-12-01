@@ -11,6 +11,15 @@ test("abre o acesso seguro sem violações automáticas de acessibilidade", asyn
     }),
   ).toBeVisible();
 
+  // O título entra com fade: medir no meio dele acusa um contraste que não existe na tela pronta.
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((item) => item.effect?.getComputedTiming().endTime !== Infinity)
+        .map((item) => item.finished),
+    ),
+  );
   const accessibilityResults = await new AxeBuilder({ page }).analyze();
   expect(accessibilityResults.violations).toEqual([]);
 });
