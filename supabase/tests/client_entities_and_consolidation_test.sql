@@ -1,6 +1,6 @@
 ﻿begin;
 
-select plan(30);
+select plan(31);
 
 insert into auth.users (id, email)
 values
@@ -297,6 +297,11 @@ insert into public.domains (
 );
 
 select set_config('request.jwt.claim.sub', '91919191-9191-4919-8919-919191919191', true);
+reset role;
+insert into public.manual_alerts (workspace_id, title, due_on, client_id)
+select workspace_id, 'Lembrete da origem', current_date, id
+from public.clients where id = '91919191-0002-4919-8919-919191919191'::uuid;
+
 set local role authenticated;
 
 select results_eq(
@@ -318,6 +323,12 @@ select results_eq(
     ) ->> 'ok')$$,
   $$select 'true'$$,
   'ConsolidaÃ§Ã£o executa'
+);
+
+select results_eq(
+  $$select client_id::text from public.manual_alerts where title = 'Lembrete da origem'$$,
+  $$select '91919191-0001-4919-8919-919191919191'$$,
+  'Lembretes vinculados acompanham o cliente consolidado'
 );
 
 select results_eq(
