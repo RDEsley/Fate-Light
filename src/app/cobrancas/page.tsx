@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Fragment } from "react";
-import { z } from "zod";
 
 import { AccountShell } from "@/app/_components/account-shell";
 import { MvpStatusMessage } from "@/app/_components/mvp-status-message";
@@ -15,7 +15,10 @@ import { isoDateInTimeZone, isoDateOfInstant } from "@/features/mvp/format";
 import {
   appendIdInFilter,
   escapeIlikePattern,
+  isPageBeyondEnd,
   textSearchOrFilter,
+  textSearchParts,
+  uuidParameter,
 } from "@/features/search/list-query";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
@@ -47,10 +50,8 @@ export default async function ChargesPage({
 }) {
   const [parameters, context] = await Promise.all([searchParams, requireWorkspaceContext()]);
   const query = parameters.q?.trim().slice(0, 80) ?? "";
-  const clientFilter = z.string().uuid().safeParse(parameters.clientId);
-  const filteredClientId = clientFilter.success ? clientFilter.data : null;
-  const entityFilter = z.string().uuid().safeParse(parameters.entity);
-  const filteredEntityId = entityFilter.success ? entityFilter.data : null;
+  const filteredClientId = uuidParameter(parameters.clientId);
+  const filteredEntityId = uuidParameter(parameters.entity);
   const state = ["pending", "paid", "cancelled"].includes(parameters.state ?? "")
     ? parameters.state!
     : "all";
@@ -101,10 +102,10 @@ export default async function ChargesPage({
       ? request.range(firstRow, firstRow + pageSize - 1)
       : request.limit(status === "pending" ? 200 : 100);
     if (query) {
-      const parts = textSearchOrFilter(
+      const parts = textSearchParts(
         ["description", "payment_method", "notes", "delay_reason", "cancel_reason"],
         query,
-      ).split(",");
+      );
       appendIdInFilter(parts, "client_id", relatedSearch.clientIds);
       appendIdInFilter(parts, "client_entity_id", relatedSearch.entityIds);
       request = request.or(parts.join(","));
@@ -164,6 +165,8 @@ export default async function ChargesPage({
     const suffix = next.toString();
     return `/cobrancas${suffix ? `?${suffix}` : ""}` as never;
   };
+
+  if (page > 1 && isPageBeyondEnd(error)) redirect(chargeHref(1));
 
   return (
     <AccountShell
