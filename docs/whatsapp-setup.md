@@ -59,6 +59,8 @@ O token temporário da tela expira em 24 horas. Para um permanente:
    (ex.: `cobranca_vencimento`).
 3. No Fate Light, abra **Configurações → WhatsApp** e, em cada mensagem, clique em **Ver o texto
    para cadastrar na Meta → Copiar texto**. Cole no corpo do modelo.
+   O Fate Light não lê mensagens recebidas nesse número, então o texto não pede resposta por ali.
+   Rodapé sugerido: `Mensagem automática. Não responda por este número.`
 4. Exemplos de valores das variáveis `{{1}}` a `{{5}}`: Marina, Site e Gestão, R$ 1.800,00,
    10/12/2026, chave PIX.
 5. Envie para aprovação (costuma levar de minutos a algumas horas).
@@ -71,7 +73,8 @@ mensagem.
 ## 5. Ativar
 
 1. Em **Configurações → WhatsApp**, ligue **Enviar lembretes automaticamente** e salve.
-2. Na ficha de cada cliente, ative **Lembretes pelo WhatsApp** e confira o telefone.
+2. Na ficha de cada cliente, ative **Lembretes pelo WhatsApp** e confira o telefone. O bloco só
+   aparece na ficha depois que a configuração acima foi salva pela primeira vez.
 3. Os avisos saem todo dia às 9h (Brasília). O histórico de envios aparece na mesma tela.
 
 Os passos de infraestrutura (variáveis na Vercel e webhook) estão em
