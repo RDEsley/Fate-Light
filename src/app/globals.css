@@ -4179,6 +4179,7 @@ summary.action-row__head {
   background: var(--canvas);
   font-size: 0.82rem;
   line-height: 1.5;
+  white-space: pre-line;
   user-select: all;
 }
 
