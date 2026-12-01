@@ -30,6 +30,10 @@ const statusMessages: Record<string, { message: string; tone: "error" | "success
     tone: "success",
   },
   invalid: { message: "Revise o título, a data e a prioridade.", tone: "error" },
+  "not-open": {
+    message: "Este lembrete já foi resolvido ou excluído. Nada foi alterado.",
+    tone: "warning",
+  },
   "payment-date-invalid": {
     message: "A data do pagamento não pode estar no futuro.",
     tone: "error",

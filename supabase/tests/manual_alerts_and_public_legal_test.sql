@@ -1,6 +1,6 @@
 begin;
 
-select plan(17);
+select plan(20);
 
 select ok(
   (select relrowsecurity and relforcerowsecurity
@@ -80,6 +80,24 @@ select throws_ok(
 select lives_ok(
   $$update public.manual_alerts set recurrence = 'quarterly' where title = 'Enviar relatório'$$,
   'Owner edita a repetição para a cada 3 meses'
+);
+select results_eq(
+  $$select recurrence_anchor_on = due_on from public.manual_alerts where title = 'Enviar relatório'$$,
+  array[true],
+  'Lembrete criado sem âncora inicia a série no próprio vencimento'
+);
+select results_eq(
+  $$with changed as (
+      update public.manual_alerts set due_on = due_on + 7
+      where title = 'Enviar relatório'
+      returning due_on - recurrence_anchor_on as shift
+    ) select shift from changed$$,
+  array[7],
+  'Adiar move o vencimento e preserva a âncora da série'
+);
+select lives_ok(
+  $$update public.manual_alerts set recurrence_anchor_on = due_on where title = 'Enviar relatório'$$,
+  'Owner recomeça a série ao editar a data'
 );
 select throws_ok(
   $$update public.manual_alerts set recurrence = 'daily' where title = 'Enviar relatório'$$,
