@@ -45,8 +45,18 @@ const relations: Record<
 function splitTopLevel(source: string) {
   const parts: string[] = [];
   let depth = 0;
+  let quoted = false;
+  let escaped = false;
   let token = "";
   for (const char of source) {
+    // Dentro de aspas, vírgula e parênteses são texto do valor, não sintaxe.
+    if (quoted) {
+      token += char;
+      if (char === '"' && !escaped) quoted = false;
+      escaped = char === "\\" && !escaped;
+      continue;
+    }
+    if (char === '"') quoted = true;
     if (char === "(") depth += 1;
     if (char === ")") depth -= 1;
     if (char === "," && depth === 0) {
@@ -145,6 +155,11 @@ function predicate(column: string, operator: string, value: unknown): Predicate 
   return operators[operator]?.(column, value) ?? (() => false);
 }
 
+/** Valor entre aspas do PostgREST, com aspas e barras escapadas por barra. */
+function unquote(value: string) {
+  return /^".*"$/s.test(value) ? value.slice(1, -1).replace(/\\(.)/gs, "$1") : value;
+}
+
 /** Cláusula do `or` do PostgREST: `coluna.operador.valor`, separadas por vírgula. */
 function parseCondition(condition: string): Predicate {
   const firstDot = condition.indexOf(".");
@@ -152,7 +167,7 @@ function parseCondition(condition: string): Predicate {
   if (firstDot < 0 || secondDot < 0) return () => false;
   const column = condition.slice(0, firstDot);
   const operator = condition.slice(firstDot + 1, secondDot);
-  const raw = condition.slice(secondDot + 1);
+  const raw = unquote(condition.slice(secondDot + 1));
   if (operator === "in") return predicate(column, "in", raw.replace(/^\(|\)$/g, "").split(","));
   if (operator === "is") return predicate(column, "is", raw === "null" ? null : raw === "true");
   return predicate(column, operator, raw);

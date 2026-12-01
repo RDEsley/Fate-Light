@@ -146,6 +146,14 @@ describe("demo client — leitura", () => {
     expect(combined.data?.some((row) => row.description.startsWith("Banner"))).toBe(true);
     expect(combined.data?.length).toBeGreaterThan(1);
 
+    // Valor entre aspas: vírgula e parênteses são texto, não separador de condições.
+    const quoted = await client
+      .from("charges")
+      .select("description")
+      .or('description.ilike."%banner%",notes.ilike."%a, (b)%"');
+    expect(quoted.data?.length).toBeGreaterThan(0);
+    expect(quoted.data?.every((row) => /banner/i.test(row.description))).toBe(true);
+
     const literal = await client.from("clients").select("id").ilike("name", "100\\%");
     expect(literal.data).toEqual([]);
     const broken = await client.from("clients").select("id").or("sem-operador");
