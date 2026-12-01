@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { Icon } from "@/components/ui/icon";
+import { FormPanel } from "@/components/ui/form-panel";
 import { formatWhatsAppPhone, normalizeWhatsAppPhone } from "@/features/whatsapp/phone";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
@@ -38,20 +38,23 @@ export async function ClientWhatsAppCard({
   const registeredPhone = normalizeWhatsAppPhone(clientPhone);
 
   return (
-    <section className="panel-card mt-4" id="whatsapp">
-      <div className="section-heading mb-4">
-        <span className="section-heading__icon bg-positive-soft text-positive">
-          <Icon name="phone" />
-        </span>
-        <div>
-          <h2>Lembretes pelo WhatsApp</h2>
-          <p>
-            {settings?.enabled
-              ? "Cobranças pendentes deste cliente são avisadas no WhatsApp. Serviço, valor total e vencimento vêm das cobranças; vários serviços no mesmo dia viram uma só mensagem."
-              : "A automação está desligada para a empresa. Ative em Configurações > WhatsApp."}
-          </p>
-        </div>
-      </div>
+    // Configuração avançada: recolhida e no fim da ficha, junto das opções avançadas do cliente.
+    <FormPanel
+      className="mt-4"
+      description={
+        preference?.enabled
+          ? "Ativado para este cliente · avançado"
+          : "Avise as cobranças pendentes pelo WhatsApp · avançado"
+      }
+      icon="phone"
+      id="whatsapp"
+      title="Lembretes pelo WhatsApp"
+    >
+      <p className="text-muted mb-4 text-sm">
+        {settings?.enabled
+          ? "Cobranças pendentes deste cliente são avisadas no WhatsApp. Serviço, valor total e vencimento vêm das cobranças; vários serviços no mesmo dia viram uma só mensagem."
+          : "A automação está desligada para a empresa. Ative em Configurações > WhatsApp."}
+      </p>
       {settings?.enabled ? null : (
         <p className="mb-4">
           <Link className="button button--secondary button--small" href="/configuracoes/whatsapp">
@@ -68,6 +71,6 @@ export async function ClientWhatsAppCard({
         readOnly={guest}
         registeredPhone={registeredPhone ? formatWhatsAppPhone(registeredPhone) : null}
       />
-    </section>
+    </FormPanel>
   );
 }

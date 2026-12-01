@@ -48,6 +48,56 @@ export async function createManualAlert(formData: FormData) {
   redirect("/alertas?status=created");
 }
 
+/** Edita um lembrete ainda aberto; o filtro por workspace e estado vem da sessão, não do form. */
+export async function updateManualAlert(formData: FormData) {
+  const parsed = manualAlertSchema.extend({ id: z.uuid() }).safeParse({
+    clientId: formData.get("clientId") || undefined,
+    dueOn: formData.get("dueOn"),
+    id: formData.get("id"),
+    notes: formData.get("notes") || undefined,
+    recurrence: formData.get("recurrence") || undefined,
+    severity: formData.get("severity"),
+    title: formData.get("title"),
+  });
+  if (!parsed.success) redirect("/alertas?status=invalid");
+
+  const context = await requireWorkspaceContext();
+  const { error } = await context.supabase
+    .from("manual_alerts")
+    .update({
+      client_id: parsed.data.clientId ?? null,
+      due_on: parsed.data.dueOn,
+      notes: parsed.data.notes ?? null,
+      recurrence: parsed.data.recurrence,
+      severity: parsed.data.severity,
+      title: parsed.data.title,
+    })
+    .eq("id", parsed.data.id)
+    .eq("workspace_id", context.workspaceId)
+    .eq("state", "open");
+  if (error) redirect("/alertas?status=error");
+  revalidatePath("/alertas");
+  revalidatePath("/clientes/[clientId]", "page");
+  redirect("/alertas?status=updated");
+}
+
+/** Exclui um lembrete aberto. Resolvido fica no histórico do banco e não é apagado aqui. */
+export async function deleteManualAlert(formData: FormData) {
+  const id = z.uuid().safeParse(formData.get("id"));
+  if (!id.success) redirect("/alertas?status=error");
+  const context = await requireWorkspaceContext();
+  const { error } = await context.supabase
+    .from("manual_alerts")
+    .delete()
+    .eq("id", id.data)
+    .eq("workspace_id", context.workspaceId)
+    .eq("state", "open");
+  if (error) redirect("/alertas?status=error");
+  revalidatePath("/alertas");
+  revalidatePath("/clientes/[clientId]", "page");
+  redirect("/alertas?status=deleted");
+}
+
 const snoozeSchema = z.object({
   days: z.enum(["1", "7", "30"]),
   id: z.uuid(),
