@@ -62,6 +62,7 @@ describe("spreadsheet import normalization", () => {
     ["1.000,50", "1000.50"],
     ["1,000.50", "1000.50"],
     ["120.5", "120.50"],
+    ["0.125", "0.13"],
     ["120,5", "120.50"],
   ])("entende o valor %s", (value, amount) => {
     const result = normalizeWorkbook(
