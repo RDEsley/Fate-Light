@@ -158,6 +158,7 @@ describe("webhook", () => {
     expect(isValidWebhookSignature(body, signature, secret)).toBe(true);
     expect(isValidWebhookSignature(`${body} `, signature, secret)).toBe(false);
     expect(isValidWebhookSignature(body, "sha256=abc", secret)).toBe(false);
+    expect(isValidWebhookSignature(body, `sha256=${"é".repeat(64)}`, secret)).toBe(false);
     expect(isValidWebhookSignature(body, null, secret)).toBe(false);
   });
 
@@ -257,6 +258,20 @@ describe("execução do agendador", () => {
     expect(record).toHaveBeenCalledWith("a", "wamid.junto", null);
     expect(record).toHaveBeenCalledWith("b", "wamid.junto#2", null);
     expect(record).toHaveBeenCalledWith("c", "wamid.junto#3", null);
+  });
+
+  it("não junta cobranças de workspaces que usam o mesmo número", async () => {
+    const send = vi.fn().mockResolvedValue({ messageId: "wamid.separado", ok: true });
+    const claim = vi
+      .fn()
+      .mockResolvedValueOnce([
+        claimed({ access_token: "credencial-a", delivery_id: "a" }),
+        claimed({ access_token: "credencial-b", delivery_id: "b" }),
+      ]);
+
+    await runReminders({ claim, record: vi.fn(async () => {}), send, wait: async () => {} });
+
+    expect(send).toHaveBeenCalledTimes(2);
   });
 
   it("repete uma falha persistida até a terceira tentativa na mesma execução", async () => {
