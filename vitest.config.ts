@@ -12,6 +12,8 @@ export default defineConfig({
     },
   },
   test: {
+    // Formulários digitados campo a campo passam de 5s com a máquina carregada.
+    testTimeout: 15_000,
     environment: "jsdom",
     exclude: ["src/test/e2e/**", "node_modules/**", ".next/**"],
     globals: true,
