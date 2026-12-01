@@ -83,7 +83,7 @@ export function ServiceCard({
 
   if (editing) {
     return (
-      <article className="service-card service-card--editing">
+      <article className="service-card service-card--editing" id={`service-${service.id}`}>
         <div className="section-heading mb-5">
           <span className="section-heading__icon bg-brand-soft text-brand-strong">
             <Icon name="edit" />
@@ -118,7 +118,7 @@ export function ServiceCard({
     (service.additionalFeeIsRevenue ? 0 : Number(service.additionalFee));
 
   return (
-    <article className="service-card">
+    <article className="service-card" id={`service-${service.id}`}>
       <div className="service-card__body">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">

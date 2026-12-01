@@ -7,6 +7,8 @@ import { Fragment, useState } from "react";
 import { SubmitButton } from "@/app/_components/submit-button";
 import { SettleChargeButton } from "@/app/cobrancas/settle-charge-button";
 import { SettleExpenseButton } from "@/app/despesas/settle-expense-button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import type { ClientOption } from "@/components/ui/form-controls";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { RecordCell, RecordGroup, RecordList, RecordRow } from "@/components/ui/record-row";
 import {
@@ -21,9 +23,10 @@ import {
 import { calendarKey } from "@/features/alerts/calendar";
 import { formatCurrency, formatDatePtBr } from "@/features/mvp/format";
 
-import { resolveManualAlert, snoozeManualAlert } from "./actions";
+import { deleteManualAlert, resolveManualAlert, snoozeManualAlert } from "./actions";
 import { useCalendarMarks } from "./calendar-export";
 import { markInCalendar } from "./calendar-store";
+import { ManualAlertForm } from "./manual-alert-form";
 
 type BucketFilter = AlertBucket | "all";
 type SourceFilter = AlertSource | "all";
@@ -69,7 +72,20 @@ const snoozeOptions = [
  * tipo e a lista mostra uma linha por alerta. Tudo é filtrado no navegador — a lista já
  * veio inteira, então trocar de filtro não custa uma ida ao servidor.
  */
-export function AlertBoard({ rows, total }: { rows: AlertRow[]; total: number }) {
+export function AlertBoard({
+  clients = [],
+  focusId,
+  rows,
+  today,
+  total,
+}: {
+  clients?: ClientOption[];
+  /** Alerta citado por `?focus=`: a linha já abre e recebe o destaque. */
+  focusId?: string;
+  rows: AlertRow[];
+  today: string;
+  total: number;
+}) {
   const [bucket, setBucket] = useState<BucketFilter>("all");
   const [source, setSource] = useState<SourceFilter>("all");
 
@@ -156,7 +172,12 @@ export function AlertBoard({ rows, total }: { rows: AlertRow[]; total: number })
               {bucket === "all" && visible[index - 1]?.bucket !== row.bucket ? (
                 <RecordGroup>{groupTitles[row.bucket]}</RecordGroup>
               ) : null}
-              <AlertListRow row={row} />
+              <AlertListRow
+                clients={clients}
+                defaultOpen={row.id === focusId}
+                row={row}
+                today={today}
+              />
             </Fragment>
           ))}
         </RecordList>
@@ -222,8 +243,19 @@ function AlertQuickAction({ row }: { row: AlertRow }) {
   );
 }
 
-function AlertListRow({ row }: { row: AlertRow }) {
+function AlertListRow({
+  clients,
+  defaultOpen,
+  row,
+  today,
+}: {
+  clients: ClientOption[];
+  defaultOpen: boolean;
+  row: AlertRow;
+  today: string;
+}) {
   const kind = alertSources[row.source];
+  const [editing, setEditing] = useState(false);
   const inCalendar = useCalendarMarks().includes(calendarKey(row));
   const subtitle = [
     row.urgent ? "Urgente" : null,
@@ -238,6 +270,7 @@ function AlertListRow({ row }: { row: AlertRow }) {
     <RecordRow
       amount={formatDatePtBr(row.date)}
       cells={<RecordCell label="Tipo">{kind.label}</RecordCell>}
+      defaultOpen={defaultOpen}
       id={row.id}
       quickAction={<AlertQuickAction row={row} />}
       status={
@@ -315,9 +348,34 @@ function AlertListRow({ row }: { row: AlertRow }) {
           </Link>
         )}
         {row.manualId && row.clientId ? (
-          <Link className="service-action" href={`/clientes/${row.clientId}` as Route}>
+          // A âncora leva à seção de lembretes da ficha, onde este alerta aparece.
+          <Link className="service-action" href={`/clientes/${row.clientId}#lembretes` as Route}>
             <Icon className="size-4" name="user" /> Abrir cliente
           </Link>
+        ) : null}
+        {row.manualId ? (
+          <>
+            <button
+              aria-expanded={editing}
+              className="service-action"
+              onClick={() => setEditing((value) => !value)}
+              type="button"
+            >
+              <Icon className="size-4" name="edit" /> {editing ? "Fechar edição" : "Editar"}
+            </button>
+            <form action={deleteManualAlert}>
+              <input name="id" type="hidden" value={row.manualId} />
+              <ConfirmDialog
+                className="service-action"
+                confirmLabel="Excluir alerta"
+                confirmation="O lembrete deixa de existir e, se ele se repete, a série para aqui. Para só tirá-lo da lista, use Resolver."
+                icon="trash"
+                label="Excluir"
+                title={`Excluir “${row.subject}”`}
+                triggerIcon="trash"
+              />
+            </form>
+          </>
         ) : null}
         <a
           className="service-action"
@@ -330,6 +388,23 @@ function AlertListRow({ row }: { row: AlertRow }) {
           {inCalendar ? "Abrir de novo no Google Agenda" : "Adicionar ao Google Agenda"}
         </a>
       </div>
+      {editing && row.manualId ? (
+        <div className="mt-3">
+          <ManualAlertForm
+            alert={{
+              clientId: row.clientId,
+              dueOn: row.date,
+              id: row.manualId,
+              notes: row.notes,
+              recurrence: row.recurrence,
+              severity: row.urgent ? "danger" : "warning",
+              title: row.subject,
+            }}
+            clients={clients}
+            today={today}
+          />
+        </div>
+      ) : null}
     </RecordRow>
   );
 }

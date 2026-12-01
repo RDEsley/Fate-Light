@@ -8,10 +8,11 @@ import { FormActions, TextField } from "@/components/ui/field";
 import { Form } from "@/components/ui/form";
 import { ClientCombobox, DateField, type ClientOption } from "@/components/ui/form-controls";
 import { FormMore } from "@/components/ui/form-panel";
-import { alertRecurrences } from "@/features/alerts/board";
+import { SelectField } from "@/components/ui/select-field";
+import { alertRecurrences, type AlertRecurrence } from "@/features/alerts/board";
 import { addDays } from "@/features/mvp/format";
 
-import { createManualAlert } from "./actions";
+import { createManualAlert, updateManualAlert } from "./actions";
 
 const shortcuts = [
   { days: 1, label: "Amanhã" },
@@ -20,25 +21,43 @@ const shortcuts = [
   { days: 30, label: "Em 30 dias" },
 ];
 
+/** Lembrete existente, quando o formulário é de edição. */
+export type ManualAlertDraft = {
+  clientId: string | null;
+  dueOn: string;
+  id: string;
+  notes: string | null;
+  recurrence: AlertRecurrence;
+  severity: "danger" | "warning";
+  title: string;
+};
+
 /**
- * Novo lembrete. A data começa vazia, como todo campo de data obrigatório; os atalhos só
- * a preenchem — quem cria um lembrete quase sempre pensa em "daqui a tanto tempo". Cliente
- * e repetição são opcionais e ficam recolhidos: a maioria dos lembretes não usa nenhum.
+ * Novo lembrete — ou a edição de um existente, quando `alert` é informado. Na criação a data
+ * começa vazia, como todo campo de data obrigatório; os atalhos só a preenchem. Cliente e
+ * repetição são opcionais e ficam recolhidos, abrindo sozinhos se o lembrete já os usa.
  */
 export function ManualAlertForm({
+  alert,
   clients = [],
+  defaultClientId,
   today,
 }: {
+  alert?: ManualAlertDraft;
   clients?: ClientOption[];
+  /** Cliente pré-escolhido num novo lembrete (vindo da ficha). */
+  defaultClientId?: string;
   today: string;
 }) {
-  const [date, setDate] = useState("");
+  const [date, setDate] = useState(alert?.dueOn ?? "");
 
   return (
-    <Form action={createManualAlert} className="grid gap-4">
+    <Form action={alert ? updateManualAlert : createManualAlert} className="grid gap-4">
+      {alert ? <input name="id" type="hidden" value={alert.id} /> : null}
       <div className="form-grid sm:grid-cols-2">
         <TextField
           className="sm:col-span-2"
+          defaultValue={alert?.title}
           label="O que lembrar"
           maxLength={120}
           minLength={2}
@@ -73,7 +92,7 @@ export function ManualAlertForm({
           </div>
         </div>
         <ChoiceChips
-          defaultValue="warning"
+          defaultValue={alert?.severity ?? "warning"}
           label="Prioridade"
           name="severity"
           options={[
@@ -83,6 +102,9 @@ export function ManualAlertForm({
         />
       </div>
       <FormMore
+        defaultOpen={Boolean(
+          defaultClientId || (alert && (alert.clientId || alert.recurrence !== "none")),
+        )}
         description="Vincular a um cliente ou repetir o lembrete"
         title="Personalizar lembrete"
       >
@@ -91,14 +113,16 @@ export function ManualAlertForm({
             <ClientCombobox
               clients={clients}
               defaultFilter="all"
-              hint="O lembrete mostra o cliente e leva direto à ficha dele."
+              defaultValue={alert?.clientId ?? defaultClientId ?? ""}
+              hint="O lembrete aparece na ficha do cliente e leva direto até ela."
               label="Cliente"
               name="clientId"
               optional
             />
           ) : null}
-          <ChoiceChips
-            defaultValue="none"
+          <SelectField
+            defaultValue={alert?.recurrence ?? "none"}
+            hint="Ao resolver, o próximo lembrete é criado na data seguinte da série."
             label="Repetir"
             name="recurrence"
             options={alertRecurrences}
@@ -106,6 +130,7 @@ export function ManualAlertForm({
         </div>
       </FormMore>
       <TextField
+        defaultValue={alert?.notes ?? undefined}
         label="Observação"
         maxLength={1000}
         multiline
@@ -115,7 +140,10 @@ export function ManualAlertForm({
         rows={2}
       />
       <FormActions>
-        <SubmitButton idleLabel="Criar alerta" pendingLabel="Criando…" />
+        <SubmitButton
+          idleLabel={alert ? "Salvar alterações" : "Criar alerta"}
+          pendingLabel={alert ? "Salvando…" : "Criando…"}
+        />
       </FormActions>
     </Form>
   );

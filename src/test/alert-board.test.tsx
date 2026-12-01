@@ -8,8 +8,11 @@ vi.mock("@/app/_actions/mvp", () => ({
 }));
 
 vi.mock("@/app/alertas/actions", () => ({
+  createManualAlert: vi.fn(),
+  deleteManualAlert: vi.fn(),
   resolveManualAlert: vi.fn(),
   snoozeManualAlert: vi.fn(),
+  updateManualAlert: vi.fn(),
 }));
 
 import { AlertBoard } from "@/app/alertas/alert-board";
@@ -125,7 +128,8 @@ describe("alert board rules", () => {
 });
 
 describe("AlertBoard", () => {
-  const renderBoard = () => render(<AlertBoard rows={toAlertRows(items, today)} total={7} />);
+  const renderBoard = () =>
+    render(<AlertBoard rows={toAlertRows(items, today)} today={today} total={7} />);
   const card = (name: RegExp) => screen.getByRole("button", { name });
   const titles = () =>
     screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
@@ -231,6 +235,7 @@ describe("AlertBoard", () => {
           ],
           today,
         )}
+        today={today}
         total={2}
       />,
     );
@@ -269,7 +274,7 @@ describe("AlertBoard", () => {
       source: "manual",
       subject: "Enviar relatório mensal",
     });
-    render(<AlertBoard rows={toAlertRows([linked], today)} total={1} />);
+    render(<AlertBoard rows={toAlertRows([linked], today)} today={today} total={1} />);
 
     expect(screen.getByText("Padaria Pão Dourado")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enviar relatório mensal" }));
@@ -278,8 +283,33 @@ describe("AlertBoard", () => {
     expect(screen.getByText("Todo mês")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Abrir cliente" })).toHaveAttribute(
       "href",
-      "/clientes/cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "/clientes/cccccccc-cccc-4ccc-8ccc-cccccccccccc#lembretes",
     );
+  });
+
+  it("permite editar e excluir o lembrete, mas não os alertas de outros registros", () => {
+    renderBoard();
+
+    fireEvent.click(screen.getByRole("button", { name: "Enviar relatório" }));
+    expect(screen.getByRole("button", { name: "Excluir" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+    expect(screen.getByLabelText("O que lembrar")).toHaveValue("Enviar relatório");
+    expect(screen.getByRole("button", { name: "Salvar alterações" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Site institucional" }));
+    expect(screen.queryByRole("button", { name: "Editar" })).not.toBeInTheDocument();
+  });
+
+  it("abre já a linha do alerta citado por ?focus=", () => {
+    const rows = toAlertRows(items, today);
+    const target = rows.find((row) => row.manualId);
+    render(<AlertBoard focusId={target?.id} rows={rows} today={today} total={rows.length} />);
+
+    expect(screen.getByRole("button", { name: target!.subject })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Editar" })).toBeInTheDocument();
   });
 
   it("não oferece repetição nem ficha do cliente onde elas não existem", () => {
