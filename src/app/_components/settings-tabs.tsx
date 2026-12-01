@@ -69,17 +69,17 @@ const tabs: SettingsTab[] = [
   },
   {
     group: "Empresa",
-    description: "Cobrança automática no WhatsApp",
-    href: "/configuracoes/whatsapp",
-    icon: "phone",
-    label: "WhatsApp",
-  },
-  {
-    group: "Empresa",
     description: "Tudo o que já aconteceu",
     href: "/historico",
     icon: "history",
     label: "Histórico",
+  },
+  {
+    group: "Avançado",
+    description: "Exige conta própria na Meta",
+    href: "/configuracoes/whatsapp",
+    icon: "phone",
+    label: "WhatsApp",
   },
 ];
 

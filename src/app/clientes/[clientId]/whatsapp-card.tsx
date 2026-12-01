@@ -31,6 +31,10 @@ export async function ClientWhatsAppCard({
       .maybeSingle(),
   ]);
 
+  // Recurso avançado: some da ficha de quem nunca o configurou. Uma ativação já feita no cliente
+  // continua à vista para poder ser desligada.
+  if (!settings && !preference?.enabled) return null;
+
   const registeredPhone = normalizeWhatsAppPhone(clientPhone);
 
   return (
