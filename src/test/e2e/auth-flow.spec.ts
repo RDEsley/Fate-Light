@@ -374,7 +374,7 @@ test.describe("authenticated MVP journey", () => {
     // Cliente e repetição são opcionais e ficam recolhidos.
     await alertPanel.locator("summary").filter({ hasText: "Personalizar lembrete" }).click();
     await selectClient(alertPanel, "Cliente MVP");
-    await alertPanel.getByRole("radio", { name: "Todo mês" }).check();
+    await selectField(alertPanel, "recurrence", "Todo mês");
     await alertPanel.getByRole("button", { exact: true, name: "Criar alerta" }).click();
     await expect(page.getByText(/alerta criado/i)).toBeVisible();
     // Os cartões do topo filtram a lista e mostram qual está ativo.
@@ -397,6 +397,15 @@ test.describe("authenticated MVP journey", () => {
     await expect(reminder).toHaveCount(1);
     await expect(reminder).toContainText("Cliente MVP");
     await expect(reminder).toContainText(/Em \d+ dias/);
+
+    // Vírgula e parênteses são sintaxe no filtro do PostgREST: a busca não pode quebrar a lista.
+    await page.goto("/clientes?q=" + encodeURIComponent("Cliente, (61)"));
+    await expect(page.getByRole("heading", { level: 1, name: "Clientes" })).toBeVisible();
+    await expect(page.getByText(/não foi possível carregar/i)).toHaveCount(0);
+    // Página além do fim volta para a primeira, em vez de mostrar erro.
+    await page.goto("/cobrancas?state=paid&page=99");
+    await expect(page).toHaveURL(/\/cobrancas\?state=paid$/);
+    await expect(page.getByText(/não foi possível carregar/i)).toHaveCount(0);
 
     await page.getByRole("button", { name: "Abrir menu do perfil" }).click();
     await page.getByRole("link", { name: "Perfil e sistema" }).click();
