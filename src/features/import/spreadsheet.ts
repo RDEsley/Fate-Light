@@ -94,7 +94,7 @@ function moneyValue(input: unknown) {
   // "1.000" é mil reais: dinheiro tem duas casas, então grupos de três são milhar. Com os dois
   // sinais presentes, o último é o decimal ("1.000,50" e "1,000.50").
   const decimal = raw.lastIndexOf(",") > raw.lastIndexOf(".") ? "," : ".";
-  const grouped = /^-?\d{1,3}(\.\d{3})+$/.test(raw);
+  const grouped = /^-?[1-9]\d{0,2}(\.\d{3})+$/.test(raw);
   const normalized = grouped
     ? raw.replaceAll(".", "")
     : raw.replaceAll(decimal === "," ? "." : ",", "").replace(decimal, ".");
