@@ -145,7 +145,7 @@ describe("envio pela Cloud API", () => {
         throw new Error("offline");
       },
     );
-    expect(offline).toEqual({ error: "Falha de conexão com a Meta.", ok: false });
+    expect(offline).toMatchObject({ ok: false, retry: false });
   });
 });
 
@@ -231,9 +231,9 @@ describe("execução do agendador", () => {
     expect(claim).toHaveBeenCalledTimes(2);
     expect(wait).toHaveBeenCalledWith(1_000);
     expect(send.mock.calls[0]?.[0].message.recipientPhone).toBe("5561999991234");
-    expect(record).toHaveBeenCalledWith("d1", "wamid.ok", null);
-    expect(record).toHaveBeenCalledWith("d2", null, "Meta 131026: sem WhatsApp");
-    expect(record).toHaveBeenCalledWith("d3", null, "Telefone do cliente inválido.");
+    expect(record).toHaveBeenCalledWith("d1", "wamid.ok", null, true);
+    expect(record).toHaveBeenCalledWith("d2", null, "Meta 131026: sem WhatsApp", true);
+    expect(record).toHaveBeenCalledWith("d3", null, "Telefone do cliente inválido.", true);
   });
 
   it("junta no mesmo envio as cobranças do cliente que vencem no mesmo dia", async () => {
@@ -255,9 +255,9 @@ describe("execução do agendador", () => {
     const grouped = send.mock.calls[0]?.[0].message;
     expect(grouped.description).toBe("Site, Gestão e Criativo");
     expect(grouped.amount).toBe(1800.3);
-    expect(record).toHaveBeenCalledWith("a", "wamid.junto", null);
-    expect(record).toHaveBeenCalledWith("b", "wamid.junto#2", null);
-    expect(record).toHaveBeenCalledWith("c", "wamid.junto#3", null);
+    expect(record).toHaveBeenCalledWith("a", "wamid.junto", null, true);
+    expect(record).toHaveBeenCalledWith("b", "wamid.junto#2", null, true);
+    expect(record).toHaveBeenCalledWith("c", "wamid.junto#3", null, true);
   });
 
   it("não junta cobranças de workspaces que usam o mesmo número", async () => {
@@ -294,9 +294,9 @@ describe("execução do agendador", () => {
     expect(summary).toEqual({ claimed: 1, failed: 0, sent: 1 });
     expect(claim).toHaveBeenCalledTimes(3);
     expect(send).toHaveBeenCalledTimes(3);
-    expect(record).toHaveBeenNthCalledWith(1, "retry-1", null, "Meta respondeu 503.");
-    expect(record).toHaveBeenNthCalledWith(2, "retry-1", null, "Meta respondeu 503.");
-    expect(record).toHaveBeenNthCalledWith(3, "retry-1", "wamid.recovered", null);
+    expect(record).toHaveBeenNthCalledWith(1, "retry-1", null, "Meta respondeu 503.", true);
+    expect(record).toHaveBeenNthCalledWith(2, "retry-1", null, "Meta respondeu 503.", true);
+    expect(record).toHaveBeenNthCalledWith(3, "retry-1", "wamid.recovered", null, true);
     expect(wait.mock.calls).toEqual([[1_000], [2_000]]);
   });
 
@@ -317,7 +317,40 @@ describe("execução do agendador", () => {
       "record_failed",
     );
     expect(send).toHaveBeenCalledTimes(2);
-    expect(record).toHaveBeenLastCalledWith("b", "wamid.x", null);
+    expect(record).toHaveBeenLastCalledWith("b", "wamid.x", null, true);
+  });
+
+  it("não repete o envio sem confirmação da Meta", async () => {
+    const claim = vi.fn().mockResolvedValueOnce([claimed({ delivery_id: "incerto" })]);
+    const record = vi.fn(async () => {});
+    const send = vi.fn().mockResolvedValue({ error: "Sem confirmação.", ok: false, retry: false });
+
+    const summary = await runReminders({ claim, record, send, wait: async () => {} });
+
+    expect(summary).toEqual({ claimed: 1, failed: 1, sent: 0 });
+    expect(send).toHaveBeenCalledOnce();
+    expect(claim).toHaveBeenCalledOnce();
+    expect(record).toHaveBeenCalledWith("incerto", null, "Sem confirmação.", false);
+  });
+
+  it("só permite repetir quando o pedido não chegou à Meta ou foi recusado", async () => {
+    const input = { accessToken: "x", message, phoneNumberId: "1" };
+    const refused = Object.assign(new TypeError("fetch failed"), {
+      cause: { code: "ECONNREFUSED" },
+    });
+    const outcome = (reply: () => Promise<Response>) => sendTemplateMessage(input, reply);
+
+    expect(await outcome(() => Promise.reject(refused))).not.toHaveProperty("retry");
+    expect(await outcome(async () => Response.json({}, { status: 503 }))).not.toHaveProperty(
+      "retry",
+    );
+    for (const reply of [
+      () => Promise.reject(new DOMException("tempo esgotado", "TimeoutError")),
+      async () => Response.json({}, { status: 504 }),
+      async () => Response.json({}),
+    ]) {
+      expect(await outcome(reply)).toMatchObject({ ok: false, retry: false });
+    }
   });
 
   it("não ultrapassa três tentativas quando o envio continua falhando", async () => {

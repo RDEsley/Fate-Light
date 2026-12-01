@@ -22,7 +22,12 @@ export type ClaimedReminder = {
 
 export type ReminderRunDependencies = {
   claim: () => Promise<ClaimedReminder[]>;
-  record: (deliveryId: string, messageId: string | null, error: string | null) => Promise<void>;
+  record: (
+    deliveryId: string,
+    messageId: string | null,
+    error: string | null,
+    retry: boolean,
+  ) => Promise<void>;
   send: (input: {
     accessToken: string;
     message: ReminderMessage;
@@ -80,9 +85,14 @@ export async function runReminders(deps: ReminderRunDependencies): Promise<Remin
 
   // Falhar ao gravar um resultado não pode abandonar os demais: eles já estão reservados e o
   // agendamento expira na virada do dia. O erro sobe no fim, para a execução sair como falha.
-  const record = async (deliveryId: string, messageId: string | null, error: string | null) => {
+  const record = async (
+    deliveryId: string,
+    messageId: string | null,
+    error: string | null,
+    retry = true,
+  ) => {
     try {
-      await deps.record(deliveryId, messageId, error);
+      await deps.record(deliveryId, messageId, error, retry);
     } catch (cause) {
       recordError ??= cause;
     }
@@ -133,8 +143,9 @@ export async function runReminders(deps: ReminderRunDependencies): Promise<Remin
           outcomes.set(item.delivery_id, true);
         }
       } else {
-        for (const item of group) await record(item.delivery_id, null, result.error);
-        failedThisAttempt = true;
+        const retry = result.retry ?? true;
+        for (const item of group) await record(item.delivery_id, null, result.error, retry);
+        if (retry) failedThisAttempt = true;
       }
     }
 
