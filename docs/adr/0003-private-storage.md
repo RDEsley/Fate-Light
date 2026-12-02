@@ -18,8 +18,11 @@ Objetos usam caminho determinado pelo servidor:
 
 ```text
 workspace-documents/{workspace_id}/{entity_type}/{entity_id}/{attachment_id}/{safe_filename}
-profile-avatars/{user_id}/{attachment_id}/{safe_filename}
+profile-avatars/{user_id}/avatar
 ```
+
+A foto de perfil tem um único objeto por usuário, substituído a cada envio, sem nome original
+nem tabela de metadados: as policies aceitam somente o caminho derivado de `auth.uid()`.
 
 RLS em `storage.objects` e em `attachments` valida workspace/usuário. Download ocorre com sessão autorizada ou URL assinada por 5 minutos. URLs assinadas não são persistidas.
 
