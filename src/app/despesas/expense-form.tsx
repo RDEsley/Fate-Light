@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/form-controls";
 import { MoneyField } from "@/components/ui/money-field";
 import { SelectField } from "@/components/ui/select-field";
-import { initialActionState, submittedValues } from "@/lib/forms/action-state";
+import { initialActionState, submittedValues, type ActionState } from "@/lib/forms/action-state";
 
 const expenseTypeOptions = [
   {
@@ -35,28 +35,52 @@ const statusOptions = [
   { description: "Já foi paga", label: "Paga", value: "paid" },
 ];
 
+/** Valores iniciais de uma despesa que nasce de outro registro (um lembrete, por exemplo). */
+export type ExpenseFormDefaults = {
+  clientId?: string;
+  description?: string;
+  dueDate?: string;
+  enableRecurrence?: boolean;
+  notes?: string;
+};
+
+/**
+ * Formulário único de despesa. O cadastro comum usa `createExpense`; transformar um lembrete
+ * reaproveita os mesmos campos e regras, só trocando a ação e entregando os valores iniciais.
+ */
 export function ExpenseForm({
+  action = createExpense,
   categoryOptions,
   clients,
+  defaults = {},
   entities = [],
+  hiddenFields,
+  submitLabel = "Criar despesa",
 }: {
+  action?: (state: ActionState, formData: FormData) => Promise<ActionState>;
   categoryOptions: { label: string; value: string }[];
   clients: ClientOption[];
+  defaults?: ExpenseFormDefaults;
   entities?: ClientEntityOption[];
+  hiddenFields?: Record<string, string>;
+  submitLabel?: string;
 }) {
-  const [state, formAction] = useActionState(createExpense, initialActionState);
+  const [state, formAction] = useActionState(action, initialActionState);
   const sent = submittedValues(state);
   const [expenseType, setExpenseType] = useState(sent.text("expenseType", "fixed"));
   // A empresa/marca depende do cliente escolhido, então o id vive aqui e não no combobox.
-  const [clientId, setClientId] = useState(sent.text("clientId"));
+  const [clientId, setClientId] = useState(sent.text("clientId", defaults.clientId ?? ""));
   const hasEntities = Boolean(clientId) && entities.some((entity) => entity.clientId === clientId);
 
   return (
     <Form action={formAction} className="grid gap-4" state={state}>
+      {Object.entries(hiddenFields ?? {}).map(([name, value]) => (
+        <input key={name} name={name} type="hidden" value={value} />
+      ))}
       <div className="form-grid sm:grid-cols-2 lg:grid-cols-12">
         <TextField
           className="sm:col-span-2 lg:col-span-6"
-          defaultValue={sent.text("description")}
+          defaultValue={sent.text("description", defaults.description ?? "")}
           label="Descrição"
           maxLength={200}
           minLength={2}
@@ -73,7 +97,7 @@ export function ExpenseForm({
         />
         <DateField
           className="lg:col-span-3"
-          defaultValue={sent.text("dueDate")}
+          defaultValue={sent.text("dueDate", defaults.dueDate ?? "")}
           label="Vencimento ou data"
           name="dueDate"
           required
@@ -123,7 +147,7 @@ export function ExpenseForm({
 
       {expenseType === "fixed" ? (
         <ToggleCard
-          defaultChecked={sent.checkbox("enableRecurrence")}
+          defaultChecked={sent.checkbox("enableRecurrence", Boolean(defaults.enableRecurrence))}
           description="Ao marcar como paga, a próxima ocorrência é criada com o mesmo valor. Você pode encerrar a série depois."
           name="enableRecurrence"
           title="Repetir todo mês"
@@ -131,7 +155,7 @@ export function ExpenseForm({
       ) : null}
 
       <TextField
-        defaultValue={sent.text("notes")}
+        defaultValue={sent.text("notes", defaults.notes ?? "")}
         label="Observações"
         maxLength={5000}
         multiline
@@ -141,7 +165,7 @@ export function ExpenseForm({
       />
 
       <FormActions>
-        <SubmitButton idleLabel="Criar despesa" />
+        <SubmitButton idleLabel={submitLabel} />
       </FormActions>
     </Form>
   );

@@ -12,6 +12,8 @@ export type AttentionItem = {
   amount?: number | string | null;
   /** Cliente vinculado a um lembrete avulso. */
   clientId?: string | null;
+  /** Lembrete criado pelo assistente para acompanhar uma cobrança: não vira despesa. */
+  chargeLinked?: boolean;
   /** Data do vencimento em ISO. Quem agrupa por prazo lê daqui, nunca do texto de `meta`. */
   date: string;
   href: Route;
@@ -60,9 +62,12 @@ export const getAttentionItems = cache(async function getAttentionItems(
   const manualRequest = Promise.resolve(
     context.supabase
       .from("manual_alerts")
-      .select("id, title, notes, due_on, severity, client_id, recurrence, clients(name)", {
-        count: "exact",
-      })
+      .select(
+        "id, title, notes, due_on, severity, client_id, charge_id, recurrence, clients(name)",
+        {
+          count: "exact",
+        },
+      )
       .eq("workspace_id", context.workspaceId)
       .eq("state", "open")
       .order("due_on")
@@ -144,6 +149,7 @@ export const getAttentionItems = cache(async function getAttentionItems(
       date: alert.due_on,
       href: `/alertas?focus=manual-${alert.id}` as Route,
       id: `manual-${alert.id}`,
+      chargeLinked: Boolean(alert.charge_id),
       clientId: alert.client_id,
       meta: `${alert.notes ? `${alert.notes} · ` : ""}${formatDatePtBr(alert.due_on)}`,
       notes: alert.notes,
