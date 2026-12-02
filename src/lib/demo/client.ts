@@ -38,6 +38,7 @@ const relations: Record<
 > = {
   client_entities: { key: "client_entity_id", table: "client_entities", target: "id" },
   clients: { key: "client_id", table: "clients", target: "id" },
+  client_services: { key: "client_service_id", table: "client_services", target: "id" },
   fiscal_documents: { key: "id", many: true, table: "fiscal_documents", target: "entity_id" },
   workspaces: { key: "workspace_id", table: "workspaces", target: "id" },
 };
