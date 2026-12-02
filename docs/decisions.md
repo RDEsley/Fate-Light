@@ -47,9 +47,8 @@ Decisões consolidadas em 2026-07-31:
   hash. Aceites preservam a FK e a versão; IP e user-agent não são coletados nesta fase.
 - Não existe trigger de domínio em `auth.users`; o bootstrap ocorre explicitamente após autenticação
   e aceite legal.
-- Avatar permanece adiado por causa do advisory alto de `sharp < 0.35.0`. Não há bucket, upload,
-  processamento ou imagem controlada pelo usuário; a interface futura deve usar iniciais ou
-  placeholder até nova reavaliação.
+- Avatar ficou adiado por causa do advisory alto de `sharp < 0.35.0`. Reavaliado em 2026-12-02
+  com `sharp` 0.35.5: ver "Foto de perfil" abaixo.
 - Os tipos TypeScript são gerados do Supabase local por `npm run db:types`; a CI usa
   `npm run db:types:check` para detectar divergência.
 - Após reset limpo, o advisor de performance pode informar como ainda não usados o índice composto
@@ -215,7 +214,7 @@ Consolidada em 2026-09-08:
 - Custos diretos entram na margem; overhead operacional entra no resultado, não na margem direta.
 - Dashboard e relatórios são consultas derivadas, não tabelas de totais.
 - Alertas internos entram no MVP; e-mail/push ficam para depois.
-- Arquivos de documentos serão privados; avatar está temporariamente adiado pelo risco conhecido de `sharp`.
+- Arquivos de documentos e a foto de perfil são privados (ADR-0003).
 - Administração global básica entra no MVP, sem impersonation.
 - Importação é transacional, idempotente e orientada por cabeçalhos.
 - Empresa/marca é entidade filha opcional do cliente (ADR-0020); não cria natureza financeira nova.
@@ -266,3 +265,16 @@ Uma decisão requer ADR quando:
 - cria incompatibilidade relevante.
 
 O ADR deve registrar contexto, decisão, alternativas, consequências, plano de verificação e estado.
+
+## Foto de perfil
+
+Decisões consolidadas em 2026-12-02:
+
+- O advisory de `sharp < 0.35.0` não se aplica mais (versão instalada 0.35.5), então o avatar foi
+  liberado. O servidor não processa a imagem: valida tamanho (2 MB), MIME, extensão e assinatura
+  JPEG/PNG/WebP e grava o arquivo como recebido.
+- Um único objeto por usuário em `profile-avatars/{user_id}/avatar`, bucket privado. As policies de
+  `storage.objects` aceitam leitura, envio, troca (upsert) e remoção só nesse caminho derivado de
+  `auth.uid()`; não há tabela de metadados nem nome original guardado.
+- A exibição usa URL assinada de 5 minutos, gerada a cada renderização e nunca persistida. Sem foto,
+  a interface mostra as iniciais. O modo visitante continua sem escrita.
