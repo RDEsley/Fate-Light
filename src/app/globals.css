@@ -2137,11 +2137,11 @@ summary::-webkit-details-marker {
   transform: rotate(180deg);
 }
 
+/* Num portal, com posição e altura calculadas pelo componente: passa por cima de painéis,
+   cartões e modais (90) e fica abaixo dos avisos (110). */
 .select-field__popover {
-  position: absolute;
-  z-index: 40;
-  right: 0;
-  left: 0;
+  position: fixed;
+  z-index: 100;
   max-height: var(--select-popover-max);
   overflow-y: auto;
   border: 1px solid var(--line);
@@ -2153,12 +2153,7 @@ summary::-webkit-details-marker {
   transform-origin: top center;
 }
 
-.select-field__popover[data-placement="bottom"] {
-  top: calc(100% + 0.35rem);
-}
-
 .select-field__popover[data-placement="top"] {
-  bottom: calc(100% + 0.35rem);
   animation-name: popover-enter-up;
   transform-origin: bottom center;
 }

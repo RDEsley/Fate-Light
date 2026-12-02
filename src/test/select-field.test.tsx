@@ -69,6 +69,25 @@ describe("select field", () => {
     expect(screen.getByRole("listbox")).toHaveAttribute("data-placement", "top");
   });
 
+  it("desenha a lista fora do formulário, presa ao gatilho e dentro da tela", async () => {
+    const user = userEvent.setup();
+    stubViewport(600, 540);
+
+    const { container } = render(
+      <SelectField label="Periodicidade" name="billingType" options={options} />,
+    );
+    await user.click(screen.getByRole("combobox"));
+
+    const list = screen.getByRole("listbox");
+    // Num portal: o painel do formulário não corta a lista nem a põe atrás do campo seguinte.
+    expect(container.contains(list)).toBe(false);
+    expect(list.style.bottom).toBe("66px");
+    expect(Number.parseFloat(list.style.maxHeight)).toBeLessThanOrEqual(272);
+
+    await user.click(screen.getAllByRole("option")[1]!);
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
   it("abre para baixo quando há espaço sobrando", async () => {
     const user = userEvent.setup();
     stubViewport(900, 120);
