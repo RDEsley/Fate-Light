@@ -7,6 +7,11 @@ import { z } from "zod";
 
 import { publicEnvironment } from "@/config/env/public";
 import { getAccountDestination } from "@/lib/auth/account-gate";
+import {
+  hasRecentRecoveryLogin,
+  isValidRecoveryProof,
+  recoveryProofCookie,
+} from "@/lib/auth/recovery-proof";
 import { sanitizeNextPath } from "@/lib/auth/redirects";
 import { guestCookieName } from "@/lib/demo/guest";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -259,9 +264,19 @@ export async function updateRecoveredPassword(formData: FormData) {
   const { data } = await supabase.auth.getClaims();
   if (typeof data?.claims?.sub !== "string") redirect("/auth/error");
 
+  // Só a sessão que acabou de chegar por um link de recuperação troca a senha sem a atual.
+  const cookieStore = await cookies();
+  if (
+    !isValidRecoveryProof(cookieStore.get(recoveryProofCookie)?.value, data.claims.sub) &&
+    !hasRecentRecoveryLogin(data.claims.amr)
+  ) {
+    redirect("/redefinir-senha?status=expired");
+  }
+
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) redirect("/redefinir-senha?status=error");
 
+  cookieStore.delete(recoveryProofCookie);
   await supabase.auth.signOut({ scope: "local" });
   redirect("/login?status=password-updated");
 }
