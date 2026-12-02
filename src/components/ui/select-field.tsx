@@ -1,11 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
 
 import { classNames, Field } from "./field";
 import { useFieldFeedback } from "./form-context";
 import { Icon } from "./icon";
-import { scrollPopoverIntoView } from "./disclosure-auto-scroll";
 
 export type SelectOption = {
   description?: string;
@@ -15,10 +23,17 @@ export type SelectOption = {
 
 /** Altura máxima da lista, espelhando `--select-popover-max` no globals.css. */
 const popoverMaxHeight = 272;
+/** Distância entre o gatilho e a lista, e folga mínima até a borda da tela. */
+const popoverGap = 6;
+const viewportMargin = 12;
 
 /**
  * Campo de seleção próprio. Diferente do `<select>` nativo e dos popovers antigos do sistema,
  * ele mede o espaço disponível e abre para cima quando não cabe abaixo do gatilho.
+ *
+ * A lista vive num portal com posição fixa calculada a partir do gatilho: dentro do formulário
+ * ela ficava presa no contexto de empilhamento do painel, passava por baixo do campo seguinte e
+ * dos cartões da página e saía pela borda da tela. A altura encolhe para caber no espaço livre.
  */
 export function SelectField({
   className,
@@ -54,6 +69,7 @@ export function SelectField({
   const feedback = useFieldFeedback(name, error);
   const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue ?? "");
   const [placement, setPlacement] = useState<"bottom" | "top">("bottom");
+  const [position, setPosition] = useState<CSSProperties>({});
   const [activeIndex, setActiveIndex] = useState(-1);
   const [open, setOpen] = useState(false);
 
@@ -66,7 +82,17 @@ export function SelectField({
     if (!rect) return;
     const below = window.innerHeight - rect.bottom;
     const above = rect.top;
-    setPlacement(below < Math.min(popoverMaxHeight, above) ? "top" : "bottom");
+    const next = below < Math.min(popoverMaxHeight, above) ? "top" : "bottom";
+    const room = (next === "top" ? above : below) - popoverGap - viewportMargin;
+    setPlacement(next);
+    setPosition({
+      left: rect.left,
+      maxHeight: Math.max(120, Math.min(popoverMaxHeight, room)),
+      width: rect.width,
+      ...(next === "top"
+        ? { bottom: window.innerHeight - rect.top + popoverGap }
+        : { top: rect.bottom + popoverGap }),
+    });
   }, []);
 
   useLayoutEffect(() => {
@@ -83,7 +109,8 @@ export function SelectField({
   useEffect(() => {
     if (!open) return;
     const closeOnOutside = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (!rootRef.current?.contains(target) && !listRef.current?.contains(target)) setOpen(false);
     };
     document.addEventListener("pointerdown", closeOnOutside);
     return () => document.removeEventListener("pointerdown", closeOnOutside);
@@ -95,11 +122,6 @@ export function SelectField({
       ?.querySelector<HTMLElement>('[data-active="true"]')
       ?.scrollIntoView({ block: "nearest" });
   }, [activeIndex, open]);
-
-  useEffect(() => {
-    if (!open) return;
-    scrollPopoverIntoView(listRef.current);
-  }, [open]);
 
   const commit = (next: string) => {
     if (controlledValue === undefined) setUncontrolledValue(next);
@@ -179,37 +201,41 @@ export function SelectField({
           <span className="truncate">{selected?.label ?? placeholder}</span>
           <Icon className="select-field__chevron size-4 flex-none" name="chevron-down" />
         </button>
-        {open ? (
-          <div
-            aria-labelledby={triggerId}
-            className="select-field__popover"
-            data-placement={placement}
-            id={listId}
-            ref={listRef}
-            role="listbox"
-          >
-            {options.map((option, index) => (
-              <button
-                aria-selected={option.value === value}
-                className="select-field__option"
-                data-active={index === activeIndex ? "true" : undefined}
-                key={option.value}
-                onClick={() => commit(option.value)}
-                onPointerEnter={() => setActiveIndex(index)}
-                role="option"
-                type="button"
+        {open && typeof document !== "undefined"
+          ? createPortal(
+              <div
+                aria-labelledby={triggerId}
+                className="select-field__popover"
+                data-placement={placement}
+                id={listId}
+                ref={listRef}
+                role="listbox"
+                style={position}
               >
-                <span className="min-w-0 flex-1 text-left">
-                  <strong className="block truncate">{option.label}</strong>
-                  {option.description ? <small>{option.description}</small> : null}
-                </span>
-                {option.value === value ? (
-                  <Icon className="text-brand-strong size-4 flex-none" name="check" />
-                ) : null}
-              </button>
-            ))}
-          </div>
-        ) : null}
+                {options.map((option, index) => (
+                  <button
+                    aria-selected={option.value === value}
+                    className="select-field__option"
+                    data-active={index === activeIndex ? "true" : undefined}
+                    key={option.value}
+                    onClick={() => commit(option.value)}
+                    onPointerEnter={() => setActiveIndex(index)}
+                    role="option"
+                    type="button"
+                  >
+                    <span className="min-w-0 flex-1 text-left">
+                      <strong className="block truncate">{option.label}</strong>
+                      {option.description ? <small>{option.description}</small> : null}
+                    </span>
+                    {option.value === value ? (
+                      <Icon className="text-brand-strong size-4 flex-none" name="check" />
+                    ) : null}
+                  </button>
+                ))}
+              </div>,
+              document.body,
+            )
+          : null}
       </div>
     </Field>
   );
