@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AccountShell } from "@/app/_components/account-shell";
+import { SearchTruncatedNote } from "@/app/_components/search-truncated-note";
 import { SettingsTabs } from "@/app/_components/settings-tabs";
 import { ClientCombobox } from "@/components/ui/form-controls";
 import { Icon, type IconName } from "@/components/ui/icon";
@@ -15,7 +16,9 @@ import {
   textSearchParts,
   uuidParameter,
 } from "@/features/search/list-query";
+import { preloadAttentionItems } from "@/features/alerts/attention";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 export const metadata: Metadata = { title: "Histórico" };
 const pageSize = 50;
@@ -52,6 +55,7 @@ export default async function HistoryPage({
   searchParams: Promise<{ clientId?: string; page?: string; q?: string; type?: string }>;
 }) {
   const [parameters, context] = await Promise.all([searchParams, requireWorkspaceContext()]);
+  preloadAttentionItems(context);
   const query = parameters.q?.trim().slice(0, 80) ?? "";
   const entityType = entityOptions.some(([value]) => value === parameters.type)
     ? parameters.type!
@@ -60,12 +64,17 @@ export default async function HistoryPage({
   const page = Math.max(1, Number.parseInt(parameters.page ?? "1", 10) || 1);
   const firstRow = (page - 1) * pageSize;
 
-  const { data: clients } = await context.supabase
-    .from("clients")
-    .select("id, name, trade_name, email, commercial_status")
-    .eq("workspace_id", context.workspaceId)
-    .is("archived_at", null)
-    .order("name");
+  // Lista de apoio inteira: o PostgREST corta cada pedido em 1.000.
+  const { data: clients } = await fetchAllRows((from, to) =>
+    context.supabase
+      .from("clients")
+      .select("id, name, trade_name, email, commercial_status")
+      .eq("workspace_id", context.workspaceId)
+      .is("archived_at", null)
+      .order("name")
+      .order("id")
+      .range(from, to),
+  );
 
   let eventsRequest = context.supabase
     .from("activity_events")
@@ -75,9 +84,10 @@ export default async function HistoryPage({
     .eq("workspace_id", context.workspaceId)
     .order("occurred_at", { ascending: false })
     .range(firstRow, firstRow + pageSize - 1);
+  let searchTruncated = false;
   if (query) {
     const parts = textSearchParts(["summary", "action"], query);
-    appendIdInFilter(
+    searchTruncated = appendIdInFilter(
       parts,
       "client_id",
       (clients ?? [])
@@ -162,6 +172,7 @@ export default async function HistoryPage({
               Filtrar
             </button>
           </form>
+          {searchTruncated ? <SearchTruncatedNote query={query} /> : null}
 
           {error ? (
             <p className="panel-card" role="alert">

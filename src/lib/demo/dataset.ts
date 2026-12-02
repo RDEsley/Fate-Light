@@ -750,6 +750,9 @@ export function buildDemoDataset(today: string) {
   const clientDirectory: DirectoryRow[] = clients.map((entry) => {
     const own = clientServices.filter((item) => item.client_id === entry.id);
     return {
+      active_entities: clientEntities.filter(
+        (item) => item.client_id === entry.id && item.status === "active" && !item.archived_at,
+      ).length,
       active_services: own.filter((item) => item.status === "active").length,
       archived_at: entry.archived_at,
       commercial_status: entry.commercial_status,

@@ -9,6 +9,7 @@ import { SearchClearField } from "@/components/ui/search-clear-field";
 import { partnershipFrom } from "@/features/clients/partnership";
 import { clientListHref, parseClientQuery } from "@/features/clients/query";
 import { isPageBeyondEnd, textSearchOrFilter } from "@/features/search/list-query";
+import { preloadAttentionItems } from "@/features/alerts/attention";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
 import { ClientStatusMessage } from "./status-message";
@@ -40,22 +41,11 @@ type ClientsPageProps = {
 export default async function ClientsPage({ searchParams }: ClientsPageProps) {
   const parameters = await searchParams;
   const query = parseClientQuery(parameters);
-  const { supabase, workspaceId, workspaceTimezone } = await requireWorkspaceContext();
+  const context = await requireWorkspaceContext();
+  preloadAttentionItems(context);
+  const { supabase, workspaceId, workspaceTimezone } = context;
   const firstRow = (query.page - 1) * pageSize;
   const showingArchived = query.state === "archived";
-  // Uma consulta só para as empresas/marcas ativas do workspace: ela serve tanto ao
-  // recorte `view=entities` quanto à contagem exibida em cada card, sem N+1.
-  const { data: entityRows } = await supabase
-    .from("client_entities")
-    .select("client_id")
-    .eq("workspace_id", workspaceId)
-    .eq("status", "active")
-    .is("archived_at", null)
-    .limit(2000);
-  const entityCounts = new Map<string, number>();
-  for (const row of entityRows ?? []) {
-    entityCounts.set(row.client_id, (entityCounts.get(row.client_id) ?? 0) + 1);
-  }
   const showingEntities = query.view === "entities";
   // A ordenação combina situação e dinheiro: ativos primeiro, e dentro de cada situação
   // quem mais rendeu na frente, com o cliente mais antigo desempatando. Ordenar e paginar
@@ -80,7 +70,9 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
       textSearchOrFilter(["name", "trade_name", "email", "phone", "notes"], query.q),
     );
   }
-  if (showingEntities) request = request.in("id", [...entityCounts.keys()]);
+  // A contagem de empresas/marcas vem agregada da view: filtrar por uma lista de ids na URL
+  // estourava o tamanho do pedido em contas grandes.
+  if (showingEntities) request = request.gt("active_entities", 0);
   const { data: clients, error, count } = await request;
   if (query.page > 1 && isPageBeyondEnd(error)) redirect(clientListHref(query, 1));
   const total = count ?? 0;
@@ -169,7 +161,7 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
                 clientId={clientId}
                 earned={Number(client.lifetime_revenue ?? 0)}
                 email={client.email}
-                entityCount={entityCounts.get(clientId) ?? 0}
+                entityCount={client.active_entities ?? 0}
                 expiringDomains={client.expiring_domains ?? 0}
                 key={clientId}
                 links={client.links}

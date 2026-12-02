@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { createDomain } from "@/app/_actions/mvp";
 import { AccountShell } from "@/app/_components/account-shell";
+import { SearchTruncatedNote } from "@/app/_components/search-truncated-note";
 import { MvpStatusMessage } from "@/app/_components/mvp-status-message";
 import { FocusRecord } from "@/components/ui/focus-record";
 import { FormPanel } from "@/components/ui/form-panel";
@@ -19,7 +20,9 @@ import {
   textSearchParts,
   uuidParameter,
 } from "@/features/search/list-query";
+import { preloadAttentionItems } from "@/features/alerts/attention";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 import { DomainCard, domainColumnLabels, domainColumns } from "./domain-card";
 import { DomainForm } from "./domain-form";
@@ -48,6 +51,7 @@ export default async function DomainsPage({
   }>;
 }) {
   const [parameters, context] = await Promise.all([searchParams, requireWorkspaceContext()]);
+  preloadAttentionItems(context);
   const query = parameters.q?.trim().slice(0, 80) ?? "";
   const state = stateFilters.some(([value]) => value === parameters.state)
     ? parameters.state!
@@ -59,21 +63,29 @@ export default async function DomainsPage({
   const page = Math.max(1, Number.parseInt(parameters.page ?? "1", 10) || 1);
   const firstRow = (page - 1) * pageSize;
 
+  // Listas de apoio (seletores e busca) inteiras: o PostgREST corta cada pedido em 1.000.
   const [{ data: clients }, { data: entityRows }, summaryResult] = await Promise.all([
-    context.supabase
-      .from("clients")
-      .select("id, name, trade_name, email, website, commercial_status")
-      .eq("workspace_id", context.workspaceId)
-      .is("archived_at", null)
-      .order("name"),
-    context.supabase
-      .from("client_entities")
-      .select("id, client_id, display_name, entity_type")
-      .eq("workspace_id", context.workspaceId)
-      .eq("status", "active")
-      .is("archived_at", null)
-      .order("display_name")
-      .limit(2000),
+    fetchAllRows((from, to) =>
+      context.supabase
+        .from("clients")
+        .select("id, name, trade_name, email, website, commercial_status")
+        .eq("workspace_id", context.workspaceId)
+        .is("archived_at", null)
+        .order("name")
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllRows((from, to) =>
+      context.supabase
+        .from("client_entities")
+        .select("id, client_id, display_name, entity_type")
+        .eq("workspace_id", context.workspaceId)
+        .eq("status", "active")
+        .is("archived_at", null)
+        .order("display_name")
+        .order("id")
+        .range(from, to),
+    ),
     context.supabase
       .rpc("domain_operational_summary", {
         p_next_week: addDays(today, 7),
@@ -95,17 +107,23 @@ export default async function DomainsPage({
     .range(firstRow, firstRow + pageSize - 1);
   if (filteredClientId) domainsRequest = domainsRequest.eq("client_id", filteredClientId);
   if (filteredEntityId) domainsRequest = domainsRequest.eq("client_entity_id", filteredEntityId);
+  let searchTruncated = false;
   if (query) {
     const parts = textSearchParts(
       ["domain", "registrar", "payment_responsibility", "notes"],
       query,
     );
-    appendIdInFilter(parts, "client_id", idsMatchingText(clients, query, ["name", "trade_name"]));
-    appendIdInFilter(
+    searchTruncated = appendIdInFilter(
       parts,
-      "client_entity_id",
-      idsMatchingText(entityRows, query, ["display_name"]),
+      "client_id",
+      idsMatchingText(clients, query, ["name", "trade_name"]),
     );
+    searchTruncated =
+      appendIdInFilter(
+        parts,
+        "client_entity_id",
+        idsMatchingText(entityRows, query, ["display_name"]),
+      ) || searchTruncated;
     domainsRequest = domainsRequest.or(parts.join(","));
   }
   if (state === "active" || state === "cancelled") {
@@ -204,6 +222,7 @@ export default async function DomainsPage({
           ))}
         </div>
       </form>
+      {searchTruncated ? <SearchTruncatedNote query={query} /> : null}
 
       <FormPanel
         className="mb-5"
