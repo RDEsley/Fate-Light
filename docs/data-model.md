@@ -342,7 +342,7 @@ Vínculo opcional: `client_entity_id` em `client_services`, `charges`, `expenses
 | Campos                 | comuns + `client_id`, `client_entity_id null`, `contract_id null`, `billing_schedule_id null`, `period_start null`, `period_end null`, `generation_key null`, `issued_on`, `due_on`, `competence_on`, `status`, `invoice_issued`, `cancelled_at null`, `cancel_reason null`, `notes null`. |
 | FKs/constraints        | FKs no mesmo workspace; entidade opcional no mesmo cliente; período coerente; `unique(billing_schedule_id,period_start)` quando recorrente; generation key única; cancelamento exige motivo.                                                                                               |
 | Índices                | `(workspace_id,due_on,status)`, `(workspace_id,client_id,status)`, parcial para cobranças abertas.                                                                                                                                                                                         |
-| Arquivamento/histórico | Draft pode ser removido antes de uso; emitida é preservada e cancelável. Alterações críticas auditadas.                                                                                                                                                                                    |
+| Arquivamento/histórico | Draft pode ser removido antes de uso; emitida é preservada e cancelável. Alterações críticas auditadas. Paga ou cancelada não é reescrita pela API e a quitação só ocorre pela RPC (gatilho, ADR-0028).                                                                                                                                                                                    |
 | Workspace/RLS          | Owner do mesmo workspace.                                                                                                                                                                                                                                                                  |
 | Derivado/não armazenar | Total bruto, total próprio, mídia, repasse, pago, saldo e situação são somas das linhas/alocações.                                                                                                                                                                                         |
 
@@ -470,17 +470,17 @@ As invariantes de soma são validadas na mesma transação por função/trigger 
 | Índices                | `(workspace_id,charge_id,created_at desc)` e `(workspace_id,expense_id,created_at desc)`.                                                                                                                                     |
 | Arquivamento/histórico | Sem update. A exclusão remove o objeto privado e os metadados; contas pagas continuam protegidas contra exclusão comum.                                                                                                       |
 | Workspace/RLS          | Somente owner ativo do workspace pode listar, anexar, baixar por URL assinada de cinco minutos ou remover.                                                                                                                    |
-| Derivado/não armazenar | Nome original e URL assinada não são persistidos; o servidor valida MIME, extensão e assinatura binária. A view `client_directory` deriva `first_paid_at` (primeiro pagamento, início da parceria) das cobranças pagas.       |
+| Derivado/não armazenar | Nome original e URL assinada não são persistidos; o servidor valida MIME, extensão e assinatura binária. A view `client_directory` deriva `first_paid_at` (primeiro pagamento, início da parceria) das cobranças pagas e `active_entities` das empresas/marcas ativas. |
 
 ### `whatsapp_reminder_settings`, `client_whatsapp_preferences` e `whatsapp_reminder_deliveries` (ADR-0024)
 
 | Aspecto | Definição |
 |---|---|
 | Finalidade | Lembretes de cobrança pelo WhatsApp: configuração do workspace, opt-in por cliente e histórico de envios. |
-| Campos | Configuração: `enabled`, `phone_number_id`, `template_language`, `template_before/due/overdue`, `days_before`, `days_after`, `header_image_url`, `pix_key`. Preferência: `client_id`, `enabled`, `phone null`, `contact_name null`. Envio: `charge_id`, `client_id`, `kind`, `due_date`, `scheduled_on`, snapshot de `recipient_phone`/`contact_name`, `status`, `attempts`, `wa_message_id`, `error_message`. |
+| Campos | Configuração: `enabled`, `phone_number_id`, `template_language`, `template_before/due/overdue`, `days_before`, `days_after`, `header_image_url`, `pix_key`. Preferência: `client_id`, `enabled`, `phone null`, `contact_name null`. Envio: `charge_id`, `client_id`, `kind`, `due_date`, `scheduled_on`, snapshot de `recipient_phone`/`contact_name`, `status`, `attempts`, `wa_message_id` (cobranças agrupadas guardam `id#2`, `id#3`), `error_message`, `dispatch_started_at` (início do envio: entrega marcada e sem resultado nunca é reenviada, ADR-0028). |
 | FKs/constraints | Ligar exige número e template do vencimento; envio único por `(charge_id, kind, due_date)`; `wa_message_id` único; status `sending/sent/delivered/read/failed`. |
-| Segredo | Token da Meta em `private.whatsapp_credentials`, gravado por `set_whatsapp_access_token` e lido só por `service_role`. |
-| Workspace/RLS | Owner lê e edita configuração e preferência; envios são somente leitura para o owner e escritos pelos RPCs `claim_whatsapp_reminders`, `record_whatsapp_send_result` e `record_whatsapp_status`, restritos a `service_role`. |
+| Segredo | Token da Meta cifrado no Supabase Vault; `private.whatsapp_credentials` guarda só `secret_id`. Gravado por `set_whatsapp_access_token` e decifrado só dentro de `claim_whatsapp_reminders` (ADR-0028). |
+| Workspace/RLS | Owner lê e edita configuração e preferência; envios são somente leitura para o owner e escritos pelos RPCs `claim_whatsapp_reminders` (em lotes por `p_limit`), `mark_whatsapp_dispatch`, `record_whatsapp_send_result` e `record_whatsapp_status`, restritos a `service_role`. Lista negra e serviço pausado não recebem lembrete. |
 
 ## 9. Auditoria e importação
 
