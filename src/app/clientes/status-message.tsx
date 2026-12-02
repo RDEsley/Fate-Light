@@ -9,6 +9,8 @@ const messages: Record<string, string> = {
   created: "Cliente criado com segurança.",
   "entities-error":
     "Cliente criado, mas as empresas e marcas não puderam ser salvas. Cadastre-as em Editar cliente.",
+  "entities-prior-revenue-error":
+    "Cliente criado, mas as empresas e marcas e o total já recebido não puderam ser salvos. Cadastre-os em Editar cliente.",
   "entity-archived": "Empresa/marca arquivada. O histórico dela continua vinculado.",
   "entity-created": "Empresa/marca criada neste cliente.",
   "entity-error": "Não foi possível salvar a empresa/marca.",
@@ -58,7 +60,13 @@ const messages: Record<string, string> = {
   "service-error": "Não foi possível salvar o serviço.",
   "service-invalid": "Revise os dados do serviço.",
   "service-paused": "Serviço pausado. Sem novas cobranças nem alertas até você retomar.",
-  "service-resumed": "Serviço retomado.",
+  "service-resumed":
+    "Serviço retomado. Sem cobrança pendente, a do próximo ciclo a partir de hoje já foi criada.",
+  "service-cycle-restored":
+    "Cobrança do próximo ciclo criada. Ajuste a data na cobrança se precisar.",
+  "service-cycle-present": "Este serviço já tem uma cobrança pendente.",
+  "service-cycle-blocked":
+    "A situação do cliente não permite novas cobranças. Altere a situação comercial para retomar.",
   "service-settled": "Pendências já vencidas do serviço marcadas como pagas.",
   "service-updated": "Serviço atualizado. Cobranças pendentes acompanharam o novo valor.",
   "status-updated": "Situação comercial atualizada.",

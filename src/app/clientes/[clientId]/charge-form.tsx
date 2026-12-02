@@ -73,8 +73,6 @@ export function ChargeForm({
     <Form action={formAction} className="grid gap-4" state={state} validate={validateCharge}>
       <input name="clientId" type="hidden" value={clientId} />
       <input name="returnTo" type="hidden" value={destination} />
-      {/* Manual nunca entra na agenda: o RPC de baixa só avança ciclo com client_service_id. */}
-      <input name="clientServiceId" type="hidden" value="" />
 
       {contextService ? (
         <p className="helper-note" role="note">

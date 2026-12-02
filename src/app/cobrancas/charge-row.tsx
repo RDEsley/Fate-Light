@@ -244,7 +244,11 @@ export function ChargeRow({
           />
         ) : null}
         {charge.status === "pending" && context === "list" ? (
-          <CancelChargeForm chargeId={charge.id} description={charge.description} />
+          <CancelChargeForm
+            chargeId={charge.id}
+            description={charge.description}
+            fromService={Boolean(charge.clientServiceId)}
+          />
         ) : null}
         {charge.status === "paid" ? (
           <form action={deletePaidFinancialRecord}>
