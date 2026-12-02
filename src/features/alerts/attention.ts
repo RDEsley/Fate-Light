@@ -55,6 +55,19 @@ export const getAttentionItems = cache(async function getAttentionItems(
   context: Awaited<ReturnType<typeof requireWorkspaceContext>>,
 ) {
   const today = isoDateInTimeZone(context.workspaceTimezone);
+  // Lembretes avulsos não dependem do horizonte: saem junto com a leitura da preferência.
+  // O construtor do Supabase só dispara ao ser aguardado; `Promise.resolve` o põe em curso já.
+  const manualRequest = Promise.resolve(
+    context.supabase
+      .from("manual_alerts")
+      .select("id, title, notes, due_on, severity, client_id, recurrence, clients(name)", {
+        count: "exact",
+      })
+      .eq("workspace_id", context.workspaceId)
+      .eq("state", "open")
+      .order("due_on")
+      .limit(50),
+  );
   // A antecedência configurada em Configurações da empresa passa a valer de verdade;
   // antes a consulta usava 7 e 30 dias fixos e a preferência do usuário não fazia nada.
   const { data: settings } = await context.supabase
@@ -75,7 +88,7 @@ export const getAttentionItems = cache(async function getAttentionItems(
     context.supabase
       .from("charges")
       .select(
-        "id, description, due_date, gross_total, clients(name), client_entities(display_name)",
+        "id, description, due_date, gross_total, clients(name), client_entities(display_name), client_services(status)",
         { count: "exact" },
       )
       .eq("workspace_id", context.workspaceId)
@@ -116,16 +129,15 @@ export const getAttentionItems = cache(async function getAttentionItems(
       .lte("next_adjustment_date", limit)
       .order("next_adjustment_date")
       .limit(50),
-    context.supabase
-      .from("manual_alerts")
-      .select("id, title, notes, due_on, severity, client_id, recurrence, clients(name)", {
-        count: "exact",
-      })
-      .eq("workspace_id", context.workspaceId)
-      .eq("state", "open")
-      .order("due_on")
-      .limit(50),
+    manualRequest,
   ]);
+
+  // Serviço pausado suspende os alertas das cobranças dele (ADR-0015): foi o usuário que pediu.
+  // A cobrança continua em Cobranças; só sai do radar até a retomada.
+  const visibleCharges = (charges ?? []).filter(
+    (charge) => charge.client_services?.status !== "paused",
+  );
+  const hiddenPausedCharges = (charges?.length ?? 0) - visibleCharges.length;
 
   const items: AttentionItem[] = [
     ...(manualAlerts ?? []).map((alert) => ({
@@ -143,7 +155,7 @@ export const getAttentionItems = cache(async function getAttentionItems(
       title: alert.title,
     })),
     // O alerta funciona como guia: leva direto à cobrança citada, não à lista genérica.
-    ...(charges ?? []).map((charge) => ({
+    ...visibleCharges.map((charge) => ({
       amount: charge.gross_total,
       date: charge.due_date,
       href: `/cobrancas?focus=${charge.id}` as Route,
@@ -229,10 +241,21 @@ export const getAttentionItems = cache(async function getAttentionItems(
   return {
     items,
     total:
-      (chargeCount ?? 0) +
+      Math.max(0, (chargeCount ?? 0) - hiddenPausedCharges) +
       (expenseCount ?? 0) +
       (domainCount ?? 0) +
       (adjustmentCount ?? 0) +
       (manualCount ?? 0),
   };
 });
+
+/**
+ * Começa a buscar os alertas assim que a página tem o contexto, em paralelo com as consultas
+ * dela. Sem isso o sino só começava depois de a página inteira carregar, porque o AccountShell
+ * é renderizado por último. O `cache` faz o AccountShell reaproveitar a mesma busca.
+ */
+export function preloadAttentionItems(
+  context: Awaited<ReturnType<typeof requireWorkspaceContext>>,
+) {
+  getAttentionItems(context).catch(() => {});
+}
