@@ -25,15 +25,18 @@ vi.mock("@/lib/auth/workspace-context", () => ({
   requireWorkspaceContext: vi.fn(async () => ({
     supabase: { from: lifecycleMocks.from, rpc: lifecycleMocks.rpc },
     workspaceId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    workspaceTimezone: "America/Sao_Paulo",
   })),
 }));
 
 import {
+  cancelCharge,
   cancelDomain,
   createExpense,
   deleteClientService,
   deleteOperationalRecord,
   reactivateDomain,
+  restoreServiceCycle,
   setClientServiceState,
 } from "@/app/_actions/mvp";
 import { initialActionState } from "@/lib/forms/action-state";
@@ -58,50 +61,115 @@ describe("operational lifecycle actions", () => {
     lifecycleMocks.rpc.mockResolvedValue({ data: "deleted", error: null });
   });
 
-  it("pausa um serviço sem marcar encerramento", async () => {
+  const serviceForm = (state: string) => {
     const formData = new FormData();
     formData.set("clientId", clientId);
     formData.set("id", recordId);
-    formData.set("state", "paused");
+    formData.set("state", state);
+    return formData;
+  };
 
-    await expect(setClientServiceState(formData)).rejects.toThrow(
-      `REDIRECT:/clientes/${clientId}?status=service-paused`,
+  it.each([
+    ["paused", "service-paused"],
+    ["active", "service-resumed"],
+    ["ended", "service-ended"],
+  ])("muda o serviço para %s pela RPC que também repõe o ciclo", async (state, status) => {
+    lifecycleMocks.rpc.mockResolvedValue({
+      data: { client_id: clientId, scheduled: state === "active", status: "updated" },
+      error: null,
+    });
+
+    await expect(setClientServiceState(serviceForm(state))).rejects.toThrow(
+      `REDIRECT:/clientes/${clientId}?status=${status}`,
     );
-    expect(lifecycleMocks.chain.update).toHaveBeenCalledWith({
-      ended_at: null,
-      status: "paused",
+    expect(lifecycleMocks.rpc).toHaveBeenCalledWith("set_client_service_state", {
+      p_service_id: recordId,
+      p_state: state,
+    });
+    // A situação não é mais gravada direto na tabela: a retomada precisa repor o ciclo junto.
+    expect(lifecycleMocks.chain.update).not.toHaveBeenCalled();
+  });
+
+  it("recusa serviço de outro cliente ou que o banco não encontrou", async () => {
+    lifecycleMocks.rpc.mockResolvedValue({
+      data: { client_id: recordId, status: "updated" },
+      error: null,
+    });
+    await expect(setClientServiceState(serviceForm("paused"))).rejects.toThrow(
+      `REDIRECT:/clientes/${clientId}?status=service-error`,
+    );
+
+    lifecycleMocks.rpc.mockResolvedValue({ data: { status: "not_found" }, error: null });
+    await expect(setClientServiceState(serviceForm("paused"))).rejects.toThrow(
+      `REDIRECT:/clientes/${clientId}?status=service-error`,
+    );
+  });
+
+  it.each([
+    ["scheduled", "service-cycle-restored"],
+    ["already_pending", "service-cycle-present"],
+    ["blocked", "service-cycle-blocked"],
+  ])("repõe o ciclo de um serviço sem cobrança pendente (%s)", async (result, status) => {
+    lifecycleMocks.rpc.mockResolvedValue({
+      data: { client_id: clientId, status: result },
+      error: null,
+    });
+    const formData = new FormData();
+    formData.set("clientId", clientId);
+    formData.set("id", recordId);
+
+    await expect(restoreServiceCycle(formData)).rejects.toThrow(
+      `REDIRECT:/clientes/${clientId}?status=${status}`,
+    );
+    expect(lifecycleMocks.rpc).toHaveBeenCalledWith("restore_service_cycle", {
+      p_service_id: recordId,
     });
   });
 
-  it("retoma um serviço pausado limpando a data de encerramento", async () => {
+  it("cancela pela RPC e, por padrão, pede o próximo ciclo", async () => {
+    lifecycleMocks.rpc.mockResolvedValue({
+      data: { client_id: clientId, scheduled: true, status: "cancelled" },
+      error: null,
+    });
     const formData = new FormData();
-    formData.set("clientId", clientId);
     formData.set("id", recordId);
-    formData.set("state", "active");
+    formData.set("code", "client_withdrew");
+    formData.set("reason", "Cliente desistiu");
 
-    await expect(setClientServiceState(formData)).rejects.toThrow(
-      `REDIRECT:/clientes/${clientId}?status=service-resumed`,
+    await expect(cancelCharge(formData)).rejects.toThrow(
+      `REDIRECT:/cobrancas?focus=${recordId}&status=cancelled-next-scheduled`,
     );
-    expect(lifecycleMocks.chain.update).toHaveBeenCalledWith({
-      ended_at: null,
-      status: "active",
+    expect(lifecycleMocks.rpc).toHaveBeenCalledWith("cancel_charge", {
+      p_charge_id: recordId,
+      p_reason: "Cliente desistiu",
+      p_reason_code: "client_withdrew",
+      p_schedule_next: true,
     });
   });
 
-  it("encerra um serviço registrando a data", async () => {
+  it("respeita a caixa desmarcada e não cancela o que já não está pendente", async () => {
+    lifecycleMocks.rpc.mockResolvedValue({
+      data: { client_id: clientId, scheduled: false, status: "cancelled" },
+      error: null,
+    });
     const formData = new FormData();
-    formData.set("clientId", clientId);
     formData.set("id", recordId);
-    formData.set("state", "ended");
+    formData.set("code", "client_withdrew");
+    formData.set("reason", "Cliente desistiu");
+    formData.set("scheduleNextField", "1");
 
-    await expect(setClientServiceState(formData)).rejects.toThrow(
-      `REDIRECT:/clientes/${clientId}?status=service-ended`,
+    await expect(cancelCharge(formData)).rejects.toThrow(
+      `REDIRECT:/cobrancas?focus=${recordId}&status=cancelled`,
     );
-    expect(lifecycleMocks.chain.update).toHaveBeenCalledWith(
-      expect.objectContaining({ status: "ended" }),
+    expect(lifecycleMocks.rpc).toHaveBeenLastCalledWith(
+      "cancel_charge",
+      expect.objectContaining({ p_schedule_next: false }),
     );
-    const [payload] = lifecycleMocks.chain.update.mock.calls.at(-1) as [{ ended_at: string }];
-    expect(payload.ended_at).toEqual(expect.any(String));
+
+    lifecycleMocks.rpc.mockResolvedValue({ data: { status: "not_pending" }, error: null });
+    await expect(cancelCharge(formData)).rejects.toThrow(
+      `REDIRECT:/cobrancas?focus=${recordId}&status=error`,
+    );
   });
 
   it("recusa um estado de serviço fora do contrato", async () => {
@@ -113,7 +181,7 @@ describe("operational lifecycle actions", () => {
     await expect(setClientServiceState(formData)).rejects.toThrow(
       "REDIRECT:/clientes?status=service-error",
     );
-    expect(lifecycleMocks.chain.update).not.toHaveBeenCalled();
+    expect(lifecycleMocks.rpc).not.toHaveBeenCalled();
   });
 
   it("exclui serviço e cobranças não pagas pela RPC em cascata", async () => {
@@ -186,6 +254,29 @@ describe("operational lifecycle actions", () => {
     );
     const [payload] = lifecycleMocks.chain.insert.mock.calls.at(-1) as [{ paid_at: string }];
     expect(payload.paid_at).toBe("2026-06-10T12:00:00.000Z");
+  });
+
+  it("recusa despesa já paga com data no futuro", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-06-10T15:00:00.000Z"));
+    const formData = new FormData();
+    formData.set("amount", "89.90");
+    formData.set("category", "hosting");
+    formData.set("clientId", "");
+    formData.set("description", "Hospedagem de julho");
+    formData.set("dueDate", "2026-07-10");
+    formData.set("enableRecurrence", "");
+    formData.set("expenseType", "fixed");
+    formData.set("notes", "");
+    formData.set("status", "paid");
+
+    const result = await createExpense(initialActionState, formData);
+    vi.useRealTimers();
+
+    expect(result.status).toBe("error");
+    expect(result.fieldErrors?.dueDate).toMatch(/data futura/);
+    expect(lifecycleMocks.chain.insert).not.toHaveBeenCalled();
+    expect(lifecycleMocks.rpc).not.toHaveBeenCalled();
   });
 
   it("cria despesa mensal pela RPC de recorrência", async () => {

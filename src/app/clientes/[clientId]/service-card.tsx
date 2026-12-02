@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 
-import { deleteClientService, setClientServiceState } from "@/app/_actions/mvp";
+import {
+  deleteClientService,
+  restoreServiceCycle,
+  setClientServiceState,
+} from "@/app/_actions/mvp";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { formatCurrency, formatDatePtBr, formatPercent } from "@/features/mvp/format";
@@ -103,6 +107,10 @@ export function ServiceCard({
     );
   }
 
+  // Recorrente ativo sem nada pendente parou de faturar (cancelamento sem próximo ciclo,
+  // exclusão da cobrança ou dados antigos): o cartão avisa e oferece repor o ciclo.
+  const missingCycle =
+    service.status === "active" && service.billingType !== "single" && service.pendingCharges === 0;
   const pricing = currentServiceOwnRevenue(service);
   const promoLabel = promotionalStatusLabel({
     promoActive: pricing.promoActive,
@@ -200,6 +208,21 @@ export function ServiceCard({
               ? promoLabel
               : `${service.promotionalPrice === 0 ? "Gratuito" : formatCurrency(service.promotionalPrice)} por ${service.promotionalCycles} ciclos · promoção concluída`}
           </p>
+        ) : null}
+        {missingCycle ? (
+          <div className="service-note service-note--warning mt-3" role="note">
+            <p>
+              <Icon className="size-4" name="alert" /> Serviço ativo sem cobrança pendente: nada
+              será cobrado até você gerar a próxima.
+            </p>
+            <form action={restoreServiceCycle} className="mt-2">
+              <input name="clientId" type="hidden" value={clientId} />
+              <input name="id" type="hidden" value={service.id} />
+              <button className="service-action" type="submit">
+                <Icon className="size-4" name="plus" /> Gerar próxima cobrança
+              </button>
+            </form>
+          </div>
         ) : null}
         {service.nextAdjustmentDate ? (
           <p className="service-note mt-2">

@@ -89,6 +89,9 @@ async function resolveClientEntity(
   return data ? { id: data.id } : {};
 }
 
+const futurePaymentMessage =
+  "Pagamento registrado não pode ter data futura. Deixe pendente e dê baixa quando o dinheiro entrar.";
+
 const foreignEntityMessage =
   "A empresa/marca escolhida não pertence a este cliente. Recarregue a página.";
 
@@ -106,11 +109,18 @@ function readDomainForm(formData: FormData) {
   });
 }
 
+/** Campo textual de um resultado jsonb de RPC; qualquer outra forma vira string vazia. */
+function rpcField(data: unknown, field: string): string {
+  if (!data || typeof data !== "object") return "";
+  const value = (data as Record<string, unknown>)[field];
+  return typeof value === "string" ? value : "";
+}
+
 /**
- * Muda o estado de um serviço do cliente.
+ * Muda o estado de um serviço do cliente (`set_client_service_state`).
  * - `paused` suspende alertas e novas cobranças preservando valores e ciclos consumidos;
  * - `ended` é definitivo e exige data de encerramento;
- * - `active` retoma a agenda de onde parou.
+ * - `active` retoma a agenda: sem cobrança pendente, cria a do primeiro ciclo de hoje em diante.
  */
 export async function setClientServiceState(formData: FormData) {
   const clientId = identifierSchema.safeParse(formData.get("clientId"));
@@ -119,27 +129,54 @@ export async function setClientServiceState(formData: FormData) {
   if (!clientId.success || !id.success || !state.success) {
     statusRedirect("/clientes", "service-error");
   }
-  const { supabase, workspaceId } = await requireWorkspaceContext();
-  const { data, error } = await supabase
-    .from("client_services")
-    .update({
-      ended_at: state.data === "ended" ? new Date().toISOString() : null,
-      status: state.data,
-    })
-    .eq("id", id.data)
-    .eq("client_id", clientId.data)
-    .eq("workspace_id", workspaceId)
-    .select("id")
-    .single();
-  if (error || !data) statusRedirect(`/clientes/${clientId.data}`, "service-error");
+  const path = `/clientes/${clientId.data}`;
+  const { supabase } = await requireWorkspaceContext();
+  const { data, error } = await supabase.rpc("set_client_service_state", {
+    p_service_id: id.data,
+    p_state: state.data,
+  });
+  // O serviço precisa ser deste cliente: o id vem do formulário.
+  if (
+    error ||
+    rpcField(data, "status") !== "updated" ||
+    rpcField(data, "client_id") !== clientId.data
+  ) {
+    statusRedirect(path, "service-error");
+  }
   revalidateFinancialSurfaces({ clientId: clientId.data, includeCharges: true });
   statusRedirect(
-    `/clientes/${clientId.data}`,
+    path,
     state.data === "ended"
       ? "service-ended"
       : state.data === "paused"
         ? "service-paused"
         : "service-resumed",
+  );
+}
+
+/**
+ * Repõe a cobrança de um serviço recorrente ativo que ficou sem nenhuma pendente — depois de
+ * um cancelamento sem gerar o próximo ciclo, de uma exclusão ou de dados antigos.
+ */
+export async function restoreServiceCycle(formData: FormData) {
+  const clientId = identifierSchema.safeParse(formData.get("clientId"));
+  const id = identifierSchema.safeParse(formData.get("id"));
+  if (!clientId.success || !id.success) statusRedirect("/clientes", "service-error");
+  const path = `/clientes/${clientId.data}`;
+  const { supabase } = await requireWorkspaceContext();
+  const { data, error } = await supabase.rpc("restore_service_cycle", { p_service_id: id.data });
+  const status = rpcField(data, "status");
+  if (error || !status || status === "not_found" || rpcField(data, "client_id") !== clientId.data) {
+    statusRedirect(path, "service-error");
+  }
+  revalidateFinancialSurfaces({ clientId: clientId.data, includeCharges: true });
+  statusRedirect(
+    path,
+    status === "scheduled"
+      ? "service-cycle-restored"
+      : status === "already_pending"
+        ? "service-cycle-present"
+        : "service-cycle-blocked",
   );
 }
 
@@ -260,7 +297,6 @@ export async function createCharge(_state: ActionState, formData: FormData): Pro
     alreadyPaid: formData.get("alreadyPaid") === "on",
     clientEntityId: formData.get("clientEntityId"),
     clientId: formData.get("clientId"),
-    clientServiceId: formData.get("clientServiceId"),
     companyRevenue: formData.get("companyRevenue"),
     description: formData.get("description"),
     dueDate: formData.get("dueDate"),
@@ -276,7 +312,12 @@ export async function createCharge(_state: ActionState, formData: FormData): Pro
     formData.get("returnTo"),
     `/clientes/${values.data.clientId}`,
   );
-  const { supabase, workspaceId } = await requireWorkspaceContext();
+  const { supabase, workspaceId, workspaceTimezone } = await requireWorkspaceContext();
+  // "Já paga" usa o vencimento como data do pagamento: no futuro, o painel contaria dinheiro
+  // que ainda não entrou. O banco repete a regra.
+  if (values.data.alreadyPaid && !acceptedPaidOn(values.data.dueDate, workspaceTimezone)) {
+    return rejectSubmission(formData, futurePaymentMessage, { dueDate: futurePaymentMessage });
+  }
   const entity = await resolveClientEntity(
     supabase,
     workspaceId,
@@ -526,30 +567,39 @@ export async function recordChargeDelayReason(formData: FormData) {
   statusRedirect(returnTo, "delay-recorded");
 }
 
+/**
+ * Cancela uma cobrança pendente (`cancel_charge`). Se ela era o ciclo atual de um serviço
+ * recorrente, a agenda passa para o ciclo seguinte e, salvo pedido contrário, a cobrança dele
+ * já nasce — antes o serviço ficava ativo sem nenhuma cobrança e parava de faturar.
+ */
 export async function cancelCharge(formData: FormData) {
   const values = cancellationSchema.safeParse({
     code: formData.get("code"),
     id: formData.get("id"),
     reason: formData.get("reason"),
+    // Sem o campo (cobrança avulsa), o padrão vale; com ele, a caixa desmarcada não é enviada.
+    scheduleNext: formData.has("scheduleNextField") ? formData.get("scheduleNext") === "on" : true,
   });
   if (!values.success) statusRedirect("/cobrancas", "cancel-invalid");
-  const { supabase, workspaceId } = await requireWorkspaceContext();
-  const { data, error } = await supabase
-    .from("charges")
-    .update({
-      cancel_reason: values.data.reason,
-      cancel_reason_code: values.data.code,
-      cancelled_at: new Date().toISOString(),
-      status: "cancelled",
-    })
-    .eq("id", values.data.id)
-    .eq("workspace_id", workspaceId)
-    .eq("status", "pending")
-    .select("id")
-    .single();
-  if (error || !data) statusRedirect("/cobrancas", "error");
-  revalidateFinancialSurfaces({ includeCharges: true });
-  statusRedirect(`/cobrancas?focus=${values.data.id}`, "cancelled");
+  const { supabase } = await requireWorkspaceContext();
+  const { data, error } = await supabase.rpc("cancel_charge", {
+    p_charge_id: values.data.id,
+    p_reason: values.data.reason,
+    p_reason_code: values.data.code,
+    p_schedule_next: values.data.scheduleNext,
+  });
+  const status = rpcField(data, "status");
+  if (error || !status) statusRedirect("/cobrancas", "error");
+  if (status === "not_pending") statusRedirect(`/cobrancas?focus=${values.data.id}`, "error");
+  revalidateFinancialSurfaces({
+    clientId: rpcField(data, "client_id") || null,
+    includeCharges: true,
+  });
+  const scheduled = Boolean((data as { scheduled?: unknown }).scheduled);
+  statusRedirect(
+    `/cobrancas?focus=${values.data.id}`,
+    scheduled ? "cancelled-next-scheduled" : "cancelled",
+  );
 }
 
 export async function createExpense(_state: ActionState, formData: FormData): Promise<ActionState> {
@@ -569,7 +619,10 @@ export async function createExpense(_state: ActionState, formData: FormData): Pr
     const { fieldErrors, message } = formErrors(values.error, expenseLabels);
     return rejectSubmission(formData, message, fieldErrors);
   }
-  const { supabase, workspaceId } = await requireWorkspaceContext();
+  const { supabase, workspaceId, workspaceTimezone } = await requireWorkspaceContext();
+  if (values.data.status === "paid" && !acceptedPaidOn(values.data.dueDate, workspaceTimezone)) {
+    return rejectSubmission(formData, futurePaymentMessage, { dueDate: futurePaymentMessage });
+  }
   const clientId = values.data.clientId || null;
   const entity = await resolveClientEntity(
     supabase,

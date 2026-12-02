@@ -5544,6 +5544,19 @@ summary.action-row__head {
   line-height: 1.35;
 }
 
+/* Serviço que parou de faturar: aviso com a ação logo abaixo do texto. */
+.service-note--warning {
+  flex-direction: column;
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.service-note--warning p {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+}
+
 .delay-reason-disclosure {
   margin-top: 0.8rem;
   border: 1px solid color-mix(in srgb, var(--negative) 24%, var(--line));

@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { cancelCharge } from "@/app/_actions/mvp";
-import { TextField } from "@/components/ui/field";
+import { TextField, ToggleCard } from "@/components/ui/field";
 import { Form } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/modal";
@@ -15,13 +15,19 @@ const presetText = new Map<string, string>(
   cancellationReasons.map(([value, label]) => [value, label]),
 );
 
-/** Cancelar sempre pede motivo: meses depois, "cancelada" sozinha não explica nada. */
+/**
+ * Cancelar sempre pede motivo: meses depois, "cancelada" sozinha não explica nada. Cobrança
+ * gerada por serviço oferece criar a do próximo ciclo, marcada por padrão: sem ela o serviço
+ * seguia ativo sem nada a receber.
+ */
 export function CancelChargeForm({
   chargeId,
   description,
+  fromService = false,
 }: {
   chargeId: string;
   description: string;
+  fromService?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState(cancellationReasons[0][0] as string);
@@ -66,6 +72,17 @@ export function CancelChargeForm({
             required
             value={reason}
           />
+          {fromService ? (
+            <>
+              <input name="scheduleNextField" type="hidden" value="1" />
+              <ToggleCard
+                defaultChecked
+                description="Vale quando esta é a cobrança atual de um serviço recorrente ativo. Desmarque se o serviço não deve continuar."
+                name="scheduleNext"
+                title="Criar a cobrança do próximo ciclo"
+              />
+            </>
+          ) : null}
           <div className="modal-panel__actions -mx-[1.15rem] mt-1 -mb-[0.35rem]">
             <button className="modal-cancel" onClick={close} type="button">
               Voltar

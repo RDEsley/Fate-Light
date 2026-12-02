@@ -7,7 +7,9 @@ import { revalidatePath } from "next/cache";
 
 import { decodeCsv, normalizeWorkbook, parseCsv } from "@/features/import/spreadsheet";
 import type { ImportActionState, ImportIssue, ImportPreview } from "@/features/import/types";
+import { formatDatePtBr, isoDateInTimeZone } from "@/features/mvp/format";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 // Keeps the complete multipart request below Vercel Functions' 4.5 MB limit.
 const maximumFileSize = 4_000_000;
@@ -35,34 +37,75 @@ async function readFile(formData: FormData) {
   } as const;
 }
 
+/**
+ * Pagamento registrado não pode estar no futuro: no painel, ele contaria dinheiro que ainda não
+ * entrou. O banco recusa a linha de qualquer jeito; aqui o erro aponta a linha da planilha.
+ */
+function checkFuturePayments(
+  normalized: Awaited<ReturnType<typeof readFile>>["normalized"],
+  issues: ImportIssue[],
+  today: string,
+) {
+  const check = (rows: { paidAt: string; status: string }[], sheet: string) =>
+    rows.forEach((row, index) => {
+      const paidOn = row.paidAt.slice(0, 10);
+      if (row.status !== "paid" || !paidOn || paidOn <= today) return;
+      issues.push({
+        field: "Data de pagamento",
+        level: "error",
+        message: `Pagamento em ${formatDatePtBr(paidOn)} está no futuro. Deixe pendente e dê baixa quando o dinheiro entrar.`,
+        row: index + 2,
+        sheet,
+      });
+    });
+  check(normalized.payload.charges, "Cobranças");
+  check(normalized.payload.expenses, "Despesas");
+}
+
 async function validateRelations(
   normalized: Awaited<ReturnType<typeof readFile>>["normalized"],
   issues: ImportIssue[],
 ) {
-  const { supabase, workspaceId } = await requireWorkspaceContext();
+  const { supabase, workspaceId, workspaceTimezone } = await requireWorkspaceContext();
+  // Leitura completa em páginas: com mais de 1.000 clientes, serviços ou empresas, o corte do
+  // PostgREST fazia relações existentes parecerem inexistentes e a importação ser recusada.
   const [
     { data: clients, error: clientsError },
     { data: services, error: servicesError },
     { data: entities, error: entitiesError },
   ] = await Promise.all([
-    supabase
-      .from("clients")
-      .select("id,name")
-      .eq("workspace_id", workspaceId)
-      .is("archived_at", null),
-    supabase
-      .from("client_services")
-      .select("client_id,name,client_entity_id")
-      .eq("workspace_id", workspaceId)
-      .eq("status", "active"),
-    supabase
-      .from("client_entities")
-      .select("id,display_name")
-      .eq("workspace_id", workspaceId)
-      .is("archived_at", null)
-      .neq("status", "archived"),
+    fetchAllRows((from, to) =>
+      supabase
+        .from("clients")
+        .select("id,name")
+        .eq("workspace_id", workspaceId)
+        .is("archived_at", null)
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllRows((from, to) =>
+      supabase
+        .from("client_services")
+        .select("id,client_id,name,client_entity_id")
+        .eq("workspace_id", workspaceId)
+        .eq("status", "active")
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllRows((from, to) =>
+      supabase
+        .from("client_entities")
+        .select("id,display_name")
+        .eq("workspace_id", workspaceId)
+        .is("archived_at", null)
+        .neq("status", "archived")
+        .order("id")
+        .range(from, to),
+    ),
   ]);
   if (clientsError || servicesError || entitiesError) throw new Error("lookup-failed");
+
+  checkFuturePayments(normalized, issues, isoDateInTimeZone(workspaceTimezone));
 
   const clientNames = new Map<string, string[]>();
   clients.forEach((client) => {

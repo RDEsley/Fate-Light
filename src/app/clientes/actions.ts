@@ -114,13 +114,17 @@ export async function createClient(_state: ActionState, formData: FormData): Pro
   const priorResult = await recordPriorRevenue(supabase, workspaceId, data.id, prior.data);
   revalidatePath("/clientes");
   revalidatePath("/dashboard");
+  // Os dois complementos podem falhar juntos; o aviso precisa citar os dois.
+  const priorFailed = priorResult === "failed";
   statusRedirect(
     `/clientes/${data.id}`,
-    entitiesFailed
-      ? "entities-error"
-      : priorResult === "failed"
-        ? "prior-revenue-error"
-        : "created",
+    entitiesFailed && priorFailed
+      ? "entities-prior-revenue-error"
+      : entitiesFailed
+        ? "entities-error"
+        : priorFailed
+          ? "prior-revenue-error"
+          : "created",
   );
 }
 
