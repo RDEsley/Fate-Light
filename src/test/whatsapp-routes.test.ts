@@ -55,16 +55,17 @@ describe("rota do agendador", () => {
     expect(response.status).toBe(503);
   });
 
-  it("reserva os lembretes do dia e devolve o resumo", async () => {
-    rpc.mockResolvedValueOnce({ data: [], error: null });
+  it("reserva os lembretes do dia em lotes, limpa o assistente e devolve o resumo", async () => {
+    rpc.mockResolvedValue({ data: [], error: null });
     const response = await runCron(
       new Request("https://example.invalid/api/cron/whatsapp-reminders", {
         headers: { authorization: `Bearer ${cronSecret}` },
       }),
     );
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ claimed: 0, failed: 0, sent: 0 });
-    expect(rpc).toHaveBeenCalledWith("claim_whatsapp_reminders", {});
+    expect(await response.json()).toEqual({ claimed: 0, failed: 0, purged: true, sent: 0 });
+    expect(rpc).toHaveBeenCalledWith("claim_whatsapp_reminders", { p_limit: 25 });
+    expect(rpc).toHaveBeenCalledWith("purge_expired_agent_data");
   });
 
   it("devolve 500 se não conseguir persistir o resultado do envio", async () => {
@@ -90,6 +91,9 @@ describe("rota do agendador", () => {
           error: null,
         };
       }
+      if (args[0] === "mark_whatsapp_dispatch" || args[0] === "purge_expired_agent_data") {
+        return { data: null, error: null };
+      }
       return { data: null, error: { message: "database unavailable" } };
     });
     sendTemplateMessage.mockResolvedValueOnce({ messageId: "wamid.1", ok: true });
@@ -102,10 +106,15 @@ describe("rota do agendador", () => {
 
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({ error: "run_failed" });
+    expect(rpc).toHaveBeenCalledWith("mark_whatsapp_dispatch", {
+      p_delivery_ids: ["delivery-1"],
+    });
     expect(rpc).toHaveBeenCalledWith("record_whatsapp_send_result", {
       p_delivery_id: "delivery-1",
       p_wa_message_id: "wamid.1",
     });
+    // A gravação é repetida; o envio, não.
+    expect(sendTemplateMessage).toHaveBeenCalledOnce();
   });
 
   it("devolve 500 sem detalhes quando o banco falha", async () => {
