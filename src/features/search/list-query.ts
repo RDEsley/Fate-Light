@@ -38,11 +38,19 @@ export function isPageBeyondEnd(error: { code?: string } | null) {
 }
 
 /**
- * Acrescenta `column.in.(id1,id2)` quando há IDs relacionados que batem na busca.
+ * IDs por filtro `in` na URL. Cada UUID ocupa ~37 caracteres: sem teto, uma busca por uma
+ * letra numa conta grande gerava um pedido maior do que o gateway aceita.
+ */
+export const maximumIdsInFilter = 150;
+
+/**
+ * Acrescenta `column.in.(id1,id2)` quando há IDs relacionados que batem na busca. Devolve
+ * `true` quando a lista passou do teto e só os primeiros entraram, para a tela avisar.
  */
 export function appendIdInFilter(parts: string[], column: string, ids: string[]) {
-  if (!ids.length) return;
-  parts.push(`${column}.in.(${ids.join(",")})`);
+  if (!ids.length) return false;
+  parts.push(`${column}.in.(${ids.slice(0, maximumIdsInFilter).join(",")})`);
+  return ids.length > maximumIdsInFilter;
 }
 
 export function idsMatchingText<T extends Record<string, unknown>>(
