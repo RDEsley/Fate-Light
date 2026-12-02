@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => {
       throw new Error(`REDIRECT:${path}`);
     }),
     revalidatePath: vi.fn(),
+    rpc: vi.fn(),
     update: vi.fn(() => updateQuery),
     updateQuery,
   };
@@ -26,7 +27,7 @@ vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("@/lib/auth/workspace-context", () => ({
   requireWorkspaceContext: vi.fn(async () => ({
-    supabase: { from: mocks.from },
+    supabase: { from: mocks.from, rpc: mocks.rpc },
     workspaceId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     workspaceTimezone: "America/Sao_Paulo",
   })),
@@ -59,6 +60,12 @@ function resolved(overrides: Record<string, unknown> = {}) {
 describe("manual alert actions", () => {
   beforeEach(() => {
     mocks.insert.mockReset().mockResolvedValue({ error: null });
+    mocks.rpc
+      .mockReset()
+      .mockImplementation(async (_name: string, args: Record<string, unknown>) => ({
+        data: args.p_next_due_on ? "repeated" : "resolved",
+        error: null,
+      }));
     mocks.update.mockClear();
     mocks.updateQuery.eq.mockClear();
     mocks.updateQuery.eq.mockImplementation(() => mocks.updateQuery);
@@ -132,11 +139,14 @@ describe("manual alert actions", () => {
       "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     );
     expect(mocks.updateQuery.eq).toHaveBeenCalledWith("state", "open");
-    // Lembrete sem repetição só fecha: nada novo é criado.
+    // Lembrete sem repetição só fecha: nenhuma data seguinte vai ao banco.
+    expect(mocks.rpc).toHaveBeenCalledWith("resolve_manual_alert", {
+      p_alert_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    });
     expect(mocks.insert).not.toHaveBeenCalled();
   });
 
-  it("agenda a próxima ocorrência ao resolver um lembrete que se repete", async () => {
+  it("fecha e agenda a próxima ocorrência na mesma chamada ao banco", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-08T15:00:00.000Z"));
     mocks.updateQuery.maybeSingle.mockResolvedValue({
@@ -149,17 +159,14 @@ describe("manual alert actions", () => {
     );
     vi.useRealTimers();
 
-    expect(mocks.insert).toHaveBeenCalledTimes(1);
-    expect(mocks.insert).toHaveBeenCalledWith({
-      client_id: clientId,
-      due_on: "2026-11-05",
-      notes: "Retornar ao cliente",
-      recurrence: "monthly",
-      recurrence_anchor_on: "2026-10-05",
-      severity: "warning",
-      title: "Revisar orçamento",
-      workspace_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    expect(mocks.rpc).toHaveBeenCalledWith("resolve_manual_alert", {
+      p_alert_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      p_next_due_on: "2026-11-05",
     });
+    // A cópia não é mais gravada à parte: ou as duas coisas acontecem, ou nenhuma.
+    expect(mocks.insert).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
   });
 
   it("não duplica a série quando o lembrete já tinha sido resolvido", async () => {
@@ -169,22 +176,22 @@ describe("manual alert actions", () => {
     await expect(resolveManualAlert(resolveForm())).rejects.toThrow(
       "REDIRECT:/alertas?status=resolved",
     );
-    expect(mocks.insert).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
-  it("avisa quando resolve mas não consegue agendar a próxima ocorrência", async () => {
+  it("avisa erro, sem fechar pela metade, quando o banco recusa", async () => {
     mocks.updateQuery.maybeSingle.mockResolvedValue({
       data: resolved({ recurrence: "weekly" }),
       error: null,
     });
-    mocks.insert.mockResolvedValue({ error: { message: "falhou" } });
+    mocks.rpc.mockResolvedValue({ data: null, error: { message: "falhou" } });
 
     await expect(resolveManualAlert(resolveForm())).rejects.toThrow(
-      "REDIRECT:/alertas?status=repeat-error",
+      "REDIRECT:/alertas?status=error",
     );
   });
 
-  it("não cria nada quando o fechamento falha ou o identificador é inválido", async () => {
+  it("não chama o banco quando a leitura falha ou o identificador é inválido", async () => {
     mocks.updateQuery.maybeSingle.mockResolvedValue({ data: null, error: { message: "falhou" } });
     await expect(resolveManualAlert(resolveForm())).rejects.toThrow(
       "REDIRECT:/alertas?status=error",
@@ -193,7 +200,7 @@ describe("manual alert actions", () => {
     const invalid = new FormData();
     invalid.set("id", "não-é-uuid");
     await expect(resolveManualAlert(invalid)).rejects.toThrow("REDIRECT:/alertas?status=error");
-    expect(mocks.insert).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
   it("adia a partir de hoje, no fuso do workspace, e só lembrete aberto", async () => {
@@ -298,7 +305,10 @@ describe("manual alert actions", () => {
       "REDIRECT:/alertas?status=repeated",
     );
     vi.useRealTimers();
-    expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ due_on: "2027-01-05" }));
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      "resolve_manual_alert",
+      expect.objectContaining({ p_next_due_on: "2027-01-05" }),
+    );
   });
 
   it("adiar não desloca a série: a próxima conta da âncora e a leva adiante", async () => {
@@ -316,8 +326,9 @@ describe("manual alert actions", () => {
       "REDIRECT:/alertas?status=repeated",
     );
     vi.useRealTimers();
-    expect(mocks.insert).toHaveBeenCalledWith(
-      expect.objectContaining({ due_on: "2026-03-31", recurrence_anchor_on: "2026-01-31" }),
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      "resolve_manual_alert",
+      expect.objectContaining({ p_next_due_on: "2026-03-31" }),
     );
   });
 
