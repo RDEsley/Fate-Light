@@ -9,7 +9,10 @@ import { StatusToast } from "@/components/ui/toaster";
 import { getAttentionItems } from "@/features/alerts/attention";
 import { toAlertRows } from "@/features/alerts/board";
 import { isoDateInTimeZone } from "@/features/mvp/format";
+import { clientEntityTypeLabel } from "@/features/clients/entity-schemas";
+import { expenseCategoryOptions } from "@/features/mvp/expense-categories";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 import { AlertBoard } from "./alert-board";
 import { CalendarExport } from "./calendar-export";
@@ -18,6 +21,10 @@ import { ManualAlertForm } from "./manual-alert-form";
 export const metadata: Metadata = { title: "Alertas" };
 
 const statusMessages: Record<string, { message: string; tone: "error" | "success" | "warning" }> = {
+  converted: {
+    message: "Lembrete transformado em despesa. Ela já está em Despesas e continua aqui no radar.",
+    tone: "success",
+  },
   created: { message: "Alerta criado. Ele já está no seu radar.", tone: "success" },
   deleted: { message: "Alerta excluído.", tone: "success" },
   error: { message: "Não foi possível salvar o alerta. Tente novamente.", tone: "error" },
@@ -60,15 +67,37 @@ export default async function AlertsPage({
 }) {
   const { client: clientParam, focus, status } = await searchParams;
   const context = await requireWorkspaceContext();
-  const [attention, { data: clients }] = await Promise.all([
+  const [attention, { data: clients }, { data: entityRows }] = await Promise.all([
     getAttentionItems(context),
-    context.supabase
-      .from("clients")
-      .select("id, name, trade_name, commercial_status")
-      .eq("workspace_id", context.workspaceId)
-      .is("archived_at", null)
-      .order("name"),
+    fetchAllRows((from, to) =>
+      context.supabase
+        .from("clients")
+        .select("id, name, trade_name, commercial_status")
+        .eq("workspace_id", context.workspaceId)
+        .is("archived_at", null)
+        .order("name")
+        .order("id")
+        .range(from, to),
+    ),
+    // Empresas/marcas ativas: transformar um lembrete em despesa permite escolher uma.
+    fetchAllRows((from, to) =>
+      context.supabase
+        .from("client_entities")
+        .select("id, client_id, display_name, entity_type")
+        .eq("workspace_id", context.workspaceId)
+        .eq("status", "active")
+        .is("archived_at", null)
+        .order("display_name")
+        .order("id")
+        .range(from, to),
+    ),
   ]);
+  const entityOptions = entityRows.map((entity) => ({
+    clientId: entity.client_id,
+    id: entity.id,
+    name: entity.display_name,
+    typeLabel: clientEntityTypeLabel(entity.entity_type),
+  }));
   const today = isoDateInTimeZone(context.workspaceTimezone);
   const rows = toAlertRows(attention.items, today);
   const feedback = status ? (statusMessages[status] ?? statusMessages.error) : null;
@@ -117,7 +146,9 @@ export default async function AlertsPage({
 
       {rows.length ? (
         <AlertBoard
+          categoryOptions={expenseCategoryOptions}
           clients={clientOptions}
+          entities={entityOptions}
           focusId={focusId}
           rows={rows}
           today={today}
