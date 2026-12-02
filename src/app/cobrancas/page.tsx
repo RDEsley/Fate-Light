@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Fragment } from "react";
 
 import { AccountShell } from "@/app/_components/account-shell";
+import { SearchTruncatedNote } from "@/app/_components/search-truncated-note";
 import { MvpStatusMessage } from "@/app/_components/mvp-status-message";
 import { Icon } from "@/components/ui/icon";
 import { RecordGroup, RecordList } from "@/components/ui/record-row";
@@ -14,12 +15,14 @@ import { toFiscalDocumentKind } from "@/features/documents/fiscal-document";
 import { isoDateInTimeZone, isoDateOfInstant } from "@/features/mvp/format";
 import {
   appendIdInFilter,
+  maximumIdsInFilter,
   escapeIlikePattern,
   isPageBeyondEnd,
   textSearchOrFilter,
   textSearchParts,
   uuidParameter,
 } from "@/features/search/list-query";
+import { preloadAttentionItems } from "@/features/alerts/attention";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
 import { ChargeRow, chargeListColumns, chargeListLabels } from "./charge-row";
@@ -49,6 +52,7 @@ export default async function ChargesPage({
   }>;
 }) {
   const [parameters, context] = await Promise.all([searchParams, requireWorkspaceContext()]);
+  preloadAttentionItems(context);
   const query = parameters.q?.trim().slice(0, 80) ?? "";
   const filteredClientId = uuidParameter(parameters.clientId);
   const filteredEntityId = uuidParameter(parameters.entity);
@@ -68,16 +72,22 @@ export default async function ChargesPage({
             .from("clients")
             .select("id")
             .eq("workspace_id", context.workspaceId)
-            .or(textSearchOrFilter(["name", "trade_name"], query)),
+            .or(textSearchOrFilter(["name", "trade_name"], query))
+            .limit(maximumIdsInFilter + 1),
           context.supabase
             .from("client_entities")
             .select("id")
             .eq("workspace_id", context.workspaceId)
-            .ilike("display_name", `%${escapeIlikePattern(query)}%`),
+            .ilike("display_name", `%${escapeIlikePattern(query)}%`)
+            .limit(maximumIdsInFilter + 1),
         ]).then(([clients, entities]) => ({
           clientIds: (clients.data ?? []).map((row) => row.id),
           entityIds: (entities.data ?? []).map((row) => row.id),
         }));
+
+  const searchTruncated =
+    relatedSearch.clientIds.length > maximumIdsInFilter ||
+    relatedSearch.entityIds.length > maximumIdsInFilter;
 
   // Em "Todos", duas consultas de propósito: pendentes sobem ordenadas pelo vencimento
   // mais próximo, resolvidas descem ordenadas pela mais recente. Um único `order` não
@@ -208,6 +218,7 @@ export default async function ChargesPage({
           ))}
         </nav>
       </form>
+      {searchTruncated ? <SearchTruncatedNote query={query} /> : null}
 
       {filteredClientId ? (
         <aside className="helper-note mb-4" role="status">

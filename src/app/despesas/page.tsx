@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Fragment } from "react";
 
 import { AccountShell } from "@/app/_components/account-shell";
+import { SearchTruncatedNote } from "@/app/_components/search-truncated-note";
 import { MvpStatusMessage } from "@/app/_components/mvp-status-message";
 import { FocusRecord } from "@/components/ui/focus-record";
 import { FormPanel } from "@/components/ui/form-panel";
@@ -25,7 +26,9 @@ import {
   textSearchParts,
   uuidParameter,
 } from "@/features/search/list-query";
+import { preloadAttentionItems } from "@/features/alerts/attention";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 import { ExpenseForm } from "./expense-form";
 import { ExpenseRow, expenseColumnLabels, expenseColumns } from "./expense-row";
@@ -71,6 +74,7 @@ export default async function ExpensesPage({
   }>;
 }) {
   const [parameters, context] = await Promise.all([searchParams, requireWorkspaceContext()]);
+  preloadAttentionItems(context);
   const query = parameters.q?.trim().slice(0, 80) ?? "";
   const state = ["pending", "paid"].includes(parameters.state ?? "") ? parameters.state! : "all";
   // `due=next7` é o destino do card "Despesas nos próximos 7 dias" do dashboard: mesmo
@@ -83,35 +87,45 @@ export default async function ExpensesPage({
   const page = Math.max(1, Number.parseInt(parameters.page ?? "1", 10) || 1);
   const firstRow = (page - 1) * pageSize;
 
+  // Listas de apoio (seletores e busca) inteiras: o PostgREST corta cada pedido em 1.000.
   const [{ data: clients }, { data: entityRows }] = await Promise.all([
-    context.supabase
-      .from("clients")
-      .select("id, name, trade_name, commercial_status")
-      .eq("workspace_id", context.workspaceId)
-      .is("archived_at", null)
-      .order("name"),
-    context.supabase
-      .from("client_entities")
-      .select("id, client_id, display_name, entity_type")
-      .eq("workspace_id", context.workspaceId)
-      .eq("status", "active")
-      .is("archived_at", null)
-      .order("display_name")
-      .limit(2000),
+    fetchAllRows((from, to) =>
+      context.supabase
+        .from("clients")
+        .select("id, name, trade_name, commercial_status")
+        .eq("workspace_id", context.workspaceId)
+        .is("archived_at", null)
+        .order("name")
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllRows((from, to) =>
+      context.supabase
+        .from("client_entities")
+        .select("id, client_id, display_name, entity_type")
+        .eq("workspace_id", context.workspaceId)
+        .eq("status", "active")
+        .is("archived_at", null)
+        .order("display_name")
+        .order("id")
+        .range(from, to),
+    ),
   ]);
 
   const searchParts = query ? textSearchParts(["description", "category", "notes"], query) : [];
+  let searchTruncated = false;
   if (query) {
-    appendIdInFilter(
+    searchTruncated = appendIdInFilter(
       searchParts,
       "client_id",
       idsMatchingText(clients, query, ["name", "trade_name"]),
     );
-    appendIdInFilter(
-      searchParts,
-      "client_entity_id",
-      idsMatchingText(entityRows, query, ["display_name"]),
-    );
+    searchTruncated =
+      appendIdInFilter(
+        searchParts,
+        "client_entity_id",
+        idsMatchingText(entityRows, query, ["display_name"]),
+      ) || searchTruncated;
   }
 
   // Em "Todas", duas consultas de propósito: o que falta pagar sobe pelo vencimento mais
@@ -222,6 +236,7 @@ export default async function ExpensesPage({
           </Link>
         </nav>
       </form>
+      {searchTruncated ? <SearchTruncatedNote query={query} /> : null}
       {dueWindow === "next7" ? (
         <aside className="helper-note mb-4" role="status">
           <Icon className="size-4" name="calendar" />
