@@ -10,7 +10,11 @@ import {
   parseAlertRecurrence,
 } from "@/features/alerts/board";
 import { addDays, isoDateInTimeZone } from "@/features/mvp/format";
+import { databaseErrorMessage, formErrors } from "@/features/mvp/messages";
+import { expenseSchema, optional } from "@/features/mvp/schemas";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
+import { revalidateFinancialSurfaces } from "@/lib/cache/revalidate-financial-surfaces";
+import { actionError, rejectSubmission, type ActionState } from "@/lib/forms/action-state";
 
 const manualAlertSchema = z.object({
   clientId: z.uuid().optional(),
@@ -155,6 +159,74 @@ export async function snoozeManualAlert(formData: FormData) {
   revalidateAlertSurfaces();
   if (!data) redirect("/alertas?status=not-open");
   redirect("/alertas?status=snoozed");
+}
+
+const expenseLabels = { description: "Descrição da despesa" };
+
+/**
+ * Transforma um lembrete em despesa (ADR-0029). Os campos e as regras são os do cadastro comum
+ * de despesa; a gravação e a remoção do lembrete acontecem juntas no banco
+ * (`convert_manual_alert_to_expense`).
+ */
+export async function convertAlertToExpense(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const alertId = z.uuid().safeParse(formData.get("alertId"));
+  if (!alertId.success) return actionError("Lembrete não identificado. Recarregue a página.");
+  const values = expenseSchema.safeParse({
+    amount: formData.get("amount"),
+    category: formData.get("category"),
+    clientEntityId: formData.get("clientEntityId"),
+    clientId: formData.get("clientId"),
+    description: formData.get("description"),
+    dueDate: formData.get("dueDate"),
+    enableRecurrence: formData.get("enableRecurrence") === "on",
+    expenseType: formData.get("expenseType"),
+    notes: formData.get("notes"),
+    status: formData.get("status"),
+  });
+  if (!values.success) {
+    const { fieldErrors, message } = formErrors(values.error, expenseLabels);
+    return rejectSubmission(formData, message, fieldErrors);
+  }
+  const context = await requireWorkspaceContext();
+  // Mesma regra do cadastro comum: despesa já paga não pode ter data futura.
+  if (
+    values.data.status === "paid" &&
+    values.data.dueDate > isoDateInTimeZone(context.workspaceTimezone)
+  ) {
+    const message =
+      "Pagamento registrado não pode ter data futura. Deixe pendente e dê baixa quando o dinheiro entrar.";
+    return rejectSubmission(formData, message, { dueDate: message });
+  }
+  const { data, error } = await context.supabase.rpc("convert_manual_alert_to_expense", {
+    p_alert_id: alertId.data,
+    p_amount: values.data.amount,
+    p_category: values.data.category,
+    p_client_entity_id: values.data.clientEntityId || undefined,
+    p_client_id: values.data.clientId || undefined,
+    p_description: values.data.description,
+    p_due_date: values.data.dueDate,
+    p_enable_recurrence: values.data.enableRecurrence && values.data.expenseType === "fixed",
+    p_expense_type: values.data.expenseType,
+    p_notes: optional(values.data.notes) ?? undefined,
+    p_status: values.data.status,
+  });
+  if (error) return rejectSubmission(formData, databaseErrorMessage(error));
+  const status =
+    data && typeof data === "object" && "status" in data ? String(data.status) : "error";
+  if (status === "not_open" || status === "not_found") {
+    revalidateAlertSurfaces();
+    redirect("/alertas?status=not-open");
+  }
+  if (status === "not_convertible") {
+    return actionError("Este lembrete acompanha uma cobrança e não pode virar despesa.");
+  }
+  if (status !== "converted") return rejectSubmission(formData, databaseErrorMessage(null));
+  revalidateAlertSurfaces();
+  revalidateFinancialSurfaces({ clientId: values.data.clientId || null, includeExpenses: true });
+  redirect("/alertas?status=converted");
 }
 
 /**

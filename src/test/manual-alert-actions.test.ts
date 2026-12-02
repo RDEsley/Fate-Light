@@ -1,5 +1,7 @@
 import { vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 const mocks = vi.hoisted(() => {
   const updateQuery = {
     eq: vi.fn(),
@@ -34,12 +36,14 @@ vi.mock("@/lib/auth/workspace-context", () => ({
 }));
 
 import {
+  convertAlertToExpense,
   createManualAlert,
   deleteManualAlert,
   resolveManualAlert,
   snoozeManualAlert,
   updateManualAlert,
 } from "@/app/alertas/actions";
+import { initialActionState } from "@/lib/forms/action-state";
 
 const clientId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 
@@ -292,6 +296,70 @@ describe("manual alert actions", () => {
     const invalid = new FormData();
     invalid.set("id", "não-é-uuid");
     await expect(deleteManualAlert(invalid)).rejects.toThrow("REDIRECT:/alertas?status=error");
+  });
+
+  const expenseForm = (values: Record<string, string> = {}) => {
+    const form = new FormData();
+    const fields = {
+      alertId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      amount: "250,00",
+      category: "other",
+      clientId: clientId,
+      description: "Fatura Nubank",
+      dueDate: "2026-12-05",
+      enableRecurrence: "on",
+      expenseType: "fixed",
+      notes: "",
+      status: "pending",
+      ...values,
+    };
+    for (const [key, value] of Object.entries(fields)) form.set(key, value);
+    return form;
+  };
+
+  it("transforma o lembrete em despesa numa única chamada ao banco", async () => {
+    mocks.rpc.mockResolvedValue({ data: { status: "converted" }, error: null });
+
+    await expect(convertAlertToExpense(initialActionState, expenseForm())).rejects.toThrow(
+      "REDIRECT:/alertas?status=converted",
+    );
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      "convert_manual_alert_to_expense",
+      expect.objectContaining({
+        p_alert_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        p_amount: 250,
+        p_client_id: clientId,
+        p_description: "Fatura Nubank",
+        p_enable_recurrence: true,
+        p_status: "pending",
+      }),
+    );
+  });
+
+  it("recusa a conversão inválida ou com pagamento no futuro sem chamar o banco", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-02T15:00:00.000Z"));
+    const future = await convertAlertToExpense(
+      initialActionState,
+      expenseForm({ dueDate: "2026-12-20", status: "paid" }),
+    );
+    vi.useRealTimers();
+    expect(future.fieldErrors?.dueDate).toMatch(/data futura/);
+
+    const invalid = await convertAlertToExpense(initialActionState, expenseForm({ amount: "" }));
+    expect(invalid.status).toBe("error");
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("explica quando o lembrete não pode mais virar despesa", async () => {
+    mocks.rpc.mockResolvedValue({ data: { status: "not_convertible" }, error: null });
+    const result = await convertAlertToExpense(initialActionState, expenseForm());
+    expect(result.message).toMatch(/acompanha uma cobrança/);
+
+    mocks.rpc.mockResolvedValue({ data: { status: "not_open" }, error: null });
+    await expect(convertAlertToExpense(initialActionState, expenseForm())).rejects.toThrow(
+      "REDIRECT:/alertas?status=not-open",
+    );
   });
 
   it("repete a cada 3 meses ao resolver", async () => {
