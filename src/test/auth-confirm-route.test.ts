@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 const authMocks = vi.hoisted(() => ({
   exchangeCodeForSession: vi.fn(),
   verifyOtp: vi.fn(),
@@ -10,6 +12,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 import { GET } from "@/app/auth/confirm/route";
+import { isValidRecoveryProof, recoveryProofCookie } from "@/lib/auth/recovery-proof";
 
 function request(parameters: string) {
   const url = `https://example.invalid/auth/confirm?${parameters}`;
@@ -18,6 +21,7 @@ function request(parameters: string) {
 
 describe("auth confirmation route", () => {
   beforeEach(() => {
+    vi.stubEnv("SUPABASE_SECRET_KEY", "server_test_value_for_recovery_proof");
     authMocks.exchangeCodeForSession.mockReset();
     authMocks.verifyOtp.mockReset();
     authMocks.exchangeCodeForSession.mockResolvedValue({ error: null });
@@ -59,6 +63,30 @@ describe("auth confirmation route", () => {
     expect(response.headers.get("location")).toBe(
       "https://example.invalid/auth/continue?next=%2Fredefinir-senha",
     );
+  });
+
+  it("entrega a prova de recuperação só ao link de recuperação", async () => {
+    authMocks.verifyOtp.mockResolvedValue({ data: { user: { id: "user-id" } }, error: null });
+    const recovery = await GET(
+      request("token_hash=recovery-token&type=recovery&next=%2Fredefinir-senha"),
+    );
+    const proof = recovery.cookies.get(recoveryProofCookie);
+    expect(proof?.httpOnly).toBe(true);
+    expect(isValidRecoveryProof(proof?.value, "user-id")).toBe(true);
+
+    const login = await GET(request("token_hash=login-token&type=magiclink&next=%2Fdashboard"));
+    expect(login.cookies.get(recoveryProofCookie)).toBeUndefined();
+
+    authMocks.exchangeCodeForSession.mockResolvedValue({
+      data: { session: { user: { id: "user-id" } } },
+      error: null,
+    });
+    const codeRecovery = await GET(request("code=pkce-code&next=%2Fredefinir-senha"));
+    expect(
+      isValidRecoveryProof(codeRecovery.cookies.get(recoveryProofCookie)?.value, "user-id"),
+    ).toBe(true);
+    const codeLogin = await GET(request("code=pkce-code&next=%2Fdashboard"));
+    expect(codeLogin.cookies.get(recoveryProofCookie)).toBeUndefined();
   });
 
   it("rejeita parâmetros inválidos sem trocar uma sessão", async () => {

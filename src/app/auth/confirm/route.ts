@@ -1,10 +1,43 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { type NextRequest, NextResponse } from "next/server";
 
+import {
+  createRecoveryProof,
+  recoveryProofCookie,
+  recoveryProofCookieOptions,
+} from "@/lib/auth/recovery-proof";
 import { appendNextPath, sanitizeNextPath } from "@/lib/auth/redirects";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const acceptedTypes = new Set<EmailOtpType>(["email", "magiclink", "recovery"]);
+const recoveryPath = "/redefinir-senha";
+
+type SessionResult = {
+  data?: { session?: { user?: { id?: string } | null } | null; user?: { id?: string } | null };
+};
+
+/**
+ * Link de recuperação aberto neste navegador: o redirecionamento leva a prova que libera a
+ * troca de senha sem a senha atual (ver recovery-proof.ts).
+ */
+function continueTo(request: NextRequest, nextPath: string, recoveryUserId: string | null) {
+  const response = NextResponse.redirect(
+    new URL(appendNextPath("/auth/continue", nextPath), request.url),
+  );
+  const proof = recoveryUserId ? createRecoveryProof(recoveryUserId) : null;
+  if (proof) {
+    response.cookies.set(
+      recoveryProofCookie,
+      proof,
+      recoveryProofCookieOptions(request.nextUrl.protocol === "https:"),
+    );
+  }
+  return response;
+}
+
+function sessionUserId(result: SessionResult) {
+  return result.data?.user?.id ?? result.data?.session?.user?.id ?? null;
+}
 
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
@@ -14,21 +47,22 @@ export async function GET(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
 
   if (tokenHash && type && acceptedTypes.has(type)) {
-    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
+    const result = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
 
-    if (!error) {
-      return NextResponse.redirect(
-        new URL(appendNextPath("/auth/continue", nextPath), request.url),
-      );
+    if (!result.error) {
+      return continueTo(request, nextPath, type === "recovery" ? sessionUserId(result) : null);
     }
   }
 
   if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    const result = await supabase.auth.exchangeCodeForSession(code);
 
-    if (!error) {
-      return NextResponse.redirect(
-        new URL(appendNextPath("/auth/continue", nextPath), request.url),
+    // O link do template padrão não diz o tipo; só o pedido de recuperação aponta para cá.
+    if (!result.error) {
+      return continueTo(
+        request,
+        nextPath,
+        nextPath === recoveryPath ? sessionUserId(result) : null,
       );
     }
   }
