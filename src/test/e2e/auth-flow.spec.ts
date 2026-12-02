@@ -65,7 +65,9 @@ async function clickMainNav(page: Page, slug: string) {
 async function selectField(panel: Locator, name: string, option: string) {
   const field = panel.locator(`input[name="${name}"]`).locator("..");
   await field.getByRole("combobox").click();
+  // A lista do seletor vive num portal no fim da página; só uma fica aberta por vez.
   await field
+    .page()
     .getByRole("listbox")
     .getByRole("option", { name: new RegExp(`^${option}\\b`) })
     .click();
