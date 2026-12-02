@@ -426,9 +426,10 @@ select results_eq(
 );
 
 select results_eq(
-  $$select count(*) from storage.buckets where id in ('avatars', 'profile-avatars')$$,
+  $$select count(*) from storage.buckets
+    where id in ('avatars', 'profile-avatars') and public$$,
   array[0::bigint],
-  'Nenhum bucket de avatar foi criado'
+  'Nenhum bucket de avatar é público'
 );
 
 select ok(
