@@ -21,9 +21,17 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text", "json-summary", "html"],
-      exclude: ["src/features/alerts/attention.ts"],
+      // As Server Actions e rotas que mexem em dinheiro, senha e lembretes entram na conta:
+      // antes a porcentagem não dizia nada sobre elas.
       include: [
+        "src/app/_actions/**/*.ts",
+        "src/app/alertas/actions.ts",
+        "src/app/api/cron/**/route.ts",
+        "src/app/api/webhooks/**/route.ts",
+        "src/app/auth/**/route.ts",
         "src/app/page.tsx",
+        "src/lib/auth/recovery-proof.ts",
+        "src/lib/documents/**/*.ts",
         "src/components/**/*.tsx",
         "src/config/env/**/*.ts",
         "src/features/**/*.ts",
