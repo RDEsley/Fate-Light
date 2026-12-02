@@ -166,7 +166,6 @@ export const chargeSchema = z
     alreadyPaid: z.boolean(),
     clientEntityId: optionalIdentifier,
     clientId: identifierSchema,
-    clientServiceId: z.union([z.literal(""), identifierSchema]),
     companyRevenue: moneyFromForm,
     description: z.string().trim().min(2).max(200),
     dueDate: z.string().date(),
@@ -325,6 +324,8 @@ export const cancellationSchema = z
     code: z.enum(cancellationReasons.map(([value]) => value) as [string, ...string[]]),
     id: identifierSchema,
     reason: z.string().trim().min(2).max(500),
+    /** Gera a cobrança do próximo ciclo quando a cancelada era o ciclo atual de um serviço. */
+    scheduleNext: z.boolean().default(true),
   })
   .refine((value) => value.code !== "other" || value.reason.length >= 4, { path: ["reason"] });
 

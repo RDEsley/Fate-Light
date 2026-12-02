@@ -153,11 +153,13 @@ select ok(
 );
 
 select set_config('request.jwt.claim.sub', '81818181-8181-4181-8181-818181818181', true);
-select results_eq(
+-- ADR-0028: a baixa passa pela função que agenda o próximo ciclo, nunca pelo update direto.
+select throws_ok(
   $$update public.charges set status = 'paid', paid_at = statement_timestamp(), payment_method = 'Pix'
-    where description = 'Mensalidade MVP' returning status, paid_at is not null$$,
-  $$values ('paid'::text, true)$$,
-  'Marcar como paga preserva timestamp real de pagamento'
+    where description = 'Mensalidade MVP'$$,
+  '42501',
+  null,
+  'Quitar direto pela API é recusado'
 );
 
 select * from finish();

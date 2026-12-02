@@ -175,6 +175,9 @@ select results_eq(
   $$values (5::bigint, 1500::numeric)$$,
   'As cinco parcelas novas somam o mesmo total'
 );
+-- O cenário simula um pagamento com o papel administrativo do teste: pela API, a baixa só
+-- acontece pela função de quitação (ADR-0028).
+reset role;
 update public.charges
 set status = 'paid', paid_at = statement_timestamp(), payment_method = 'Pix'
 where id = (
@@ -183,6 +186,7 @@ where id = (
   order by due_date, id
   limit 1
 );
+set local role authenticated;
 select results_eq(
   $$select public.set_client_service_installments(
     current_setting('test.repricing_service')::uuid, 2
@@ -198,10 +202,12 @@ select results_eq(
 );
 
 -- Serviço recorrente que ficou sem cobrança pendente volta ao ciclo ao ser salvo.
+reset role;
 update public.charges
 set status = 'paid', paid_at = statement_timestamp(), payment_method = 'Pix'
 where client_service_id = current_setting('test.promo_service')::uuid
   and status = 'pending';
+set local role authenticated;
 select public.update_client_service(
   current_setting('test.promo_service')::uuid,
   'Gestão promocional', null,

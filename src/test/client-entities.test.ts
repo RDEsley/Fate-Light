@@ -63,7 +63,6 @@ function chargeForm(overrides: Record<string, string> = {}) {
   formData.set("additionalFee", "0,00");
   formData.set("notes", "");
   formData.set("paymentMethod", "");
-  formData.set("clientServiceId", "");
   for (const [field, value] of Object.entries(overrides)) formData.set(field, value);
   return formData;
 }
@@ -143,10 +142,7 @@ describe("empresas e marcas do cliente", () => {
       return insertChain();
     });
 
-    const state = await createCharge(
-      initialActionState,
-      chargeForm({ clientEntityId: entityId }),
-    );
+    const state = await createCharge(initialActionState, chargeForm({ clientEntityId: entityId }));
 
     expect(state.status).toBe("error");
     expect(state.fieldErrors?.clientEntityId).toMatch(/não pertence a este cliente/);
@@ -224,7 +220,10 @@ describe("empresas e marcas do cliente", () => {
   });
 
   it("traduz a recusa da RPC em vez de mostrar o código cru", async () => {
-    mocks.rpc.mockResolvedValue({ data: { ok: false, reason: "source_has_entities" }, error: null });
+    mocks.rpc.mockResolvedValue({
+      data: { ok: false, reason: "source_has_entities" },
+      error: null,
+    });
     const formData = new FormData();
     formData.set("confirmation", consolidationPhrase);
     formData.set("displayName", "Padaria do Bairro");

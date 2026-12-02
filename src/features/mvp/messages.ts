@@ -17,7 +17,6 @@ const fieldLabels: Record<string, string> = {
   category: "Categoria",
   clientEntityId: "Empresa/marca",
   clientId: "Cliente",
-  clientServiceId: "Serviço vinculado",
   companyName: "Razão social ou nome fantasia",
   companyRevenue: "Receita própria",
   cost: "Custo",

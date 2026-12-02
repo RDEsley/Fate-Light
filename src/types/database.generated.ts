@@ -1455,6 +1455,7 @@ export type Database = {
           client_id: string
           contact_name: string
           created_at: string
+          dispatch_started_at: string | null
           due_date: string
           error_message: string | null
           id: string
@@ -1473,6 +1474,7 @@ export type Database = {
           client_id: string
           contact_name: string
           created_at?: string
+          dispatch_started_at?: string | null
           due_date: string
           error_message?: string | null
           id?: string
@@ -1491,6 +1493,7 @@ export type Database = {
           client_id?: string
           contact_name?: string
           created_at?: string
+          dispatch_started_at?: string | null
           due_date?: string
           error_message?: string | null
           id?: string
@@ -1868,6 +1871,7 @@ export type Database = {
       }
       client_directory: {
         Row: {
+          active_entities: number | null
           active_services: number | null
           archived_at: string | null
           commercial_status: string | null
@@ -1967,8 +1971,17 @@ export type Database = {
           workspace_id: string
         }[]
       }
+      cancel_charge: {
+        Args: {
+          p_charge_id: string
+          p_reason: string
+          p_reason_code: string
+          p_schedule_next?: boolean
+        }
+        Returns: Json
+      }
       claim_whatsapp_reminders: {
-        Args: { p_now?: string }
+        Args: { p_limit?: number; p_now?: string }
         Returns: {
           access_token: string
           amount: number
@@ -2139,6 +2152,10 @@ export type Database = {
         }
         Returns: Json
       }
+      mark_whatsapp_dispatch: {
+        Args: { p_delivery_ids: string[] }
+        Returns: undefined
+      }
       preview_consolidate_client_into_entity: {
         Args: { p_source_client_id: string; p_target_client_id: string }
         Returns: Json
@@ -2147,6 +2164,7 @@ export type Database = {
         Args: { p_source_client_id: string; p_target_client_id: string }
         Returns: Json
       }
+      purge_expired_agent_data: { Args: never; Returns: undefined }
       record_guest_agent_run: {
         Args: {
           p_duration_ms: number
@@ -2193,9 +2211,18 @@ export type Database = {
         Args: { p_confirmation: string }
         Returns: string[]
       }
+      resolve_manual_alert: {
+        Args: { p_alert_id: string; p_next_due_on?: string }
+        Returns: string
+      }
+      restore_service_cycle: { Args: { p_service_id: string }; Returns: Json }
       set_client_service_installments: {
         Args: { p_installment_count: number; p_service_id: string }
         Returns: string
+      }
+      set_client_service_state: {
+        Args: { p_service_id: string; p_state: string }
+        Returns: Json
       }
       set_whatsapp_access_token: { Args: { p_token: string }; Returns: boolean }
       settle_charge_and_schedule_next: {
