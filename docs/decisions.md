@@ -197,6 +197,7 @@ Consolidada em 2026-09-08:
 | ADR-0025 | Comprovante de pagamento e início da parceria | Aceita | [ADR](adr/0025-payment-proof-and-partnership-start.md) |
 | ADR-0026 | Assistente com IA e aprovação para escrita | Aceita | [ADR](adr/0026-ai-assistant.md) |
 | ADR-0027 | Dia da série em cobranças e despesas recorrentes | Aceita | [ADR](adr/0027-billing-day-across-short-months.md) |
+| ADR-0028 | Continuidade da agenda, liquidado imutável e envios seguros | Aceita | [ADR](adr/0028-billing-continuity-and-settled-records.md) |
 
 ## Outras decisões consolidadas
 
