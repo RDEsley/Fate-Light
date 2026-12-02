@@ -84,7 +84,7 @@ Uma linha possui exatamente uma natureza. Não existe linha “mista”.
 | Índices                | PK `id`; nenhum índice pessoal adicional no MVP.                                                                                                                                                   |
 | Arquivamento/histórico | Sem `archived_at`; remoção segue ciclo de conta. Alterações relevantes em auditoria.                                                                                                               |
 | Workspace/RLS          | Não tem `workspace_id`; usuário ativo lê somente o próprio perfil e atualiza apenas campos permitidos por grants de coluna. Suspensão bloqueia acesso.                                             |
-| Derivado/não armazenar | E-mail e sessão vêm do Auth; não armazenar senha, claims, tokens, avatar nesta fase ou lista de workspaces.                                                                                        |
+| Derivado/não armazenar | E-mail e sessão vêm do Auth; não armazenar senha, claims, tokens ou lista de workspaces. A foto fica só no Storage.                                                                                        |
 
 ### `workspaces`
 
