@@ -26,7 +26,9 @@ export default async function ResetPasswordPage({
           message={
             status === "invalid"
               ? "As senhas devem ter pelo menos 8 caracteres e precisam ser iguais."
-              : "Não foi possível atualizar a senha. Solicite um novo link."
+              : status === "expired"
+                ? "Por segurança, a troca de senha precisa partir de um link de recuperação aberto neste navegador nos últimos 15 minutos. Solicite um novo link."
+                : "Não foi possível atualizar a senha. Solicite um novo link."
           }
           tone="error"
         />
