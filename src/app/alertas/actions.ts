@@ -158,44 +158,37 @@ export async function snoozeManualAlert(formData: FormData) {
 }
 
 /**
- * Resolve um lembrete e, se ele se repete, agenda a próxima ocorrência. A cópia só é
- * criada por quem de fato fechou o lembrete: um segundo envio não encontra linha aberta e
- * não duplica a série.
+ * Resolve um lembrete e, se ele se repete, agenda a próxima ocorrência na mesma transação
+ * (`resolve_manual_alert`): ou as duas coisas acontecem, ou nenhuma. Um segundo envio não
+ * encontra linha aberta e não duplica a série.
  */
 export async function resolveManualAlert(formData: FormData) {
   const id = z.uuid().safeParse(formData.get("id"));
   if (!id.success) redirect("/alertas?status=error");
   const context = await requireWorkspaceContext();
-  const { data: resolved, error } = await context.supabase
+  const { data: current, error: currentError } = await context.supabase
     .from("manual_alerts")
-    .update({ resolved_at: new Date().toISOString(), state: "resolved" })
+    .select("due_on, recurrence, recurrence_anchor_on")
     .eq("id", id.data)
     .eq("workspace_id", context.workspaceId)
     .eq("state", "open")
-    .select("title, notes, due_on, severity, client_id, recurrence, recurrence_anchor_on")
     .maybeSingle();
-  if (error) redirect("/alertas?status=error");
-  revalidateAlertSurfaces();
+  if (currentError) redirect("/alertas?status=error");
+  if (!current) {
+    revalidateAlertSurfaces();
+    redirect("/alertas?status=resolved");
+  }
 
-  const recurrence = parseAlertRecurrence(resolved?.recurrence);
-  const nextDue = resolved
-    ? nextAlertDate(
-        { anchorOn: resolved.recurrence_anchor_on, dueOn: resolved.due_on },
-        recurrence,
-        isoDateInTimeZone(context.workspaceTimezone),
-      )
-    : null;
-  if (!resolved || !nextDue) redirect("/alertas?status=resolved");
-
-  const { error: nextError } = await context.supabase.from("manual_alerts").insert({
-    client_id: resolved.client_id,
-    due_on: nextDue,
-    notes: resolved.notes,
-    recurrence,
-    recurrence_anchor_on: resolved.recurrence_anchor_on,
-    severity: resolved.severity,
-    title: resolved.title,
-    workspace_id: context.workspaceId,
+  const nextDue = nextAlertDate(
+    { anchorOn: current.recurrence_anchor_on, dueOn: current.due_on },
+    parseAlertRecurrence(current.recurrence),
+    isoDateInTimeZone(context.workspaceTimezone),
+  );
+  const { data, error } = await context.supabase.rpc("resolve_manual_alert", {
+    p_alert_id: id.data,
+    ...(nextDue ? { p_next_due_on: nextDue } : {}),
   });
-  redirect(nextError ? "/alertas?status=repeat-error" : "/alertas?status=repeated");
+  revalidateAlertSurfaces();
+  if (error || data === "not_found") redirect("/alertas?status=error");
+  redirect(data === "repeated" ? "/alertas?status=repeated" : "/alertas?status=resolved");
 }

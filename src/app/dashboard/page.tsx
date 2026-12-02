@@ -12,6 +12,7 @@ import {
   isoDateInTimeZone,
   type DashboardPeriod,
 } from "@/features/mvp/format";
+import { preloadAttentionItems } from "@/features/alerts/attention";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
 import { AlertList, type AlertItem } from "./alert-list";
@@ -36,6 +37,7 @@ export default async function DashboardPage({
     searchParams,
     requireWorkspaceContext(),
   ]);
+  preloadAttentionItems(context);
   const period: DashboardPeriod = periods.some(({ value }) => value === requestedPeriod)
     ? (requestedPeriod as DashboardPeriod)
     : "month";
