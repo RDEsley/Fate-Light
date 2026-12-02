@@ -2,6 +2,8 @@ import { StatusToast } from "@/components/ui/toaster";
 
 const messages: Record<string, string> = {
   cancelled: "Cobrança cancelada com o motivo registrado no histórico.",
+  "cancelled-next-scheduled":
+    "Cobrança cancelada. A cobrança do próximo ciclo do serviço já foi criada.",
   "cancel-invalid": "Escolha o motivo e escreva ao menos uma frase para cancelar.",
   created: "Cadastro salvo com sucesso.",
   "created-paid": "Cobrança registrada como já paga.",
@@ -38,7 +40,8 @@ const messages: Record<string, string> = {
   "service-ended": "Serviço encerrado. As cobranças já criadas continuam no histórico.",
   "service-inactivated": "Serviço inativado sem perder o histórico.",
   "service-paused": "Serviço pausado. Ele não gera cobranças nem alertas até você retomar.",
-  "service-resumed": "Serviço retomado de onde parou.",
+  "service-resumed":
+    "Serviço retomado. Sem cobrança pendente, a do próximo ciclo a partir de hoje já foi criada.",
   "service-settled": "Pendências do serviço marcadas como pagas.",
   "service-updated": "Serviço atualizado.",
   "service-error": "Não foi possível salvar o serviço.",

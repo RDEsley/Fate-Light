@@ -22,7 +22,8 @@ describe("ChargeForm no contexto do cliente", () => {
 
     expect(screen.queryByRole("combobox", { name: /Cliente/i })).not.toBeInTheDocument();
     expect(document.querySelector(`input[name="clientId"]`)).toHaveValue(clientId);
-    expect(document.querySelector(`input[name="clientServiceId"]`)).toHaveValue("");
+    // Cobrança manual nunca entra na agenda: o formulário não envia serviço vinculado.
+    expect(document.querySelector(`input[name="clientServiceId"]`)).toBeNull();
     expect(document.querySelector(`input[name="returnTo"]`)).toHaveValue(`/clientes/${clientId}`);
     expect(screen.getByText(/não altera a agenda automática/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Criar cobrança avulsa/i })).toBeInTheDocument();
