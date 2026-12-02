@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   appendIdInFilter,
+  maximumIdsInFilter,
   escapeIlikePattern,
   idsMatchingText,
   isPageBeyondEnd,
@@ -46,8 +47,15 @@ describe("list search helpers", () => {
     const parts = ["domain.ilike.%x%"];
     appendIdInFilter(parts, "client_id", []);
     expect(parts).toEqual(["domain.ilike.%x%"]);
-    appendIdInFilter(parts, "client_id", ["a", "b"]);
+    expect(appendIdInFilter(parts, "client_id", ["a", "b"])).toBe(false);
     expect(parts).toContain("client_id.in.(a,b)");
+  });
+
+  it("limita os ids na URL e avisa que cortou", () => {
+    const parts: string[] = [];
+    const ids = Array.from({ length: maximumIdsInFilter + 5 }, (_, index) => `id-${index}`);
+    expect(appendIdInFilter(parts, "client_id", ids)).toBe(true);
+    expect(parts[0]?.split(",")).toHaveLength(maximumIdsInFilter);
   });
 
   it("localiza ids por campos visíveis", () => {

@@ -24,7 +24,9 @@ import {
 } from "@/features/mvp/format";
 import { type BillingFrequency } from "@/features/mvp/recurrence";
 import { ownRevenue } from "@/features/mvp/schemas";
+import { preloadAttentionItems } from "@/features/alerts/attention";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 import { archiveClient, deleteClient, restoreClient } from "../actions";
 import { ClientStatusMessage } from "../status-message";
@@ -75,6 +77,7 @@ export default async function ClientDetailsPage({
     searchParams,
     requireWorkspaceContext(),
   ]);
+  preloadAttentionItems(context);
   const clientId = z.string().uuid().safeParse(rawClientId);
   if (!clientId.success) notFound();
   const defaultServiceId = z.string().uuid().safeParse(parameters.serviceId);
@@ -117,14 +120,20 @@ export default async function ClientDetailsPage({
       .eq("active", true)
       .is("archived_at", null)
       .order("name"),
-    context.supabase
-      .from("charges")
-      .select(
-        "id, client_service_id, client_entity_id, description, notes, company_revenue, media_budget, additional_fee, additional_fee_is_revenue, gross_total, status, due_date, paid_at, payment_method, delay_reason, cancel_reason, cancel_reason_code, fiscal_documents(id, kind, created_at, mime_type, size_bytes)",
-      )
-      .eq("client_id", clientId.data)
-      .eq("workspace_id", context.workspaceId)
-      .order("due_date", { ascending: false }),
+    // Histórico inteiro, em páginas: os totais recebido/pendente e o impacto da exclusão de
+    // cada serviço somam todas as cobranças, e o PostgREST corta cada pedido em 1.000.
+    fetchAllRows((from, to) =>
+      context.supabase
+        .from("charges")
+        .select(
+          "id, client_service_id, client_entity_id, description, notes, company_revenue, media_budget, additional_fee, additional_fee_is_revenue, gross_total, status, due_date, paid_at, payment_method, delay_reason, cancel_reason, cancel_reason_code, fiscal_documents(id, kind, created_at, mime_type, size_bytes)",
+        )
+        .eq("client_id", clientId.data)
+        .eq("workspace_id", context.workspaceId)
+        .order("due_date", { ascending: false })
+        .order("id")
+        .range(from, to),
+    ),
     context.supabase
       .from("charges")
       .select(
@@ -146,11 +155,15 @@ export default async function ClientDetailsPage({
       .select("id, client_entity_id")
       .eq("client_id", clientId.data)
       .eq("workspace_id", context.workspaceId),
-    context.supabase
-      .from("expenses")
-      .select("id, client_entity_id, amount")
-      .eq("client_id", clientId.data)
-      .eq("workspace_id", context.workspaceId),
+    fetchAllRows((from, to) =>
+      context.supabase
+        .from("expenses")
+        .select("id, client_entity_id, amount")
+        .eq("client_id", clientId.data)
+        .eq("workspace_id", context.workspaceId)
+        .order("id")
+        .range(from, to),
+    ),
     context.supabase
       .from("clients")
       .select("id, name, trade_name, commercial_status")
