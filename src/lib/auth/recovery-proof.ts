@@ -47,17 +47,21 @@ export function isValidRecoveryProof(value: string | undefined, userId: string, 
 }
 
 /**
- * A própria sessão também diz como foi aberta: o Auth registra `recovery` em `amr` quando ela
- * nasce de um link de recuperação. Vale como prova quando o cookie não existe (por exemplo,
- * ambiente sem a chave secreta), desde que recente.
+ * A própria sessão também diz como foi aberta (`amr`). Link de recuperação, código ou link
+ * mágico provam acesso ao e-mail, o mesmo que a recuperação exige; o Auth rotula esse login de
+ * formas diferentes conforme o fluxo. Vale como prova quando o cookie não existe (por exemplo,
+ * ambiente sem a chave secreta), desde que recente. Login por senha nunca vale.
  */
+const emailProofMethods = new Set(["recovery", "otp", "magiclink"]);
+
 export function hasRecentRecoveryLogin(amr: unknown, now = Date.now()) {
   if (!Array.isArray(amr)) return false;
   return amr.some((entry: unknown) => {
     if (!entry || typeof entry !== "object") return false;
     const { method, timestamp } = entry as { method?: unknown; timestamp?: unknown };
     return (
-      method === "recovery" &&
+      typeof method === "string" &&
+      emailProofMethods.has(method) &&
       typeof timestamp === "number" &&
       now - timestamp * 1000 <= recoveryProofMaxAgeSeconds * 1000
     );
