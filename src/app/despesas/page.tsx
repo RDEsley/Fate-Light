@@ -27,6 +27,7 @@ import {
   uuidParameter,
 } from "@/features/search/list-query";
 import { preloadAttentionItems } from "@/features/alerts/attention";
+import { expenseCategoryLabels, expenseCategoryOptions } from "@/features/mvp/expense-categories";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
@@ -38,20 +39,8 @@ const pageSize = 40;
 const pendingLimit = 200;
 const paidLimit = 100;
 
-const categories = [
-  ["tools", "Ferramentas"],
-  ["artificial_intelligence", "Inteligência artificial"],
-  ["agents", "Agentes"],
-  ["staff_contractors", "Funcionários ou prestadores"],
-  ["domains", "Domínios"],
-  ["hosting", "Hospedagem"],
-  ["software", "Software"],
-  ["marketing", "Marketing"],
-  ["other", "Outros"],
-] as const;
-
-const categoryOptions = categories.map(([value, label]) => ({ label, value }));
-const categoryLabels = new Map<string, string>(categories);
+const categoryOptions = expenseCategoryOptions;
+const categoryLabels = expenseCategoryLabels;
 
 const stateFilters = [
   ["all", "Todas"],

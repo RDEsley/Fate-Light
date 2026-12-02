@@ -3,11 +3,13 @@ import type { Route } from "next";
 import { vi } from "vitest";
 
 vi.mock("@/app/_actions/mvp", () => ({
+  createExpense: vi.fn(),
   markChargePaid: vi.fn(),
   markExpensePaid: vi.fn(),
 }));
 
 vi.mock("@/app/alertas/actions", () => ({
+  convertAlertToExpense: vi.fn(),
   createManualAlert: vi.fn(),
   deleteManualAlert: vi.fn(),
   resolveManualAlert: vi.fn(),
@@ -350,6 +352,77 @@ describe("AlertBoard", () => {
 
     rerender(board("Enviar contrato"));
     expect(screen.queryByLabelText("O que lembrar")).not.toBeInTheDocument();
+  });
+
+  it("transforma o lembrete em despesa com o formulário de despesa já preenchido", () => {
+    const alertId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    render(
+      <AlertBoard
+        categoryOptions={[{ label: "Outros", value: "other" }]}
+        rows={toAlertRows(
+          [
+            item({
+              date: "2026-12-05",
+              id: `manual-${alertId}`,
+              notes: "Cartão da empresa",
+              recurrence: "monthly",
+              source: "manual",
+              subject: "Fatura Nubank",
+            }),
+          ],
+          today,
+        )}
+        today={today}
+        total={1}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Fatura Nubank" }));
+    fireEvent.click(screen.getByRole("button", { name: "Transformar em despesa" }));
+
+    const form = screen.getByRole("button", { name: "Transformar em despesa" }).closest("form")!;
+    expect(form.querySelector('input[name="alertId"]')).toHaveValue(alertId);
+    expect(within(form).getByLabelText(/descrição/i)).toHaveValue("Fatura Nubank");
+    expect(within(form).getByLabelText(/observações/i)).toHaveValue("Cartão da empresa");
+    // Lembrete mensal vira despesa que repete todo mês.
+    expect(within(form).getByRole("checkbox", { name: /repetir todo mês/i })).toBeChecked();
+  });
+
+  it("avisa que a repetição se perde e não oferece a conversão ao lembrete do assistente", () => {
+    render(
+      <AlertBoard
+        rows={toAlertRows(
+          [
+            item({
+              date: "2026-12-05",
+              id: "manual-eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+              recurrence: "weekly",
+              source: "manual",
+              subject: "Recarga semanal",
+            }),
+            item({
+              chargeLinked: true,
+              date: "2026-12-06",
+              id: "manual-ffffffff-ffff-4fff-8fff-ffffffffffff",
+              source: "manual",
+              subject: "Cobrar cliente",
+            }),
+          ],
+          today,
+        )}
+        today={today}
+        total={2}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Recarga semanal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Transformar em despesa" }));
+    expect(screen.getByRole("note")).toHaveTextContent(/só repete todo mês/i);
+
+    fireEvent.click(screen.getByRole("button", { name: "Cobrar cliente" }));
+    expect(
+      screen.getAllByRole("button", { name: /transformar em despesa|fechar despesa/i }),
+    ).toHaveLength(2);
   });
 
   it("abre já a linha do alerta citado por ?focus=", () => {
