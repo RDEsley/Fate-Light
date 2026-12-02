@@ -1299,6 +1299,31 @@ summary::-webkit-details-marker {
   font-weight: 900;
 }
 
+.profile-overview__avatar--photo {
+  object-fit: cover;
+  background: var(--brand-soft);
+}
+
+.avatar-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.avatar-form__upload {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.avatar-form__upload > :first-child {
+  flex: 1 1 14rem;
+}
+
 .profile-overview__status {
   display: inline-flex;
   min-height: 1.9rem;
