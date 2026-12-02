@@ -307,17 +307,94 @@ describe("execução do agendador", () => {
         claimed({ delivery_id: "a" }),
         claimed({ delivery_id: "b", due_date: "2026-12-11" }),
       ]);
-    const record = vi
-      .fn()
-      .mockRejectedValueOnce(new Error("record_failed"))
-      .mockResolvedValue(undefined);
+    const record = vi.fn(async (deliveryId: string) => {
+      if (deliveryId === "a") throw new Error("record_failed");
+    });
     const send = vi.fn().mockResolvedValue({ messageId: "wamid.x", ok: true });
 
     await expect(runReminders({ claim, record, send, wait: async () => {} })).rejects.toThrow(
       "record_failed",
     );
     expect(send).toHaveBeenCalledTimes(2);
-    expect(record).toHaveBeenLastCalledWith("b", "wamid.x", null, true);
+    expect(record).toHaveBeenCalledWith("b", "wamid.x", null, true);
+    // Gravar é tentado de novo; a mensagem não.
+    expect(record.mock.calls.filter(([deliveryId]) => deliveryId === "a")).toHaveLength(3);
+  });
+
+  it("repete a gravação que falhou uma vez sem reenviar a mensagem", async () => {
+    const claim = vi.fn().mockResolvedValueOnce([claimed({ delivery_id: "a" })]);
+    const record = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("record_failed"))
+      .mockResolvedValue(undefined);
+    const send = vi.fn().mockResolvedValue({ messageId: "wamid.x", ok: true });
+
+    const summary = await runReminders({ claim, record, send, wait: async () => {} });
+
+    expect(summary).toEqual({ claimed: 1, failed: 0, sent: 1 });
+    expect(send).toHaveBeenCalledOnce();
+    expect(record).toHaveBeenCalledTimes(2);
+  });
+
+  it("marca o início do envio antes de chamar a Meta", async () => {
+    const events: string[] = [];
+    const claim = vi.fn().mockResolvedValueOnce([claimed({ delivery_id: "a" })]);
+    const markDispatch = vi.fn(async (ids: string[]) => {
+      events.push(`mark:${ids.join(",")}`);
+    });
+    const send = vi.fn(async () => {
+      events.push("send");
+      return { messageId: "wamid.x", ok: true as const };
+    });
+
+    await runReminders({ claim, markDispatch, record: vi.fn(async () => {}), send });
+
+    expect(events).toEqual(["mark:a", "send"]);
+  });
+
+  it("não envia quando não consegue marcar o início do envio", async () => {
+    const claim = vi.fn().mockResolvedValueOnce([claimed({ delivery_id: "a" })]);
+    const record = vi.fn(async () => {});
+    const send = vi.fn();
+
+    await runReminders({
+      claim,
+      markDispatch: async () => {
+        throw new Error("mark_failed");
+      },
+      record,
+      send,
+      wait: async () => {},
+    });
+
+    expect(send).not.toHaveBeenCalled();
+    expect(record).toHaveBeenCalledWith("a", null, "Não foi possível preparar o envio.", true);
+  });
+
+  it("reserva em lotes e para de reservar depois do prazo", async () => {
+    const batch = Array.from({ length: 25 }, (_, index) =>
+      claimed({
+        delivery_id: `d${index}`,
+        recipient_phone: `619999900${String(index).padStart(2, "0")}`,
+      }),
+    );
+    let clock = 0;
+    const claim = vi.fn(async (limit: number) => {
+      expect(limit).toBe(25);
+      clock += 1_000;
+      return batch;
+    });
+    const send = vi.fn().mockResolvedValue({ messageId: "wamid.x", ok: true });
+
+    await runReminders({
+      claim,
+      deadline: 2_500,
+      now: () => clock,
+      record: vi.fn(async () => {}),
+      send,
+    });
+
+    expect(claim).toHaveBeenCalledTimes(3);
   });
 
   it("não repete o envio sem confirmação da Meta", async () => {
