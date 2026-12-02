@@ -48,9 +48,9 @@ um aceite legal explícito.
 - Suspensão do perfil, membership ou workspace bloqueia toda leitura e alteração de
   dados do tenant.
 - Nenhum trigger é criado em `auth.users`.
-- Avatar, bucket, upload, processamento de imagens e qualquer imagem controlada pelo
-  usuário permanecem adiados. A interface futura usará iniciais ou placeholder até
-  a reavaliação do advisory de `sharp`.
+- Avatar ficou adiado pelo advisory de `sharp < 0.35.0`. Reavaliado em 2026-12-02 com
+  `sharp` 0.35.5: a foto de perfil foi liberada no bucket privado `profile-avatars`
+  (ADR-0003), sem processamento de imagem no servidor; sem foto, a interface usa iniciais.
 
 ## Alternativas consideradas
 
