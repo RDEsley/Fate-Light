@@ -7,10 +7,12 @@ import { MotionSettings } from "@/components/motion-settings";
 import { StatusToast } from "@/components/ui/toaster";
 import { Icon } from "@/components/ui/icon";
 import { fallbackAlertOffsets } from "@/features/alerts/offsets";
+import { avatarObjectPath } from "@/features/profile/avatar";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { getInitials } from "@/lib/profile/initials";
 
 import { AlertPreferences } from "./alert-preferences";
+import { AvatarForm } from "./avatar-form";
 import { ChangePasswordForm } from "./change-password-form";
 import { LifecycleRequestPanel } from "./lifecycle-request-panel";
 import { ProfileForm } from "./profile-form";
@@ -29,6 +31,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
     { data: profile, error },
     { data: lifecycleRequests, error: lifecycleError },
     { data: settings },
+    { data: avatar },
   ] = await Promise.all([
     supabase.auth.getClaims(),
     supabase
@@ -38,6 +41,8 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
       .single(),
     supabase.rpc("get_current_account_lifecycle_requests"),
     supabase.from("workspace_settings").select("default_alert_offsets").maybeSingle(),
+    // Sem foto, o Storage responde erro e a interface fica nas iniciais.
+    supabase.storage.from("profile-avatars").createSignedUrl(avatarObjectPath(userId), 300),
   ]);
 
   if (error || lifecycleError || !profile) {
@@ -78,7 +83,17 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
           ) : null}
 
           <section className="profile-overview">
-            <span className="profile-overview__avatar">{getInitials(profile.full_name)}</span>
+            {avatar?.signedUrl ? (
+              // URL assinada e curta: o otimizador de imagens não a cacheia (ADR-0003).
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                alt="Sua foto de perfil"
+                className="profile-overview__avatar profile-overview__avatar--photo"
+                src={avatar.signedUrl}
+              />
+            ) : (
+              <span className="profile-overview__avatar">{getInitials(profile.full_name)}</span>
+            )}
             <span className="min-w-0">
               <strong className="block truncate text-lg">{profile.full_name}</strong>
               <span className="text-muted block truncate text-sm">{email}</span>
@@ -98,6 +113,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
                 <p>Identificação e localização usadas em todo o sistema.</p>
               </div>
             </div>
+            <AvatarForm hasAvatar={Boolean(avatar?.signedUrl)} />
             <ProfileForm email={email} profile={profile} />
           </section>
 
