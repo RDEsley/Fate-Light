@@ -116,6 +116,7 @@ describe("password recovery actions", () => {
       "REDIRECT:/redefinir-senha?status=expired",
     );
     expect(hasRecentRecoveryLogin([{ method: "recovery", timestamp: now - 3600 }])).toBe(false);
+    expect(hasRecentRecoveryLogin([{ method: "otp", timestamp: now - 60 }])).toBe(true);
   });
 
   it("não emite prova sem a chave secreta do servidor", () => {
