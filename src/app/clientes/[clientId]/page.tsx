@@ -28,6 +28,8 @@ import { preloadAttentionItems } from "@/features/alerts/attention";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
+import { deleteManualAlert, resolveManualAlert } from "@/app/alertas/actions";
+
 import { archiveClient, deleteClient, restoreClient } from "../actions";
 import { ClientStatusMessage } from "../status-message";
 import { ChargeForm } from "./charge-form";
@@ -505,7 +507,7 @@ export default async function ClientDetailsPage({
             </span>
             <div>
               <h2>Lembretes deste cliente</h2>
-              <p>Alertas abertos vinculados a ele. Edite, adie ou resolva na central de alertas.</p>
+              <p>Resolva ou exclua aqui mesmo. Para editar ou adiar, abra o lembrete na central.</p>
             </div>
           </div>
           <ul className="grid gap-2">
@@ -513,8 +515,8 @@ export default async function ClientDetailsPage({
               const deadline = alertDeadline(alert.due_on, today);
               const recurrence = alertRecurrences.find(({ value }) => value === alert.recurrence);
               return (
-                <li key={alert.id}>
-                  <Link className="helper-note" href={`/alertas?focus=manual-${alert.id}` as Route}>
+                <li className="client-reminder" key={alert.id}>
+                  <span className="client-reminder__text">
                     <Icon className="size-4" name="bell" />
                     <span>
                       <strong>{alert.title}</strong> · {formatDatePtBr(alert.due_on)} ·{" "}
@@ -522,7 +524,40 @@ export default async function ClientDetailsPage({
                       {alert.severity === "danger" ? " · Urgente" : ""}
                       {recurrence && recurrence.value !== "none" ? ` · ${recurrence.label}` : ""}
                     </span>
-                  </Link>
+                  </span>
+                  <span className="client-reminder__actions">
+                    <form action={resolveManualAlert}>
+                      <input name="id" type="hidden" value={alert.id} />
+                      <input name="returnTo" type="hidden" value={`/clientes/${client.id}`} />
+                      <button
+                        aria-label={`Resolver ${alert.title}`}
+                        className="service-action"
+                        type="submit"
+                      >
+                        <Icon className="size-4" name="check" /> Resolver
+                      </button>
+                    </form>
+                    <Link
+                      aria-label={`Editar ${alert.title} na central de alertas`}
+                      className="service-action"
+                      href={`/alertas?focus=manual-${alert.id}` as Route}
+                    >
+                      <Icon className="size-4" name="edit" /> Editar
+                    </Link>
+                    <form action={deleteManualAlert}>
+                      <input name="id" type="hidden" value={alert.id} />
+                      <input name="returnTo" type="hidden" value={`/clientes/${client.id}`} />
+                      <ConfirmDialog
+                        className="service-action service-action--danger"
+                        confirmLabel="Excluir alerta"
+                        confirmation="O lembrete deixa de existir e, se ele se repete, a série para aqui. Para só tirá-lo da lista, use Resolver."
+                        icon="trash"
+                        label="Excluir"
+                        title={`Excluir “${alert.title}”`}
+                        triggerIcon="trash"
+                      />
+                    </form>
+                  </span>
                 </li>
               );
             })}
