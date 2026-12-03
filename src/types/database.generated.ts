@@ -905,6 +905,7 @@ export type Database = {
           id: string
           notes: string | null
           paid_at: string | null
+          payment_method: string | null
           recurrence_active: boolean
           recurrence_frequency: string | null
           recurrence_group_id: string | null
@@ -928,6 +929,7 @@ export type Database = {
           id?: string
           notes?: string | null
           paid_at?: string | null
+          payment_method?: string | null
           recurrence_active?: boolean
           recurrence_frequency?: string | null
           recurrence_group_id?: string | null
@@ -951,6 +953,7 @@ export type Database = {
           id?: string
           notes?: string | null
           paid_at?: string | null
+          payment_method?: string | null
           recurrence_active?: boolean
           recurrence_frequency?: string | null
           recurrence_group_id?: string | null
@@ -2250,7 +2253,7 @@ export type Database = {
         Returns: string
       }
       settle_expense_and_schedule_next: {
-        Args: { p_expense_id: string; p_paid_on?: string }
+        Args: { p_expense_id: string; p_paid_on?: string; p_payment_method?: string }
         Returns: Json
       }
       stop_expense_recurrence: { Args: { p_expense_id: string }; Returns: Json }
