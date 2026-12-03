@@ -7771,3 +7771,32 @@ html[data-assistant-wide] {
     right: calc(var(--assistant-width) + 1.25rem);
   }
 }
+
+/* Lembrete na ficha do cliente: texto à esquerda e ações compactas ao lado. */
+.client-reminder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  background: #f1f4f0;
+  padding: 0.6rem 0.85rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.client-reminder__text {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 16rem;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.client-reminder__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
