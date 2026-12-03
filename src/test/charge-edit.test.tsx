@@ -245,6 +245,7 @@ describe("data do pagamento na baixa", () => {
     expect(mocks.rpc).toHaveBeenCalledWith("settle_expense_and_schedule_next", {
       p_expense_id: chargeId,
       p_paid_on: undefined,
+      p_payment_method: "Pix",
     });
   });
 });

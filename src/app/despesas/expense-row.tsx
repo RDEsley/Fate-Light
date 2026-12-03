@@ -33,6 +33,7 @@ export type ExpenseRowData = {
   monthly: boolean;
   notes?: string | null;
   paidAt?: string | null;
+  paymentMethod?: string | null;
   recurrenceActive: boolean;
   status: string;
 };
@@ -120,7 +121,10 @@ export function ExpenseRow({
         {paid ? (
           <div>
             <dt>Pagamento</dt>
-            <dd>{expense.paidAt ? formatDatePtBr(expense.paidAt) : "Registrado"}</dd>
+            <dd>
+              {expense.paidAt ? formatDatePtBr(expense.paidAt) : "Registrado"}
+              {expense.paymentMethod ? ` · ${expense.paymentMethod}` : ""}
+            </dd>
           </div>
         ) : null}
       </dl>
