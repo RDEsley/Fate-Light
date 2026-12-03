@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-const disclosureSelector = ".form-disclosure, .form-panel, .form-more";
+const disclosureSelector = ".form-panel, .form-more";
 
 function prefersReducedMotion() {
   return (
