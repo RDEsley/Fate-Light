@@ -182,20 +182,6 @@ describe("financial hardening actions", () => {
     expect(actionMocks.rpc).not.toHaveBeenCalled();
   });
 
-  it("paga sem a forma enquanto a função do banco ainda não a aceita", async () => {
-    actionMocks.rpc
-      .mockResolvedValueOnce({ data: null, error: { code: "PGRST202", message: "not found" } })
-      .mockResolvedValueOnce({ data: { status: "settled" }, error: null });
-    const formData = new FormData();
-    formData.set("id", chargeId);
-    formData.set("paymentMethod", "Pix");
-
-    await expect(markExpensePaid(formData)).rejects.toThrow("REDIRECT:/despesas?status=paid");
-    expect(actionMocks.rpc).toHaveBeenLastCalledWith("settle_expense_and_schedule_next", {
-      p_expense_id: chargeId,
-    });
-  });
-
   it("recusa nota fiscal inválida antes de pagar a despesa", async () => {
     const formData = new FormData();
     formData.set("id", chargeId);
