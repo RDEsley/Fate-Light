@@ -8,6 +8,7 @@ import type { FiscalDocumentKind } from "@/features/documents/fiscal-document";
 import { formatDatePtBr } from "@/features/mvp/format";
 
 import { ConfirmDialog } from "./confirm-dialog";
+import { FilePicker } from "./file-picker";
 import { Icon } from "./icon";
 
 export type FiscalDocumentItem = {
@@ -148,15 +149,13 @@ export function FiscalDocumentPanel({
           {back}
           <input name="entityId" type="hidden" value={entityId} />
           <input name="entityType" type="hidden" value={entityType} />
-          <label>
-            <span className="sr-only">{labels.pick}</span>
-            <input
-              accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
-              name="file"
-              required
-              type="file"
-            />
-          </label>
+          <FilePicker
+            accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+            aria-label={labels.pick}
+            id={`fiscal-${kind}-${entityId}`}
+            name="file"
+            required
+          />
           <SubmitButton idleLabel={labels.attach} pendingLabel="Enviando…" />
         </form>
         <p className="fiscal-documents__hint">PDF ou imagem de até 4 MB · acesso privado</p>
