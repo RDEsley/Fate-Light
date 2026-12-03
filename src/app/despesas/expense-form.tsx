@@ -45,8 +45,8 @@ export type ExpenseFormDefaults = {
 };
 
 /**
- * Formulário único de despesa. O cadastro comum usa `createExpense`; transformar um lembrete
- * reaproveita os mesmos campos e regras, só trocando a ação e entregando os valores iniciais.
+ * Formulário único de despesa, usado em Despesas e na criação pela central de alertas, sempre
+ * com `createExpense`: um só caminho de gravação, com as mesmas regras nos dois lugares.
  */
 export function ExpenseForm({
   action = createExpense,
