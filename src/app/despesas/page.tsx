@@ -165,6 +165,19 @@ export default async function ExpensesPage({
         ...result,
         hidden: 0,
       })));
+  // Forma de pagamento das pagas em leitura à parte: se a coluna ainda não existir no banco
+  // (migration pendente), a lista continua de pé e só a forma deixa de aparecer.
+  const paidIds = (expenses ?? []).filter((expense) => expense.status === "paid").map((e) => e.id);
+  const { data: methodRows } = paidIds.length
+    ? await context.supabase
+        .from("expenses")
+        .select("id, payment_method")
+        .eq("workspace_id", context.workspaceId)
+        .in("id", paidIds)
+    : { data: [] };
+  const paymentMethods = new Map(
+    (methodRows ?? []).map((row) => [row.id, row.payment_method] as const),
+  );
   const totalPages = grouped ? 1 : Math.max(1, Math.ceil((count ?? 0) / pageSize));
   const expenseHref = (targetPage: number, targetState = state, targetDue = dueWindow) => {
     const next = new URLSearchParams();
@@ -308,6 +321,7 @@ export default async function ExpensesPage({
                     Boolean(expense.recurrence_group_id) &&
                     expense.recurrence_frequency === "monthly",
                   notes: expense.notes,
+                  paymentMethod: paymentMethods.get(expense.id) ?? null,
                   paidAt: expense.paid_at
                     ? isoDateOfInstant(expense.paid_at, context.workspaceTimezone)
                     : null,
