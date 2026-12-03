@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 
 import { decodeCsv, normalizeWorkbook, parseCsv } from "@/features/import/spreadsheet";
 import type { ImportActionState, ImportIssue, ImportPreview } from "@/features/import/types";
+import { isSafeXlsxArchive } from "@/features/import/xlsx-guard";
 import { formatDatePtBr, isoDateInTimeZone } from "@/features/mvp/format";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
@@ -29,6 +30,7 @@ async function readFile(formData: FormData) {
   const extension = file.name.toLowerCase().split(".").pop();
   if (extension !== "xlsx" && extension !== "csv") throw new Error("file-type");
   const bytes = Buffer.from(await file.arrayBuffer());
+  if (extension === "xlsx" && !isSafeXlsxArchive(bytes)) throw new Error("file-expanded");
   const sheets = extension === "csv" ? parseCsv(decodeCsv(bytes)) : await readWorkbook(bytes);
   return {
     digest: createHash("sha256").update(bytes).digest("hex"),
@@ -187,6 +189,8 @@ function errorState(error: unknown): ImportActionState {
     "file-required": "Selecione uma planilha antes de continuar.",
     "file-too-large": "A planilha excede 4 MB. Divida o lote em arquivos menores.",
     "file-type": "Use um arquivo .xlsx ou .csv.",
+    "file-expanded":
+      "A planilha é grande demais depois de aberta ou está corrompida. Divida o lote ou salve de novo.",
     "lookup-failed": "Não foi possível validar os relacionamentos do workspace.",
   };
   const code = error instanceof Error ? error.message : "unknown";
