@@ -145,20 +145,6 @@ export function ownRevenue(charge: {
   return Number(charge.company_revenue ?? 0) + additional;
 }
 
-export function discountedPrice(
-  listPrice: number,
-  discountType: "fixed" | "none" | "percentage",
-  discountValue: number,
-) {
-  const result =
-    discountType === "percentage"
-      ? listPrice * (1 - discountValue / 100)
-      : discountType === "fixed"
-        ? listPrice - discountValue
-        : listPrice;
-  return Math.round(Math.max(0, result) * 100) / 100;
-}
-
 export const chargeSchema = z
   .object({
     additionalFee: moneyFromForm,
