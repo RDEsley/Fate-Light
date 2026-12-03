@@ -31,7 +31,7 @@ describe("DisclosureAutoScroll", () => {
     render(
       <>
         <DisclosureAutoScroll />
-        <details className="form-disclosure">
+        <details className="form-more">
           <summary>Abrir formulário</summary>
           <p>Conteúdo expandido</p>
         </details>

@@ -44,12 +44,6 @@ export function clientEntityTypeLabel(value: string | null | undefined) {
   return clientEntityTypeLabels[(value ?? "company") as ClientEntityType] ?? "Empresa";
 }
 
-export const clientEntityStatusLabels: Record<string, string> = {
-  active: "Ativa",
-  archived: "Arquivada",
-  inactive: "Inativa",
-};
-
 /** Confirma a consolidação por digitação exata, como as exclusões irreversíveis do sistema. */
 export const consolidationPhrase = "CONSOLIDAR";
 
@@ -80,8 +74,6 @@ export const clientEntitySchema = z.object({
   taxId: optionalText(8, 32),
   website: websiteSchema,
 });
-
-export type ClientEntityInput = z.infer<typeof clientEntitySchema>;
 
 function optional(value: string) {
   return value || null;

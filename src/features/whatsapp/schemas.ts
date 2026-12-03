@@ -48,8 +48,6 @@ export const whatsappSettingsSchema = z
     path: ["phoneNumberId"],
   });
 
-export type WhatsAppSettingsInput = z.infer<typeof whatsappSettingsSchema>;
-
 export const whatsappSettingsFieldMessages: Record<string, string> = {
   accessToken: "Cole o token de acesso completo gerado na Meta.",
   daysAfter: "Use de 0 a 30 dias.",
