@@ -59,10 +59,6 @@ const statusMessages: Record<string, { message: string; tone: "error" | "success
       "Pagamento registrado e alerta retirado da lista. Se havia próximo ciclo, ele já está agendado.",
     tone: "success",
   },
-  "repeat-error": {
-    message: "Alerta resolvido, mas a próxima ocorrência não foi agendada. Crie-a de novo.",
-    tone: "warning",
-  },
   repeated: { message: "Alerta resolvido. O próximo já está agendado.", tone: "success" },
   resolved: { message: "Alerta resolvido e retirado da lista aberta.", tone: "success" },
   snoozed: { message: "Alerta adiado. A nova data já vale no radar.", tone: "success" },
