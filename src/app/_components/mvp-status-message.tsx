@@ -56,6 +56,9 @@ const messages: Record<string, string> = {
   "invoice-too-large": "A nota fiscal ultrapassa o limite de 4 MB.",
   "invoice-unavailable": "Anexe a nota fiscal somente depois de marcar a conta como paga.",
   "invoice-uploaded": "Nota fiscal anexada e protegida no armazenamento privado.",
+  "expense-paid-invoice": "Despesa paga e nota fiscal anexada.",
+  "expense-paid-invoice-error":
+    "Despesa paga, mas a nota fiscal não foi anexada. Anexe de novo nos detalhes da despesa.",
   "paid-proof": "Cobrança recebida e comprovante anexado.",
   "paid-proof-error":
     "Cobrança recebida, mas o comprovante não foi anexado. Anexe de novo na própria cobrança.",
@@ -72,7 +75,7 @@ export function MvpStatusMessage({ status }: { status?: string }) {
   if (!message) return null;
   // A cobrança foi recebida; só o anexo falhou. Não é um erro da operação principal.
   const tone =
-    status === "paid-proof-error"
+    status === "paid-proof-error" || status === "expense-paid-invoice-error"
       ? "warning"
       : status?.includes("error") ||
           status?.includes("invalid") ||
