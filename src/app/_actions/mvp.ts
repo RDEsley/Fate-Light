@@ -722,9 +722,22 @@ export async function markExpensePaid(formData: FormData) {
   const returnTo = resolveFinancialReturnTo(formData.get("returnTo"), "/despesas");
   const paidOnInput = paidOnSchema.safeParse(formData.get("paidOn") ?? "");
   if (!id.success || !paidOnInput.success) statusRedirect(returnTo, "error");
-  const { supabase, workspaceTimezone } = await requireWorkspaceContext();
+  const { supabase, userId, workspaceId, workspaceTimezone } = await requireWorkspaceContext();
   const paidOn = acceptedPaidOn(paidOnInput.data, workspaceTimezone);
   if (paidOn === null) statusRedirect(returnTo, "payment-date-invalid");
+
+  // Nota fiscal opcional, como o comprovante da cobrança: arquivo recusado barra a baixa antes
+  // dela acontecer, para não pagar sem o anexo que o usuário acabou de escolher.
+  const invoiceEntry = formData.get("invoice");
+  const invoice = invoiceEntry instanceof File && invoiceEntry.size > 0 ? invoiceEntry : null;
+  const invoiceInspection = invoice ? await inspectFiscalDocument(invoice) : null;
+  if (invoiceInspection && !invoiceInspection.ok) {
+    statusRedirect(
+      returnTo,
+      invoiceInspection.code === "size" ? "invoice-too-large" : "invoice-invalid",
+    );
+  }
+
   const { data, error } = await supabase.rpc("settle_expense_and_schedule_next", {
     p_expense_id: id.data,
     p_paid_on: paidOn,
@@ -740,7 +753,27 @@ export async function markExpensePaid(formData: FormData) {
     statusRedirect(returnTo, "expense-already-settled");
   }
   if (status !== "settled") statusRedirect(returnTo, "error");
+
+  // A despesa já está paga aqui; se o envio da nota falhar, o aviso manda anexar na própria
+  // despesa, em Despesas.
+  let invoiceStored: boolean | null = null;
+  if (invoice && invoiceInspection?.ok) {
+    invoiceStored =
+      (await storeFiscalDocument({
+        entityId: id.data,
+        entityType: "expense",
+        extension: invoiceInspection.extension,
+        file: invoice,
+        kind: "invoice",
+        supabase,
+        userId,
+        workspaceId,
+      })) === "ok";
+  }
   revalidateFinancialSurfaces({ includeExpenses: true });
+  if (invoiceStored !== null) {
+    statusRedirect(returnTo, invoiceStored ? "expense-paid-invoice" : "expense-paid-invoice-error");
+  }
   const scheduled = Boolean((data as { scheduled?: unknown }).scheduled);
   statusRedirect(returnTo, scheduled ? "expense-next-scheduled" : "paid");
 }
