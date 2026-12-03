@@ -3,6 +3,7 @@
 import { useId, type ChangeEvent } from "react";
 
 import { Field } from "./field";
+import { FilePicker } from "./file-picker";
 import { useFieldFeedback } from "./form-context";
 
 /**
@@ -53,15 +54,13 @@ export function FileField({
       label={label}
       optional={optional}
     >
-      <input
+      <FilePicker
         accept={accept}
         aria-describedby={feedback.error ? errorId : undefined}
         aria-invalid={feedback.error ? true : undefined}
-        className="file-field"
         id={id}
         name={name}
         onChange={handleChange}
-        type="file"
       />
     </Field>
   );
