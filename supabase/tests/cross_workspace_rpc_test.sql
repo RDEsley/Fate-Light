@@ -1,7 +1,8 @@
 begin;
 
 -- O dono de outro workspace (B) conhece os ids do workspace A, como alguém que leu o código e
--- conseguiu um id. Nenhuma das funções privilegiadas pode alterar ou apagar nada de A.
+-- conseguiu um id. Nenhuma das funções privilegiadas pode alterar ou apagar nada de A, e a
+-- resposta é a mesma de um id inexistente: não dá para descobrir que o registro existe.
 select plan(15);
 
 insert into auth.users (id, email)
@@ -84,34 +85,34 @@ $$;
 
 select ok(
   pg_temp.attempt($$select public.delete_client_record('a1a1a1a1-0002-4a1a-8a1a-a1a1a1a1a1a1')$$)
-    in ('not_found', 'error:42501'),
+    = 'not_found',
   'B não apaga cliente de A'
 );
 select ok(
   pg_temp.attempt($$select public.delete_catalog_service('a1a1a1a1-0003-4a1a-8a1a-a1a1a1a1a1a1', true)$$)
-    in ('not_found', 'error:42501'),
+    = 'not_found',
   'B não apaga serviço do catálogo de A'
 );
 select ok(
   pg_temp.attempt(format('select public.delete_client_service_cascade(%L, true)',
     current_setting('test.client_service_a')))
-    in ('not_found', 'error:42501'),
+    = 'not_found',
   'B não apaga serviço contratado de A'
 );
 select ok(
   pg_temp.attempt($$select public.delete_domain_record('a1a1a1a1-0004-4a1a-8a1a-a1a1a1a1a1a1')$$)
-    in ('not_found', 'error:42501'),
+    = 'not_found',
   'B não apaga domínio de A'
 );
 select ok(
   pg_temp.attempt($$select public.resolve_manual_alert('a1a1a1a1-0005-4a1a-8a1a-a1a1a1a1a1a1', null)$$)
-    in ('not_found', 'error:42501'),
+    = 'not_found',
   'B não resolve lembrete de A'
 );
 select ok(
   pg_temp.attempt(format('select public.set_client_service_installments(%L, 3)',
     current_setting('test.client_service_a')))
-    in ('not_found', 'error:42501'),
+    = 'not_found',
   'B não parcela serviço de A'
 );
 select ok(
@@ -119,7 +120,7 @@ select ok(
     $sql$select public.update_client_service(%L, 'Invadido', null, 1, 'none', 0, 0, 0, true,
       'single', null, null, null, null, null, null)$sql$,
     current_setting('test.client_service_a')))
-    in ('not_found', 'error:42501'),
+    = 'not_found',
   'B não edita serviço contratado de A'
 );
 
