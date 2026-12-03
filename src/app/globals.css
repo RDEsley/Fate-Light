@@ -2932,23 +2932,6 @@ summary::-webkit-details-marker {
   gap: 0.55rem;
 }
 
-.fiscal-documents__upload input[type="file"] {
-  min-height: 2.65rem;
-  padding: 0.3rem;
-  font-size: 0.75rem;
-}
-
-.fiscal-documents__upload input[type="file"]::file-selector-button {
-  min-height: 2rem;
-  margin-right: 0.6rem;
-  border: 0;
-  border-radius: 0.55rem;
-  background: var(--brand-soft);
-  padding-inline: 0.7rem;
-  color: var(--brand-strong);
-  font-weight: 800;
-}
-
 .fiscal-documents__upload button {
   min-height: 2.65rem;
   box-shadow: none;
@@ -2961,23 +2944,63 @@ summary::-webkit-details-marker {
   }
 }
 
-/* Campo de arquivo dos formulários (comprovante de pagamento), no mesmo traço do anexo de NF. */
-input.file-field {
+/* Seletor de arquivo em português (FilePicker): o input nativo fica invisível por cima do campo,
+   segue focável e clicável, e o texto do botão deixa de vir do navegador. */
+.file-picker {
+  position: relative;
+  display: flex;
+  min-width: 0;
   min-height: 2.65rem;
+  align-items: center;
+  gap: 0.6rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--control-radius);
+  background: #fbfcf9;
   padding: 0.3rem;
   font-size: 0.78rem;
+  cursor: pointer;
 }
 
-input.file-field::file-selector-button {
+.file-picker:hover {
+  border-color: var(--line-strong);
+}
+
+.file-picker:focus-within {
+  border-color: color-mix(in srgb, var(--brand) 58%, var(--line));
+  box-shadow: 0 0 0 3px rgb(8 127 115 / 0.1);
+}
+
+.file-picker__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.file-picker__button {
+  display: inline-flex;
   min-height: 2rem;
-  margin-right: 0.6rem;
-  border: 0;
+  flex: none;
+  align-items: center;
   border-radius: 0.55rem;
   background: var(--brand-soft);
   padding-inline: 0.7rem;
   color: var(--brand-strong);
   font-weight: 800;
-  cursor: pointer;
+}
+
+.file-picker__name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-picker:has(.file-picker__input[aria-invalid="true"]) {
+  border-color: var(--negative);
 }
 
 .feedback-banner {
