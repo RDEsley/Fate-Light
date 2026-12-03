@@ -128,6 +128,18 @@ describe("isSafeXlsxArchive", () => {
     expect(isSafeXlsxArchive(bomb, 1024 * 1024)).toBe(false);
   });
 
+  it("não confia no tamanho compactado declarado, que pode esconder o resto do fluxo", () => {
+    const bomb = workbook(cell(1, "a".repeat(2 * 1024 * 1024)));
+    // Diretório central diz que cada parte tem 2 bytes compactados: o resto ficaria fora da conta.
+    let cursor = bomb.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+    while (cursor >= 0) {
+      bomb.writeUInt32LE(2, cursor + 20);
+      cursor = bomb.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]), cursor + 4);
+    }
+
+    expect(isSafeXlsxArchive(bomb, 1024 * 1024)).toBe(false);
+  });
+
   it("recusa arquivo que não é zip ou está truncado", () => {
     const bytes = workbook(cell(1, "nome"));
 
