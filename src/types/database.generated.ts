@@ -2253,7 +2253,11 @@ export type Database = {
         Returns: string
       }
       settle_expense_and_schedule_next: {
-        Args: { p_expense_id: string; p_paid_on?: string; p_payment_method?: string }
+        Args: {
+          p_expense_id: string
+          p_paid_on?: string
+          p_payment_method?: string
+        }
         Returns: Json
       }
       stop_expense_recurrence: { Args: { p_expense_id: string }; Returns: Json }
