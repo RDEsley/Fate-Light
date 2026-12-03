@@ -278,3 +278,17 @@ Decisões consolidadas em 2026-12-02:
   `auth.uid()`; não há tabela de metadados nem nome original guardado.
 - A exibição usa URL assinada de 5 minutos, gerada a cada renderização e nunca persistida. Sem foto,
   a interface mostra as iniciais. O modo visitante continua sem escrita.
+
+## Endurecimento após auditoria de segurança
+
+Decisões consolidadas em 2026-12-03:
+
+- Funções `security definer` que recebem um id filtram a busca pelo workspace do chamador já no
+  `select ... for update`. Id de outro workspace responde como inexistente e não trava a linha.
+- CSP com nonce por pedido, gerado no proxy e entregue ao Next.js pelo cabeçalho do pedido.
+  `script-src` usa `'strict-dynamic'` sem `'unsafe-inline'`; por isso o layout raiz chama
+  `connection()` e todas as páginas renderizam sob demanda. A perda de cache estático das páginas
+  públicas foi aceita em troca da barreira contra XSS.
+- A importação descompacta o `.xlsx` de verdade, descartando o resultado, com teto de 64 MB e no
+  máximo 512 partes, antes de entregar o arquivo ao leitor; zip64 e métodos desconhecidos são
+  recusados. O tamanho declarado no zip não é usado, porque pode ser falsificado.
