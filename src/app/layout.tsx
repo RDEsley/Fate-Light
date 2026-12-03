@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import type { ReactNode } from "react";
 
 import { AccessibilityMenu } from "@/components/accessibility-menu";
@@ -58,7 +59,10 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+  // O CSP usa um nonce por pedido, que só existe em renderização dinâmica: página gerada no
+  // build sairia com scripts sem nonce e seria bloqueada pelo navegador.
+  await connection();
   return (
     <html data-scroll-behavior="smooth" lang="pt-BR">
       <body>
