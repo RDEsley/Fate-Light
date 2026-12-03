@@ -742,16 +742,11 @@ export async function markExpensePaid(formData: FormData) {
     );
   }
 
-  const settle = (paymentMethod?: string) =>
-    supabase.rpc("settle_expense_and_schedule_next", {
-      p_expense_id: id.data,
-      p_paid_on: paidOn,
-      ...(paymentMethod ? { p_payment_method: paymentMethod } : {}),
-    });
-  let { data, error } = await settle(methodInput.data || undefined);
-  // Enquanto a migration da forma de pagamento não chega a produção, a função ainda não tem o
-  // parâmetro (PGRST202): a baixa segue sem a forma em vez de falhar.
-  if (error?.code === "PGRST202" && methodInput.data) ({ data, error } = await settle());
+  const { data, error } = await supabase.rpc("settle_expense_and_schedule_next", {
+    p_expense_id: id.data,
+    p_paid_on: paidOn,
+    p_payment_method: methodInput.data || undefined,
+  });
   if (error || !data || typeof data !== "object") statusRedirect(returnTo, "error");
   const status =
     typeof (data as { status?: unknown }).status === "string"
