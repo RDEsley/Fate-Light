@@ -1,6 +1,10 @@
 import { StatusToast } from "@/components/ui/toaster";
 
 const messages: Record<string, string> = {
+  "alert-deleted": "Lembrete excluído.",
+  "alert-not-open": "Este lembrete já foi resolvido ou excluído. Nada foi alterado.",
+  "alert-repeated": "Lembrete resolvido. O próximo da série já está agendado.",
+  "alert-resolved": "Lembrete resolvido e retirado da lista aberta.",
   archived: "Cliente arquivado. O histórico continua guardado.",
   "client-consolidated":
     "Cliente consolidado. Serviços, cobranças, despesas e domínios agora vivem sob a nova empresa/marca.",
@@ -87,7 +91,11 @@ export function ClientStatusMessage({ status }: { status?: string }) {
     <StatusToast
       message={message}
       tone={
-        isError ? "error" : proofOnlyFailed || status?.includes("blocked") ? "warning" : "success"
+        isError
+          ? "error"
+          : proofOnlyFailed || status?.includes("blocked") || status === "alert-not-open"
+            ? "warning"
+            : "success"
       }
     />
   ) : null;
