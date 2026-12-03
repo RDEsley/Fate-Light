@@ -26,12 +26,20 @@ function copyCookies(source: NextResponse, target: NextResponse) {
   return target;
 }
 
-export function applySecurityHeaders(response: NextResponse) {
+/** Nonce novo a cada pedido: só os scripts que o Next.js marcou com ele podem rodar. */
+export function createNonce() {
+  return Buffer.from(crypto.randomUUID()).toString("base64");
+}
+
+export function contentSecurityPolicy(nonce: string) {
   const supabaseOrigin = new URL(publicEnvironment.NEXT_PUBLIC_SUPABASE_URL).origin;
   const isDevelopment = process.env.NODE_ENV === "development";
-  const policy = [
+  return [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${isDevelopment ? " 'unsafe-eval'" : ""} https://challenges.cloudflare.com`,
+    // `strict-dynamic` deixa o script com nonce carregar os seus (Turnstile); o host fica para
+    // navegadores antigos, que ignoram `strict-dynamic`.
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDevelopment ? " 'unsafe-eval'" : ""} https://challenges.cloudflare.com`,
+    // Atributos `style` renderizados no servidor não aceitam nonce; estilo não executa código.
     "style-src 'self' 'unsafe-inline'",
     `connect-src 'self' ${supabaseOrigin} ${supabaseOrigin.replace("https://", "wss://")} https://challenges.cloudflare.com`,
     `img-src 'self' data: blob: ${supabaseOrigin}`,
@@ -43,7 +51,10 @@ export function applySecurityHeaders(response: NextResponse) {
     "frame-ancestors 'none'",
     "upgrade-insecure-requests",
   ].join("; ");
+}
 
+export function applySecurityHeaders(response: NextResponse, nonce: string) {
+  const policy = contentSecurityPolicy(nonce);
   response.headers.set("Content-Security-Policy", policy);
   response.headers.set(
     "Permissions-Policy",
@@ -61,6 +72,10 @@ export function applySecurityHeaders(response: NextResponse) {
 }
 
 export async function proxy(request: NextRequest) {
+  // O Next.js lê o nonce do CSP do pedido e o aplica aos próprios scripts ao renderizar.
+  const nonce = createNonce();
+  request.headers.set("x-nonce", nonce);
+  request.headers.set("Content-Security-Policy", contentSecurityPolicy(nonce));
   const { authenticated, response } = await updateSupabaseSession(request);
   const pathname = request.nextUrl.pathname;
   const isProtected = protectedPrefixes.some(
@@ -82,15 +97,15 @@ export async function proxy(request: NextRequest) {
     destination.search = new URLSearchParams({
       next: `${pathname}${request.nextUrl.search}`,
     }).toString();
-    return applySecurityHeaders(copyCookies(response, NextResponse.redirect(destination)));
+    return applySecurityHeaders(copyCookies(response, NextResponse.redirect(destination)), nonce);
   }
 
   if (authenticated && guestOnlyPaths.has(pathname)) {
     const destination = new URL(appendNextPath("/auth/continue", "/dashboard"), request.url);
-    return applySecurityHeaders(copyCookies(response, NextResponse.redirect(destination)));
+    return applySecurityHeaders(copyCookies(response, NextResponse.redirect(destination)), nonce);
   }
 
-  return applySecurityHeaders(response);
+  return applySecurityHeaders(response, nonce);
 }
 
 export const config = {
