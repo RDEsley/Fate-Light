@@ -505,6 +505,7 @@ export function buildDemoDataset(today: string) {
     id: id(7, index),
     notes: null,
     paid_at: null,
+    payment_method: values.status === "paid" ? "Pix" : null,
     recurrence_active: false,
     recurrence_frequency: null,
     recurrence_group_id: null,
