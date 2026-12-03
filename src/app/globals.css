@@ -332,15 +332,6 @@ summary::-webkit-details-marker {
   animation-delay: -2.2s;
 }
 
-.landing-feather--three {
-  right: 24%;
-  bottom: -2.3rem;
-  width: 0.6rem;
-  height: 1.7rem;
-  rotate: 57deg;
-  animation-delay: -4.1s;
-}
-
 @keyframes landing-word-enter {
   from {
     opacity: 0;
@@ -1338,11 +1329,6 @@ summary::-webkit-details-marker {
   font-weight: 900;
 }
 
-.profile-form-grid {
-  display: grid;
-  gap: 0.75rem;
-}
-
 .change-password-fields {
   display: grid;
   gap: 0.75rem;
@@ -1404,57 +1390,6 @@ summary::-webkit-details-marker {
   font-size: 0.88rem;
   font-style: normal;
   line-height: 1.5;
-}
-
-.profile-request-card {
-  border: 1px solid var(--line);
-  border-radius: 0.85rem;
-  background: #fafbf8;
-  padding: 0.9rem;
-}
-
-.profile-request-card--danger {
-  border-color: color-mix(in srgb, var(--negative) 24%, var(--line));
-  background: color-mix(in srgb, var(--negative-soft) 38%, white);
-}
-
-@media (min-width: 640px) {
-  .profile-form-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.form-disclosure {
-  overflow: visible;
-}
-
-.form-disclosure > summary {
-  border-radius: 0.85rem;
-  padding: 0.15rem;
-}
-
-.form-disclosure > summary:hover {
-  color: var(--brand-strong);
-}
-
-.form-disclosure__open-label {
-  display: none;
-}
-
-.form-disclosure[open] .form-disclosure__closed-label {
-  display: none;
-}
-
-.form-disclosure[open] .form-disclosure__open-label {
-  display: inline;
-}
-
-.form-disclosure__chevron {
-  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.form-disclosure[open] > summary .form-disclosure__chevron {
-  transform: rotate(180deg);
 }
 
 /* Formulários: um único conjunto de medidas para todo controle. Input, seletor, data e
@@ -1849,18 +1784,6 @@ summary::-webkit-details-marker {
   font-size: 0.72rem;
   font-weight: 900;
   text-transform: uppercase;
-}
-
-.danger-action {
-  min-height: 2.75rem;
-  border: 2px solid color-mix(in srgb, var(--negative) 72%, var(--ink));
-  border-radius: 0.8rem;
-  background: var(--negative);
-  padding: 0.55rem 0.9rem;
-  color: white;
-  font-size: 0.8rem;
-  font-weight: 900;
-  box-shadow: 2px 2px 0 rgb(37 50 58 / 0.14);
 }
 
 .modal-backdrop {
@@ -2278,8 +2201,7 @@ summary::-webkit-details-marker {
 }
 
 /* Versão encaixada em avisos/helper notes: menor e alinhada ao texto. */
-.client-status--inline,
-.service-state--inline {
+.client-status--inline {
   vertical-align: -0.12em;
   margin-inline: 0.1rem;
   padding: 0.1rem 0.5rem;
@@ -2287,8 +2209,7 @@ summary::-webkit-details-marker {
   gap: 0.22rem;
 }
 
-.helper-note .client-status--inline,
-.helper-note .service-state--inline {
+.helper-note .client-status--inline {
   flex: none;
 }
 
@@ -3198,22 +3119,6 @@ summary::-webkit-details-marker {
 .status-toast__confetti i:nth-child(5) {
   background: var(--positive);
   transform: translateX(2rem);
-}
-
-.primary-action {
-  min-height: 2.5rem;
-  border: 1px solid var(--brand-strong);
-  border-radius: 0.72rem;
-  background: var(--brand);
-  padding-inline: 1rem;
-  color: var(--brand-contrast);
-  font-size: 0.82rem;
-  font-weight: 900;
-}
-
-.primary-action:hover {
-  filter: saturate(1.08) brightness(0.98);
-  transform: translateY(-1px);
 }
 
 /* Botões de ação de formulário e de página. */
@@ -5569,14 +5474,6 @@ summary.action-row__head {
   line-height: 1.5;
 }
 
-.service-catalog-card {
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-  background: var(--surface);
-  padding: 0.9rem;
-  box-shadow: var(--shadow-panel);
-}
-
 .service-note,
 .delay-reason-note {
   display: flex;
@@ -5991,10 +5888,6 @@ summary.action-row__head {
   font-size: 0.82rem;
 }
 
-.history-filters__submit {
-  min-height: 2.5rem;
-}
-
 .activity-timeline {
   display: grid;
   gap: 0.65rem;
@@ -6349,7 +6242,6 @@ html[data-link-emphasis="on"] body a:not(.brand-mark) {
   transform: translateY(-1px) scale(1.12);
 }
 
-.primary-action:hover svg,
 .modal-confirm:hover svg {
   animation: icon-wiggle 460ms ease-in-out;
 }
