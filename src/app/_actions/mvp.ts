@@ -13,6 +13,7 @@ import {
   delayReasonSchema,
   domainSchema,
   expenseEditSchema,
+  expensePaymentMethodSchema,
   expenseSchema,
   financialReturnToSchema,
   identifierSchema,
@@ -721,7 +722,10 @@ export async function markExpensePaid(formData: FormData) {
   // A baixa também sai da central de alertas; o retorno volta para onde o clique nasceu.
   const returnTo = resolveFinancialReturnTo(formData.get("returnTo"), "/despesas");
   const paidOnInput = paidOnSchema.safeParse(formData.get("paidOn") ?? "");
-  if (!id.success || !paidOnInput.success) statusRedirect(returnTo, "error");
+  const methodInput = expensePaymentMethodSchema.safeParse(formData.get("paymentMethod") ?? "");
+  if (!id.success || !paidOnInput.success || !methodInput.success) {
+    statusRedirect(returnTo, "error");
+  }
   const { supabase, userId, workspaceId, workspaceTimezone } = await requireWorkspaceContext();
   const paidOn = acceptedPaidOn(paidOnInput.data, workspaceTimezone);
   if (paidOn === null) statusRedirect(returnTo, "payment-date-invalid");
@@ -738,10 +742,16 @@ export async function markExpensePaid(formData: FormData) {
     );
   }
 
-  const { data, error } = await supabase.rpc("settle_expense_and_schedule_next", {
-    p_expense_id: id.data,
-    p_paid_on: paidOn,
-  });
+  const settle = (paymentMethod?: string) =>
+    supabase.rpc("settle_expense_and_schedule_next", {
+      p_expense_id: id.data,
+      p_paid_on: paidOn,
+      ...(paymentMethod ? { p_payment_method: paymentMethod } : {}),
+    });
+  let { data, error } = await settle(methodInput.data || undefined);
+  // Enquanto a migration da forma de pagamento não chega a produção, a função ainda não tem o
+  // parâmetro (PGRST202): a baixa segue sem a forma em vez de falhar.
+  if (error?.code === "PGRST202" && methodInput.data) ({ data, error } = await settle());
   if (error || !data || typeof data !== "object") statusRedirect(returnTo, "error");
   const status =
     typeof (data as { status?: unknown }).status === "string"
