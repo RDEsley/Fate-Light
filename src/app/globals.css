@@ -2684,6 +2684,9 @@ summary::-webkit-details-marker {
 
 .settings-layout__content {
   display: grid;
+  /* Coluna presa à largura disponível: com a trilha automática, um e-mail longo no cartão do
+     perfil (texto truncado ainda conta largura mínima) alargava todas as seções no celular. */
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   gap: 1rem;
 }
