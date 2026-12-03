@@ -33,3 +33,13 @@ cliente, distorcendo contagens, listas e lembretes de WhatsApp.
 ## Verificação
 
 pgTAP `convert_manual_alert_to_expense_test.sql`; Vitest `manual-alert-actions` e `alert-board`.
+
+## Revisão (2026-12-03)
+
+A conversão saiu da interface. Ter dois caminhos para a mesma despesa (criar o lembrete e
+depois convertê-lo, ou criar direto em Despesas) confundia e deixava o radar com itens
+duplicados. Agora a central tem um único ponto **Criar** com três opções: só um lembrete,
+despesa (o mesmo formulário e a mesma ação `createExpense` de Despesas) ou cobrança (escolhe o
+cliente e abre a ficha com a cobrança avulsa pronta, porque ela depende de serviço e empresa).
+A função `convert_manual_alert_to_expense` continua no banco, sem uso pelo app, até uma
+migration de limpeza.

@@ -197,7 +197,7 @@ Consolidada em 2026-09-08:
 | ADR-0026 | Assistente com IA e aprovação para escrita | Aceita | [ADR](adr/0026-ai-assistant.md) |
 | ADR-0027 | Dia da série em cobranças e despesas recorrentes | Aceita | [ADR](adr/0027-billing-day-across-short-months.md) |
 | ADR-0028 | Continuidade da agenda, liquidado imutável e envios seguros | Aceita | [ADR](adr/0028-billing-continuity-and-settled-records.md) |
-| ADR-0029 | Lembrete que vira despesa | Aceita | [ADR](adr/0029-reminder-to-expense.md) |
+| ADR-0029 | Lembrete que vira despesa | Revisada (conversão retirada da interface) | [ADR](adr/0029-reminder-to-expense.md) |
 
 ## Outras decisões consolidadas
 
