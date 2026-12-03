@@ -200,12 +200,12 @@ select set_config('request.jwt.claim.sub', '82828282-8282-4828-8828-828282828282
 select set_config('request.jwt.claim.role', 'authenticated', true);
 set local role authenticated;
 
-select throws_ok(
+-- Id de outro workspace responde como inexistente: não revela que o registro existe.
+select results_eq(
   $$select public.delete_paid_financial_record(
     'charge', '81818181-0006-4818-8818-818181818181'::uuid
-  )$$,
-  '42501',
-  'active workspace owner required',
+  ) ->> 'status'$$,
+  $$values ('not_found'::text)$$,
   'Owner de outro workspace não exclui registro pago'
 );
 
