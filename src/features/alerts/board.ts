@@ -71,8 +71,6 @@ export type AlertRow = {
   id: string;
   /** Identificador do lembrete avulso; ausente nos alertas derivados de outros registros. */
   manualId?: string;
-  /** Lembrete avulso que pode virar despesa (o do assistente acompanha uma cobrança). */
-  convertible: boolean;
   notes: string | null;
   owner: string | null;
   /** Despesa de série mensal ativa. */
@@ -152,7 +150,6 @@ export function toAlertRows(items: AttentionItem[], today: string): AlertRow[] {
       href: item.href,
       id: item.id,
       manualId: item.source === "manual" ? item.id.replace("manual-", "") : undefined,
-      convertible: item.source === "manual" && !item.chargeLinked,
       notes: item.notes ?? null,
       owner: item.owner ?? null,
       monthly: item.monthly ?? false,
