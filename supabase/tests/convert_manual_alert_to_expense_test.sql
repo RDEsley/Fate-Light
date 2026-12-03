@@ -1,6 +1,6 @@
 begin;
 
-select plan(9);
+select plan(10);
 
 insert into auth.users (id, email)
 values
@@ -80,6 +80,9 @@ select throws_ok(
 select set_config(
   'test.alert', (select id::text from public.manual_alerts where title = 'Recarga'), true
 );
+select set_config(
+  'test.alert_state', (select state from public.manual_alerts where title = 'Recarga'), true
+);
 reset role;
 
 -- Outro workspace não converte o lembrete do A.
@@ -92,15 +95,22 @@ select lives_ok(
     )$$,
   'Cria o workspace B'
 );
-select throws_ok(
+-- Id de outro workspace responde como inexistente: não revela que o lembrete existe.
+select results_eq(
   $$select public.convert_manual_alert_to_expense(
       current_setting('test.alert')::uuid, 'Recarga', 'other', 30, current_date, 'variable',
-      'pending')$$,
-  '42501',
-  null,
+      'pending') ->> 'status'$$,
+  $$values ('not_found'::text)$$,
   'Dono de outro workspace não converte o lembrete'
 );
 reset role;
+
+select results_eq(
+  $$select state = current_setting('test.alert_state')
+    from public.manual_alerts where id = current_setting('test.alert')::uuid$$,
+  $$values (true)$$,
+  'O lembrete do outro workspace continua como estava'
+);
 
 select * from finish();
 rollback;
