@@ -1,5 +1,6 @@
 "use server";
 
+import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -10,11 +11,7 @@ import {
   parseAlertRecurrence,
 } from "@/features/alerts/board";
 import { addDays, isoDateInTimeZone } from "@/features/mvp/format";
-import { databaseErrorMessage, formErrors } from "@/features/mvp/messages";
-import { expenseSchema, optional } from "@/features/mvp/schemas";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
-import { revalidateFinancialSurfaces } from "@/lib/cache/revalidate-financial-surfaces";
-import { actionError, rejectSubmission, type ActionState } from "@/lib/forms/action-state";
 
 const manualAlertSchema = z.object({
   clientId: z.uuid().optional(),
@@ -24,6 +21,23 @@ const manualAlertSchema = z.object({
   severity: z.enum(["danger", "warning"]),
   title: z.string().trim().min(2).max(120),
 });
+
+/**
+ * Destino depois de resolver ou excluir: a central, ou a ficha de onde o clique saiu. Só uma
+ * ficha de cliente é aceita, para o formulário não virar um redirecionamento aberto.
+ */
+function alertReturnTo(formData: FormData) {
+  const value = formData.get("returnTo");
+  return typeof value === "string" && /^\/clientes\/[0-9a-f-]{36}$/i.test(value)
+    ? value
+    : "/alertas";
+}
+
+/** Na ficha os estados levam o prefixo `alert-`, para não colidir com os do próprio cliente. */
+function withStatus(path: string, status: string): Route {
+  if (path === "/alertas") return `/alertas?status=${status.replace(/^alert-/, "")}` as Route;
+  return `${path}?status=${status}#lembretes` as Route;
+}
 
 /** A central e as fichas, que listam os lembretes vinculados a cada cliente. */
 function revalidateAlertSurfaces() {
@@ -113,7 +127,8 @@ export async function updateManualAlert(formData: FormData) {
 /** Exclui um lembrete aberto. Resolvido fica no histórico do banco e não é apagado aqui. */
 export async function deleteManualAlert(formData: FormData) {
   const id = z.uuid().safeParse(formData.get("id"));
-  if (!id.success) redirect("/alertas?status=error");
+  const back = alertReturnTo(formData);
+  if (!id.success) redirect(withStatus(back, "error"));
   const context = await requireWorkspaceContext();
   const { data, error } = await context.supabase
     .from("manual_alerts")
@@ -123,10 +138,10 @@ export async function deleteManualAlert(formData: FormData) {
     .eq("state", "open")
     .select("id")
     .maybeSingle();
-  if (error) redirect("/alertas?status=error");
+  if (error) redirect(withStatus(back, "error"));
   revalidateAlertSurfaces();
-  if (!data) redirect("/alertas?status=not-open");
-  redirect("/alertas?status=deleted");
+  if (!data) redirect(withStatus(back, "alert-not-open"));
+  redirect(withStatus(back, "alert-deleted"));
 }
 
 const snoozeSchema = z.object({
@@ -161,74 +176,6 @@ export async function snoozeManualAlert(formData: FormData) {
   redirect("/alertas?status=snoozed");
 }
 
-const expenseLabels = { description: "Descrição da despesa" };
-
-/**
- * Transforma um lembrete em despesa (ADR-0029). Os campos e as regras são os do cadastro comum
- * de despesa; a gravação e a remoção do lembrete acontecem juntas no banco
- * (`convert_manual_alert_to_expense`).
- */
-export async function convertAlertToExpense(
-  _state: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const alertId = z.uuid().safeParse(formData.get("alertId"));
-  if (!alertId.success) return actionError("Lembrete não identificado. Recarregue a página.");
-  const values = expenseSchema.safeParse({
-    amount: formData.get("amount"),
-    category: formData.get("category"),
-    clientEntityId: formData.get("clientEntityId"),
-    clientId: formData.get("clientId"),
-    description: formData.get("description"),
-    dueDate: formData.get("dueDate"),
-    enableRecurrence: formData.get("enableRecurrence") === "on",
-    expenseType: formData.get("expenseType"),
-    notes: formData.get("notes"),
-    status: formData.get("status"),
-  });
-  if (!values.success) {
-    const { fieldErrors, message } = formErrors(values.error, expenseLabels);
-    return rejectSubmission(formData, message, fieldErrors);
-  }
-  const context = await requireWorkspaceContext();
-  // Mesma regra do cadastro comum: despesa já paga não pode ter data futura.
-  if (
-    values.data.status === "paid" &&
-    values.data.dueDate > isoDateInTimeZone(context.workspaceTimezone)
-  ) {
-    const message =
-      "Pagamento registrado não pode ter data futura. Deixe pendente e dê baixa quando o dinheiro entrar.";
-    return rejectSubmission(formData, message, { dueDate: message });
-  }
-  const { data, error } = await context.supabase.rpc("convert_manual_alert_to_expense", {
-    p_alert_id: alertId.data,
-    p_amount: values.data.amount,
-    p_category: values.data.category,
-    p_client_entity_id: values.data.clientEntityId || undefined,
-    p_client_id: values.data.clientId || undefined,
-    p_description: values.data.description,
-    p_due_date: values.data.dueDate,
-    p_enable_recurrence: values.data.enableRecurrence && values.data.expenseType === "fixed",
-    p_expense_type: values.data.expenseType,
-    p_notes: optional(values.data.notes) ?? undefined,
-    p_status: values.data.status,
-  });
-  if (error) return rejectSubmission(formData, databaseErrorMessage(error));
-  const status =
-    data && typeof data === "object" && "status" in data ? String(data.status) : "error";
-  if (status === "not_open" || status === "not_found") {
-    revalidateAlertSurfaces();
-    redirect("/alertas?status=not-open");
-  }
-  if (status === "not_convertible") {
-    return actionError("Este lembrete acompanha uma cobrança e não pode virar despesa.");
-  }
-  if (status !== "converted") return rejectSubmission(formData, databaseErrorMessage(null));
-  revalidateAlertSurfaces();
-  revalidateFinancialSurfaces({ clientId: values.data.clientId || null, includeExpenses: true });
-  redirect("/alertas?status=converted");
-}
-
 /**
  * Resolve um lembrete e, se ele se repete, agenda a próxima ocorrência na mesma transação
  * (`resolve_manual_alert`): ou as duas coisas acontecem, ou nenhuma. Um segundo envio não
@@ -236,7 +183,8 @@ export async function convertAlertToExpense(
  */
 export async function resolveManualAlert(formData: FormData) {
   const id = z.uuid().safeParse(formData.get("id"));
-  if (!id.success) redirect("/alertas?status=error");
+  const back = alertReturnTo(formData);
+  if (!id.success) redirect(withStatus(back, "error"));
   const context = await requireWorkspaceContext();
   const { data: current, error: currentError } = await context.supabase
     .from("manual_alerts")
@@ -245,10 +193,10 @@ export async function resolveManualAlert(formData: FormData) {
     .eq("workspace_id", context.workspaceId)
     .eq("state", "open")
     .maybeSingle();
-  if (currentError) redirect("/alertas?status=error");
+  if (currentError) redirect(withStatus(back, "error"));
   if (!current) {
     revalidateAlertSurfaces();
-    redirect("/alertas?status=resolved");
+    redirect(withStatus(back, "alert-resolved"));
   }
 
   const nextDue = nextAlertDate(
@@ -261,6 +209,6 @@ export async function resolveManualAlert(formData: FormData) {
     ...(nextDue ? { p_next_due_on: nextDue } : {}),
   });
   revalidateAlertSurfaces();
-  if (error || data === "not_found") redirect("/alertas?status=error");
-  redirect(data === "repeated" ? "/alertas?status=repeated" : "/alertas?status=resolved");
+  if (error || data === "not_found") redirect(withStatus(back, "error"));
+  redirect(withStatus(back, data === "repeated" ? "alert-repeated" : "alert-resolved"));
 }

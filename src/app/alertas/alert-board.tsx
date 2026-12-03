@@ -6,10 +6,9 @@ import { Fragment, useState } from "react";
 
 import { SubmitButton } from "@/app/_components/submit-button";
 import { SettleChargeButton } from "@/app/cobrancas/settle-charge-button";
-import { ExpenseForm } from "@/app/despesas/expense-form";
 import { SettleExpenseButton } from "@/app/despesas/settle-expense-button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import type { ClientEntityOption, ClientOption } from "@/components/ui/form-controls";
+import type { ClientOption } from "@/components/ui/form-controls";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { RecordCell, RecordGroup, RecordList, RecordRow } from "@/components/ui/record-row";
 import {
@@ -24,12 +23,7 @@ import {
 import { calendarKey } from "@/features/alerts/calendar";
 import { formatCurrency, formatDatePtBr } from "@/features/mvp/format";
 
-import {
-  convertAlertToExpense,
-  deleteManualAlert,
-  resolveManualAlert,
-  snoozeManualAlert,
-} from "./actions";
+import { deleteManualAlert, resolveManualAlert, snoozeManualAlert } from "./actions";
 import { useCalendarMarks } from "./calendar-export";
 import { markInCalendar } from "./calendar-store";
 import { ManualAlertForm } from "./manual-alert-form";
@@ -79,18 +73,13 @@ const snoozeOptions = [
  * veio inteira, então trocar de filtro não custa uma ida ao servidor.
  */
 export function AlertBoard({
-  categoryOptions = [],
   clients = [],
-  entities = [],
   focusId,
   rows,
   today,
   total,
 }: {
-  /** Categorias de despesa, para transformar um lembrete em despesa. */
-  categoryOptions?: { label: string; value: string }[];
   clients?: ClientOption[];
-  entities?: ClientEntityOption[];
   /** Alerta citado por `?focus=`: a linha já abre e recebe o destaque. */
   focusId?: string;
   rows: AlertRow[];
@@ -184,9 +173,7 @@ export function AlertBoard({
                 <RecordGroup>{groupTitles[row.bucket]}</RecordGroup>
               ) : null}
               <AlertListRow
-                categoryOptions={categoryOptions}
                 clients={clients}
-                entities={entities}
                 defaultOpen={row.id === focusId}
                 row={row}
                 today={today}
@@ -257,16 +244,12 @@ function AlertQuickAction({ row }: { row: AlertRow }) {
 }
 
 function AlertListRow({
-  categoryOptions,
   clients,
   defaultOpen,
-  entities,
   row,
   today,
 }: {
-  categoryOptions: { label: string; value: string }[];
   clients: ClientOption[];
-  entities: ClientEntityOption[];
   defaultOpen: boolean;
   row: AlertRow;
   today: string;
@@ -284,9 +267,6 @@ function AlertListRow({
   ]);
   const [editedVersion, setEditedVersion] = useState<string | null>(null);
   const editing = editedVersion === version;
-  const [converting, setConverting] = useState(false);
-  // Despesa só repete todo mês: outras repetições do lembrete não passam para ela.
-  const recurrenceLost = row.recurrence !== "none" && row.recurrence !== "monthly";
   // Cliente arquivado não vem na lista; sem ele aqui o campo apareceria vazio e, quando não
   // há cliente ativo nenhum, salvar desfaria o vínculo.
   const formClients =
@@ -309,7 +289,11 @@ function AlertListRow({
       cells={<RecordCell label="Tipo">{kind.label}</RecordCell>}
       defaultOpen={defaultOpen}
       id={row.id}
-      quickAction={<AlertQuickAction row={row} />}
+      quickAction={
+        <span className="alert-quick">
+          <AlertQuickAction row={row} />
+        </span>
+      }
       status={
         <span className={`charge-status ${deadlineClasses[row.deadline.tone]}`}>
           {row.deadline.label}
@@ -395,28 +379,11 @@ function AlertListRow({
             <button
               aria-expanded={editing}
               className="service-action"
-              onClick={() => {
-                setConverting(false);
-                setEditedVersion(editing ? null : version);
-              }}
+              onClick={() => setEditedVersion(editing ? null : version)}
               type="button"
             >
               <Icon className="size-4" name="edit" /> {editing ? "Fechar edição" : "Editar"}
             </button>
-            {row.convertible ? (
-              <button
-                aria-expanded={converting}
-                className="service-action"
-                onClick={() => {
-                  setEditedVersion(null);
-                  setConverting(!converting);
-                }}
-                type="button"
-              >
-                <Icon className="size-4" name="wallet" />{" "}
-                {converting ? "Fechar despesa" : "Transformar em despesa"}
-              </button>
-            ) : null}
             <form action={deleteManualAlert}>
               <input name="id" type="hidden" value={row.manualId} />
               <ConfirmDialog
@@ -442,37 +409,22 @@ function AlertListRow({
           {inCalendar ? "Abrir de novo no Google Agenda" : "Adicionar ao Google Agenda"}
         </a>
       </div>
-      {converting && row.manualId && row.convertible ? (
+      {editing && row.manualId ? (
         <div className="mt-3 grid gap-3">
           <p className="helper-note" role="note">
             <Icon className="size-4" name="info" />
             <span>
-              Complete o valor e a categoria. Ao salvar, a despesa entra em Despesas e no painel, e
-              este lembrete sai da lista — ela continua aparecendo aqui, com o botão Pagar.
-              {recurrenceLost
-                ? " Despesa só repete todo mês: a repetição atual do lembrete não passa para ela."
-                : ""}
+              Aqui você ajusta só o lembrete: texto, data, prioridade, cliente e repetição. Valores
+              ficam nos registros financeiros: despesas em <Link href="/despesas">Despesas</Link>,
+              cobranças e serviços na{" "}
+              {row.clientId ? (
+                <Link href={`/clientes/${row.clientId}` as Route}>ficha do cliente</Link>
+              ) : (
+                "ficha do cliente"
+              )}
+              .
             </span>
           </p>
-          <ExpenseForm
-            action={convertAlertToExpense}
-            categoryOptions={categoryOptions}
-            clients={formClients}
-            defaults={{
-              clientId: row.clientId ?? "",
-              description: row.subject,
-              dueDate: row.date,
-              enableRecurrence: row.recurrence === "monthly",
-              notes: row.notes ?? "",
-            }}
-            entities={entities}
-            hiddenFields={{ alertId: row.manualId }}
-            submitLabel="Transformar em despesa"
-          />
-        </div>
-      ) : null}
-      {editing && row.manualId ? (
-        <div className="mt-3">
           <ManualAlertForm
             alert={{
               clientId: row.clientId,

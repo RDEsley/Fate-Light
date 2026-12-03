@@ -11,7 +11,6 @@ const row = (id: string, date: string, bucket: AlertRow["bucket"]): AlertRow => 
   bucket,
   calendarUrl: "https://calendar.google.com/calendar/render",
   clientId: null,
-  convertible: false,
   date,
   deadline: { label: "Hoje", tone: "danger" },
   href: "/cobrancas",

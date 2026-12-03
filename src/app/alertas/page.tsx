@@ -16,20 +16,21 @@ import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 import { AlertBoard } from "./alert-board";
 import { CalendarExport } from "./calendar-export";
-import { ManualAlertForm } from "./manual-alert-form";
+import { AlertCreator } from "./alert-creator";
 
 export const metadata: Metadata = { title: "Alertas" };
 
 const statusMessages: Record<string, { message: string; tone: "error" | "success" | "warning" }> = {
-  converted: {
-    message: "Lembrete transformado em despesa. Ela já está em Despesas e continua aqui no radar.",
-    tone: "success",
-  },
   created: { message: "Alerta criado. Ele já está no seu radar.", tone: "success" },
   deleted: { message: "Alerta excluído.", tone: "success" },
   error: { message: "Não foi possível salvar o alerta. Tente novamente.", tone: "error" },
   "expense-already-settled": {
     message: "Esta despesa já estava paga. Nenhuma nova ocorrência foi criada.",
+    tone: "warning",
+  },
+  "expense-paid-invoice": { message: "Despesa paga e nota fiscal anexada.", tone: "success" },
+  "expense-paid-invoice-error": {
+    message: "Despesa paga, mas a nota fiscal não foi anexada. Anexe de novo em Despesas.",
     tone: "warning",
   },
   "expense-next-scheduled": {
@@ -40,6 +41,14 @@ const statusMessages: Record<string, { message: string; tone: "error" | "success
   "not-open": {
     message: "Este lembrete já foi resolvido ou excluído. Nada foi alterado.",
     tone: "warning",
+  },
+  "invoice-invalid": {
+    message: "Escolha uma nota fiscal válida em PDF, JPEG, PNG ou WebP. Nada foi pago.",
+    tone: "error",
+  },
+  "invoice-too-large": {
+    message: "A nota fiscal ultrapassa o limite de 4 MB. Nada foi pago.",
+    tone: "error",
   },
   "payment-date-invalid": {
     message: "A data do pagamento não pode estar no futuro.",
@@ -79,7 +88,7 @@ export default async function AlertsPage({
         .order("id")
         .range(from, to),
     ),
-    // Empresas/marcas ativas: transformar um lembrete em despesa permite escolher uma.
+    // Empresas/marcas ativas: a despesa criada pela central permite escolher uma.
     fetchAllRows((from, to) =>
       context.supabase
         .from("client_entities")
@@ -129,11 +138,17 @@ export default async function AlertsPage({
       <FormPanel
         className="mb-5"
         defaultOpen={Boolean(presetClientId)}
-        description="Lembrete interno com data"
+        description="Lembrete, despesa ou cobrança"
         id="criar-alerta"
-        title="Criar alerta"
+        title="Criar"
       >
-        <ManualAlertForm clients={clientOptions} defaultClientId={presetClientId} today={today} />
+        <AlertCreator
+          categoryOptions={expenseCategoryOptions}
+          clients={clientOptions}
+          defaultClientId={presetClientId}
+          entities={entityOptions}
+          today={today}
+        />
       </FormPanel>
 
       {attention.total > rows.length ? (
@@ -146,9 +161,7 @@ export default async function AlertsPage({
 
       {rows.length ? (
         <AlertBoard
-          categoryOptions={expenseCategoryOptions}
           clients={clientOptions}
-          entities={entityOptions}
           focusId={focusId}
           rows={rows}
           today={today}
