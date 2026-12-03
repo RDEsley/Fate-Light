@@ -287,6 +287,12 @@ export const domainSchema = z.object({
 /** Data do pagamento informada na baixa; vazia ou ausente significa "agora". */
 export const paidOnSchema = z.union([z.literal(""), z.string().date()]).default("");
 
+/** Forma de pagamento da baixa de despesa: opcional, com o mesmo limite da cobrança. */
+export const expensePaymentMethodSchema = z
+  .string()
+  .trim()
+  .refine((value) => value === "" || (value.length >= 2 && value.length <= 80));
+
 export const paymentSchema = z.object({
   id: identifierSchema,
   paidOn: paidOnSchema,

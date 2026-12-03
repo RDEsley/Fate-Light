@@ -5,14 +5,16 @@ import { useState } from "react";
 import { markExpensePaid } from "@/app/_actions/mvp";
 import { SubmitButton } from "@/app/_components/submit-button";
 import { PaymentDateField } from "@/app/cobrancas/payment-date-field";
+import { ChoiceChips } from "@/components/ui/choice-chips";
 import { FileField } from "@/components/ui/file-field";
 import { Form } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
 import { maxFiscalDocumentBytes } from "@/features/documents/fiscal-document";
+import { paymentMethodOptions } from "@/features/mvp/payment-methods";
 
 /**
  * Baixa de despesa em um diálogo curto, igual ao de receber cobrança: confirma o valor,
- * avisa quando a série mensal vai agendar a próxima, pergunta o dia do pagamento e aceita a
+ * avisa quando a série mensal vai agendar a próxima, pergunta a forma e o dia do pagamento e aceita a
  * nota fiscal junto, para ela não depender de uma segunda visita a Despesas.
  */
 export function SettleExpenseButton({
@@ -56,6 +58,12 @@ export function SettleExpenseButton({
         <Form action={markExpensePaid} className="grid gap-4">
           <input name="id" type="hidden" value={expenseId} />
           {returnTo ? <input name="returnTo" type="hidden" value={returnTo} /> : null}
+          <ChoiceChips
+            defaultValue="Pix"
+            label="Forma de pagamento"
+            name="paymentMethod"
+            options={paymentMethodOptions}
+          />
           <PaymentDateField />
           <FileField
             accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
