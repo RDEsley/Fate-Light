@@ -2026,22 +2026,6 @@ export type Database = {
           remaining: number
         }[]
       }
-      convert_manual_alert_to_expense: {
-        Args: {
-          p_alert_id: string
-          p_amount: number
-          p_category: string
-          p_client_entity_id?: string
-          p_client_id?: string
-          p_description: string
-          p_due_date: string
-          p_enable_recurrence?: boolean
-          p_expense_type: string
-          p_notes?: string
-          p_status: string
-        }
-        Returns: Json
-      }
       create_assistant_reminders: {
         Args: {
           p_charge_ids: string[]
