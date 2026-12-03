@@ -41,5 +41,5 @@ depois convertê-lo, ou criar direto em Despesas) confundia e deixava o radar co
 duplicados. Agora a central tem um único ponto **Criar** com três opções: só um lembrete,
 despesa (o mesmo formulário e a mesma ação `createExpense` de Despesas) ou cobrança (escolhe o
 cliente e abre a ficha com a cobrança avulsa pronta, porque ela depende de serviço e empresa).
-A função `convert_manual_alert_to_expense` continua no banco, sem uso pelo app, até uma
-migration de limpeza.
+A função `convert_manual_alert_to_expense` foi removida do banco pela migration
+`20261203170331_drop_convert_manual_alert_to_expense`, junto do teste pgTAP dela.
