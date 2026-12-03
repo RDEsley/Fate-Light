@@ -11,12 +11,10 @@ import { Icon } from "@/components/ui/icon";
 import { MoneyField } from "@/components/ui/money-field";
 import { SelectField } from "@/components/ui/select-field";
 import { persistedToCents } from "@/features/mvp/money";
+import { paymentMethodOptions } from "@/features/mvp/payment-methods";
 import { initialActionState, submittedValues } from "@/lib/forms/action-state";
 
 import { SubmitButton } from "../../_components/submit-button";
-
-const paymentMethods = ["Pix", "Boleto", "Cartão", "Transferência", "Dinheiro", "Outro"];
-const paymentOptions = paymentMethods.map((method) => ({ label: method, value: method }));
 
 const additionalNatureOptions = [
   { description: "Soma na sua receita", label: "É minha receita", value: "revenue" },
@@ -129,7 +127,7 @@ export function ChargeForm({
             defaultValue={sent.text("paymentMethod", "Pix")}
             label="Forma de pagamento"
             name="paymentMethod"
-            options={paymentOptions}
+            options={paymentMethodOptions}
           />
         ) : null}
       </ToggleCard>
