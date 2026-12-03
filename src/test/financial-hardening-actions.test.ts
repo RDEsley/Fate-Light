@@ -164,6 +164,18 @@ describe("financial hardening actions", () => {
     });
   });
 
+  it("recusa nota fiscal inválida antes de pagar a despesa", async () => {
+    const formData = new FormData();
+    formData.set("id", chargeId);
+    formData.set("returnTo", "/alertas");
+    formData.set("invoice", new File(["não é pdf"], "nota.pdf", { type: "application/pdf" }));
+
+    await expect(markExpensePaid(formData)).rejects.toThrow(
+      "REDIRECT:/alertas?status=invoice-invalid",
+    );
+    expect(actionMocks.rpc).not.toHaveBeenCalled();
+  });
+
   it("encerra recorrência mensal de despesa", async () => {
     actionMocks.rpc.mockResolvedValue({
       data: { status: "stopped", updated: 2 },

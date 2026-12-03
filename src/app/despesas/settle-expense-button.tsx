@@ -5,12 +5,15 @@ import { useState } from "react";
 import { markExpensePaid } from "@/app/_actions/mvp";
 import { SubmitButton } from "@/app/_components/submit-button";
 import { PaymentDateField } from "@/app/cobrancas/payment-date-field";
+import { FileField } from "@/components/ui/file-field";
 import { Form } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
+import { maxFiscalDocumentBytes } from "@/features/documents/fiscal-document";
 
 /**
  * Baixa de despesa em um diálogo curto, igual ao de receber cobrança: confirma o valor,
- * avisa quando a série mensal vai agendar a próxima e pergunta o dia do pagamento.
+ * avisa quando a série mensal vai agendar a próxima, pergunta o dia do pagamento e aceita a
+ * nota fiscal junto, para ela não depender de uma segunda visita a Despesas.
  */
 export function SettleExpenseButton({
   amountLabel,
@@ -54,6 +57,15 @@ export function SettleExpenseButton({
           <input name="id" type="hidden" value={expenseId} />
           {returnTo ? <input name="returnTo" type="hidden" value={returnTo} /> : null}
           <PaymentDateField />
+          <FileField
+            accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+            help="PDF ou imagem de até 4 MB · acesso privado"
+            label="Nota fiscal"
+            maxBytes={maxFiscalDocumentBytes}
+            name="invoice"
+            optional
+            tooLargeMessage="A nota fiscal ultrapassa o limite de 4 MB."
+          />
           <div className="modal-panel__actions -mx-[1.15rem] mt-1 -mb-[0.35rem]">
             <button className="modal-cancel" onClick={close} type="button">
               Voltar
