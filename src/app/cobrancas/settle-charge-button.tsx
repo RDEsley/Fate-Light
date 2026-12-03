@@ -9,11 +9,9 @@ import { FileField } from "@/components/ui/file-field";
 import { Form } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
 import { maxFiscalDocumentBytes } from "@/features/documents/fiscal-document";
+import { paymentMethodOptions } from "@/features/mvp/payment-methods";
 
 import { PaymentDateField } from "./payment-date-field";
-
-const paymentMethods = ["Pix", "Boleto", "Cartão", "Transferência", "Dinheiro", "Outro"];
-const paymentOptions = paymentMethods.map((method) => ({ label: method, value: method }));
 
 /**
  * Baixa de uma cobrança a partir da linha da lista. A forma de pagamento é confirmada em
@@ -58,7 +56,7 @@ export function SettleChargeButton({
             defaultValue="Pix"
             label="Forma de pagamento"
             name="paymentMethod"
-            options={paymentOptions}
+            options={paymentMethodOptions}
           />
           <PaymentDateField />
           <FileField
