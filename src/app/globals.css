@@ -7772,6 +7772,30 @@ html[data-assistant-wide] {
   }
 }
 
+/* Dentro de um diálogo o calendário entra no fluxo: flutuando, ele era cortado pela rolagem
+   do painel e obrigava a rolar para ver o mês inteiro. */
+.modal-panel .date-calendar {
+  position: static;
+  width: min(100%, 19rem);
+  margin-top: 0.4rem;
+}
+
+/* Ação principal da central com largura fixa: Pagar, Receber, Resolver e Abrir alinham. */
+.alert-quick {
+  display: flex;
+  width: 6.5rem;
+}
+
+.alert-quick > form {
+  display: flex;
+  width: 100%;
+}
+
+.alert-quick .button {
+  width: 100%;
+  justify-content: center;
+}
+
 /* Lembrete na ficha do cliente: texto à esquerda e ações compactas ao lado. */
 .client-reminder {
   display: flex;
