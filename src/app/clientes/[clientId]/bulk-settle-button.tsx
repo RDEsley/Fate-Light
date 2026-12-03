@@ -9,10 +9,7 @@ import { ChoiceChips } from "@/components/ui/choice-chips";
 import { Form } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
 import { formatCurrency, formatDatePtBr } from "@/features/mvp/format";
-
-const paymentOptions = ["Pix", "Boleto", "Cartão", "Transferência", "Dinheiro", "Outro"].map(
-  (method) => ({ label: method, value: method }),
-);
+import { paymentMethodOptions } from "@/features/mvp/payment-methods";
 
 export type BulkSettleCharge = {
   amount: number;
@@ -73,7 +70,7 @@ export function BulkSettleButton({
             defaultValue="Pix"
             label="Forma de pagamento"
             name="paymentMethod"
-            options={paymentOptions}
+            options={paymentMethodOptions}
           />
           <PaymentDateField />
           <div className="modal-panel__actions -mx-[1.15rem] mt-1 -mb-[0.35rem]">
