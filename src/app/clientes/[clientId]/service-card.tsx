@@ -136,6 +136,8 @@ export function ServiceCard({
   const passThrough =
     Number(service.mediaBudget) +
     (service.additionalFeeIsRevenue ? 0 : Number(service.additionalFee));
+  // Ciclo atual de R$ 0 (cortesia ou mês gratuito) não é dívida: só fica "a confirmar".
+  const courtesyCycle = pricing.amount + additionalRevenue + passThrough === 0;
 
   return (
     <article className="service-card" id={`service-${service.id}`}>
@@ -197,7 +199,7 @@ export function ServiceCard({
                   ? formatDatePtBr(service.nextDueDate)
                   : "Sem próxima data"}
             </dd>
-            {overdue ? (
+            {overdue && !courtesyCycle ? (
               <dd className="service-card__note text-negative font-bold">em atraso, não pago</dd>
             ) : null}
           </div>
