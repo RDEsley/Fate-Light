@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { getAttentionItems } from "@/features/alerts/attention";
+import { avatarObjectPath } from "@/features/profile/avatar";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
 import { AppFrame } from "./app-frame";
@@ -14,13 +15,20 @@ type AccountShellProps = {
 
 export async function AccountShell({ actions, children, description, title }: AccountShellProps) {
   const context = await requireWorkspaceContext();
-  const attention = await getAttentionItems(context);
+  const [attention, { data: avatar }] = await Promise.all([
+    getAttentionItems(context),
+    // Sem foto (ou no modo visitante) o Storage responde erro e o topo fica nas iniciais.
+    context.supabase.storage
+      .from("profile-avatars")
+      .createSignedUrl(avatarObjectPath(context.userId), 300),
+  ]);
 
   return (
     <AppFrame
       actions={actions}
       attentionItems={attention.items}
       attentionTotal={attention.total}
+      avatarUrl={avatar?.signedUrl ?? null}
       description={description}
       fullName={context.fullName}
       guest={context.guest}
