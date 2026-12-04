@@ -216,6 +216,7 @@ function AlertQuickAction({ row }: { row: AlertRow }) {
       <SettleChargeButton
         amountLabel={amountLabel}
         chargeId={row.recordId}
+        courtesy={!row.amount}
         description={row.subject}
         returnTo="/alertas"
       />

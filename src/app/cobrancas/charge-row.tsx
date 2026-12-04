@@ -108,6 +108,10 @@ export function ChargeRow({
       : [charge.clientName ?? "Cliente", charge.entityName].filter(Boolean).join(" · ");
   const lateDays = status === "overdue" ? daysBetween(charge.dueDate, today) : 0;
   const amountLabel = gross === 0 ? "Cortesia" : formatCurrency(gross);
+  // Ciclo de R$ 0 em aberto não é dívida: "Vencida" em vermelho alarmava sem haver o que cobrar.
+  const courtesyOpen = gross === 0 && (status === "pending" || status === "overdue");
+  const statusLabel = courtesyOpen ? "A confirmar" : statusLabels[status];
+  const tone = courtesyOpen ? "muted" : tones[status];
 
   return (
     <RecordRow
@@ -129,17 +133,20 @@ export function ChargeRow({
           <SettleChargeButton
             amountLabel={amountLabel}
             chargeId={charge.id}
+            courtesy={gross === 0}
             description={charge.description}
             returnTo={returnTo}
           />
         ) : null
       }
       status={
-        <span className={`charge-status charge-status--${status}`}>{statusLabels[status]}</span>
+        <span className={`charge-status charge-status--${courtesyOpen ? "cancelled" : status}`}>
+          {statusLabel}
+        </span>
       }
       subtitle={owner}
       title={charge.description}
-      tone={tones[status]}
+      tone={tone}
     >
       <dl className="record-facts">
         <div>
