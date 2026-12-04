@@ -6,12 +6,37 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { databaseErrorMessage, formErrors } from "@/features/mvp/messages";
-import { clientServiceSchema, identifierSchema } from "@/features/mvp/schemas";
+import {
+  clientServiceSchema,
+  identifierSchema,
+  serviceEntrySchema,
+} from "@/features/mvp/schemas";
 import { actionError, rejectSubmission, type ActionState } from "@/lib/forms/action-state";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
 /** "Nome" aqui é o do serviço, não o do cliente. */
-const serviceLabels = { description: "Descrição do serviço", name: "Nome do serviço" };
+const serviceLabels = {
+  description: "Descrição do serviço",
+  entryAmount: "Valor da entrada",
+  entryDueDate: "Vencimento da entrada",
+  name: "Nome do serviço",
+};
+
+/** Lê a entrada opcional; `null` quando o usuário não pediu cobrança de entrada. */
+function readServiceEntry(formData: FormData) {
+  if (formData.get("chargeEntry") !== "on") return { data: null, success: true as const };
+  const parsed = serviceEntrySchema.safeParse({
+    amount: formData.get("entryAmount"),
+    dueDate: formData.get("entryDueDate"),
+  });
+  if (parsed.success) return { data: parsed.data, success: true as const };
+  const fieldErrors: Record<string, string> = {};
+  for (const issue of parsed.error.issues) {
+    if (issue.path[0] === "amount") fieldErrors.entryAmount = "Informe o valor da entrada.";
+    if (issue.path[0] === "dueDate") fieldErrors.entryDueDate = "Informe o vencimento da entrada.";
+  }
+  return { fieldErrors, success: false as const };
+}
 
 const optionalIdentifierSchema = z.union([z.literal(""), identifierSchema]);
 
@@ -58,8 +83,12 @@ export async function applyServiceToClient(
     const { fieldErrors, message } = formErrors(values.error, serviceLabels);
     return rejectSubmission(formData, message, fieldErrors);
   }
+  const entry = readServiceEntry(formData);
+  if (!entry.success) {
+    return rejectSubmission(formData, "Revise a cobrança de entrada.", entry.fieldErrors);
+  }
 
-  const { supabase } = await requireWorkspaceContext();
+  const { supabase, workspaceId } = await requireWorkspaceContext();
   // Os parâmetros da função aceitam NULL, mas o tipo gerado do Supabase não expressa isso.
   const sqlNullable = <Value>(value: Value | null) => value as Value;
   // A própria RPC confere que a entidade é do cliente, do workspace e está ativa.
@@ -87,11 +116,31 @@ export async function applyServiceToClient(
   });
   if (error) return actionError(databaseErrorMessage(error));
 
+  // A entrada é cobrança avulsa (sem client_service_id): vinculá-la ao serviço faria a
+  // quitação dela avançar a agenda e criar um ciclo a mais. A RPC acima já validou a
+  // empresa/marca no cliente. Se a inserção falhar, o serviço já existe: avisa sem
+  // devolver o formulário, que reenviado duplicaria o serviço.
+  let status = "service-created";
+  if (entry.data) {
+    const { error: entryError } = await supabase.from("charges").insert({
+      client_entity_id: clientEntityId.data || null,
+      client_id: clientId.data,
+      client_service_id: null,
+      company_revenue: entry.data.amount,
+      description: `Entrada — ${values.data.name}`.slice(0, 200),
+      due_date: entry.data.dueDate,
+      notes: "Cobrança de entrada registrada ao aplicar o serviço.",
+      status: "pending",
+      workspace_id: workspaceId,
+    });
+    status = entryError ? "service-created-entry-failed" : "service-created-with-entry";
+  }
+
   revalidatePath(`/clientes/${clientId.data}`);
   revalidatePath("/servicos");
   revalidatePath("/cobrancas");
   revalidatePath("/dashboard");
-  redirect(`/clientes/${clientId.data}?status=service-created` as Route);
+  redirect(`/clientes/${clientId.data}?status=${status}` as Route);
 }
 
 /**
