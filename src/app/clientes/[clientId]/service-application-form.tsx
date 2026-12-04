@@ -182,6 +182,23 @@ export function ServiceApplicationForm({
   );
 
   const [chargeEntry, setChargeEntry] = useState(sent.checkbox("chargeEntry"));
+  const [courtesy, setCourtesy] = useState(
+    sent.checkbox("courtesy") || (editing && Number(service?.listPrice) === 0),
+  );
+  // Cortesia é só um atalho para "valor cheio R$ 0": sem ele era preciso inventar um preço e
+  // dar 100% de desconto. O campo continua à vista, com o zero preenchido.
+  const toggleCourtesy = (next: boolean) => {
+    setCourtesy(next);
+    const cents = next ? 0 : null;
+    setListPriceDefault(next ? 0 : null);
+    setListPriceCents(cents);
+    if (next) {
+      setDiscountType("none");
+      setDiscountValue(0);
+      setPromotion(false);
+    }
+    setPresetKey((key) => key + 1);
+  };
   const [installments, setInstallments] = useState(String(service?.installmentCount ?? 1));
 
   const single = billingType === "single";
@@ -316,7 +333,10 @@ export function ServiceApplicationForm({
           key={`list-price-${presetKey}`}
           label="Valor cheio"
           name="listPrice"
-          onCentsChange={setListPriceCents}
+          onCentsChange={(cents) => {
+            setListPriceCents(cents);
+            if (cents) setCourtesy(false);
+          }}
           required
         />
         <SelectField
@@ -381,6 +401,14 @@ export function ServiceApplicationForm({
           </div>
         ) : null}
       </div>
+
+      <ToggleCard
+        checked={courtesy}
+        description="Valor R$ 0,00, sem desconto nem promoção. Cada ciclo aparece em Cobranças como cortesia e é confirmado com um clique, sem pedir pagamento. Verba de mídia e repasses continuam valendo, se houver."
+        name="courtesy"
+        onCheckedChange={toggleCourtesy}
+        title="Cortesia: serviço sem cobrança"
+      />
 
       {editing ? null : (
         <ToggleCard
