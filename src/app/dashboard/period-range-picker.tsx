@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { CalendarGrid, calendarDayLabel } from "@/components/ui/calendar-grid";
+import { scrollPopoverIntoView } from "@/components/ui/disclosure-auto-scroll";
 import { Icon } from "@/components/ui/icon";
 import { formatDatePtBr } from "@/features/mvp/format";
 
@@ -59,6 +60,13 @@ export function PeriodRangePicker({
       document.removeEventListener("focusin", closeWhenOutside);
       document.removeEventListener("keydown", closeWithEscape);
     };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    scrollPopoverIntoView(
+      rootRef.current?.querySelector<HTMLElement>(".period-picker__panel") ?? null,
+    );
   }, [open]);
 
   const toggle = () => {
