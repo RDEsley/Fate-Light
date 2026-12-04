@@ -60,6 +60,9 @@ const messages: Record<string, string> = {
   "expense-paid-invoice-error":
     "Despesa paga, mas a nota fiscal não foi anexada. Anexe de novo nos detalhes da despesa.",
   "paid-proof": "Cobrança recebida e comprovante anexado.",
+  "paid-extra":
+    "Pagamento registrado com o valor adicional, lançado à parte e vinculado à cobrança.",
+  "extra-invalid": "Revise o valor adicional e a descrição. Nada foi recebido.",
   "paid-proof-error":
     "Cobrança recebida, mas o comprovante não foi anexado. Anexe de novo na própria cobrança.",
   "proof-deleted": "Comprovante removido com segurança.",

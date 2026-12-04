@@ -285,6 +285,20 @@ export const paymentSchema = z.object({
   paymentMethod: z.string().trim().min(2).max(80),
 });
 
+/**
+ * Valor extra recebido junto do pagamento (ADR-0030). Vazio ou zero: não há extra. A natureza
+ * segue a do adicional (ADR-0018) e a descrição é opcional; o banco dá um nome padrão.
+ */
+export const settlementExtraSchema = z.object({
+  amount: moneyFromForm,
+  description: z
+    .string()
+    .trim()
+    .max(200)
+    .refine((value) => value === "" || value.length >= 2),
+  isRevenue: additionalFeeNature,
+});
+
 export const delayReasonSchema = z
   .object({
     code: z.enum([
