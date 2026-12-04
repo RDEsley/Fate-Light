@@ -102,9 +102,9 @@ Tudo fica ligado ao contexto certo, evitando clientes em uma planilha, domínios
 | Área              | Recursos                                                                               |
 | ----------------- | -------------------------------------------------------------------------------------- |
 | 📊 **Dashboard**  | Receitas, despesas, resultado, clientes ativos, empresas/marcas, vencimentos e tour de abas no menu |
-| 👥 **Clientes**   | Cadastro, situação comercial, empresas/marcas, histórico, links e arquivamento         |
+| 👥 **Clientes**   | Cadastro, dados fiscais, situação comercial, empresas/marcas, histórico e arquivamento |
 | 🧩 **Serviços**   | Serviços únicos ou recorrentes, parcelas, promoções, pausas, encerramento e reajustes  |
-| 💳 **Cobranças**  | Vencimentos, pagamentos, recorrência automática e acompanhamento por cliente           |
+| 💳 **Cobranças**  | Vencimentos, pagamentos, recorrência automática e conciliação de extrato OFX           |
 | 🧾 **Despesas**   | Despesas avulsas ou recorrentes, categorias, clientes e comprovantes privados          |
 | 🌐 **Domínios**   | Registro de domínios, registrador, vencimento e vínculo com clientes                   |
 | 🔔 **Alertas**    | Central com filtros por prazo e tipo, lembretes com cliente, repetição e adiamento     |
