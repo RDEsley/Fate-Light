@@ -44,7 +44,14 @@ export function buildDemoDataset(today: string) {
   const clients: Row<"clients">[] = [
     {
       ...audit,
-      address_json: null,
+      // Endereço e CNPJ fictícios: o CNPJ só tem dígitos verificadores válidos.
+      address_json: {
+        city: "São Paulo",
+        district: "Centro",
+        line1: "Rua Exemplo, 100",
+        postal_code: "01000-000",
+        region: "SP",
+      },
       archived_at: null,
       commercial_status: "active",
       email: "contato@paodourado.example",
@@ -54,9 +61,9 @@ export function buildDemoDataset(today: string) {
       name: "Padaria Pão Dourado",
       notes: "Prefere contato por WhatsApp no período da manhã.",
       phone: "(11) 98888-1010",
-      responsible_name: null,
+      responsible_name: "Ana Exemplo",
       tags: [],
-      tax_id: null,
+      tax_id: "11222333000181",
       trade_name: "Pão Dourado Alimentos LTDA",
       website: "paodourado.example",
     },
