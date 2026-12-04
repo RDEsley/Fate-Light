@@ -388,8 +388,10 @@ export function AppFrame({
           </div>
         </header>
 
+        {/* pb-24 em todas as larguras: reserva o espaço do botão fixo de acessibilidade para
+            que ele não cubra a última ação da página (ex.: "Criar cobrança avulsa"). */}
         <section
-          className="mx-auto w-full max-w-[92rem] px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pt-8 lg:pb-10"
+          className="mx-auto w-full max-w-[92rem] px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pt-8"
           id="conteudo"
         >
           {guest ? (
