@@ -217,6 +217,32 @@ describe("demo client — leitura", () => {
     );
     expect(summary?.media_period).toBe(2000 + 1200 + 150);
 
+    // O painel pede o pendente sem início de período: o atrasado de meses anteriores entra.
+    const { data: open } = await client
+      .rpc("dashboard_financial_summary", {
+        p_due_end: "2026-10-31",
+        p_end: "2026-10-31",
+        p_next_month: "2026-11-07",
+        p_next_week: "2026-10-15",
+        p_start: "0001-01-01",
+        p_today: today,
+        p_workspace_id: demoWorkspaceId,
+      })
+      .maybeSingle();
+    const openUntilMonthEnd = data.charges.filter(
+      (charge) => charge.status === "pending" && charge.due_date <= "2026-10-31",
+    );
+    expect(open?.own_pending).toBe(
+      openUntilMonthEnd.reduce(
+        (total, charge) =>
+          total +
+          charge.company_revenue +
+          (charge.additional_fee_is_revenue ? charge.additional_fee : 0),
+        0,
+      ),
+    );
+    expect(open?.own_pending).toBeGreaterThanOrEqual(summary?.own_pending ?? 0);
+
     const { data: domains } = await client
       .rpc("domain_operational_summary", {
         p_next_week: "2026-10-15",
