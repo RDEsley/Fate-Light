@@ -88,6 +88,7 @@ export function ClientForm({ action, cancelHref, clientId, submitLabel, values }
             label="Nome"
             maxLength={160}
             minLength={2}
+            autoComplete="off"
             name="name"
             placeholder="Ex.: Padaria do João"
             required
@@ -97,6 +98,7 @@ export function ClientForm({ action, cancelHref, clientId, submitLabel, values }
             defaultValue={sent.text("companyName", values?.companyName ?? "")}
             label="Razão social ou nome fantasia"
             maxLength={160}
+            autoComplete="off"
             name="companyName"
             optional
             placeholder="Ex.: João Alimentos LTDA"
@@ -127,6 +129,7 @@ export function ClientForm({ action, cancelHref, clientId, submitLabel, values }
             defaultValue={sent.text("email", values?.email ?? "")}
             label="E-mail"
             maxLength={254}
+            autoComplete="off"
             name="email"
             optional
             placeholder="contato@padariadojoao.com.br"
@@ -136,6 +139,7 @@ export function ClientForm({ action, cancelHref, clientId, submitLabel, values }
             defaultValue={sent.text("phone", values?.phone ?? "")}
             label="Telefone"
             maxLength={32}
+            autoComplete="off"
             name="phone"
             optional
             placeholder="(11) 98888-7777"
@@ -146,6 +150,7 @@ export function ClientForm({ action, cancelHref, clientId, submitLabel, values }
             defaultValue={sent.text("website", values?.website ?? "")}
             label="Site"
             maxLength={253}
+            autoComplete="off"
             name="website"
             optional
             placeholder="padariadojoao.com.br"
@@ -195,6 +200,7 @@ export function ClientForm({ action, cancelHref, clientId, submitLabel, values }
             label="Observações"
             maxLength={5000}
             multiline
+            autoComplete="off"
             name="notes"
             optional
             placeholder="Combinados, preferências, contexto do relacionamento…"
