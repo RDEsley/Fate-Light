@@ -31,6 +31,7 @@ export function PeriodRangePicker({
   const router = useRouter();
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   // "Todo o período" começa em 0001-01-01; o calendário abre no fim para não cair no ano 1.
   const initialStart = start < "1900-01-01" ? end : start;
@@ -45,12 +46,18 @@ export function PeriodRangePicker({
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     };
     const closeWithEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      // O foco volta ao gatilho em vez de se perder no corpo da página.
+      triggerRef.current?.focus();
     };
     document.addEventListener("pointerdown", closeWhenOutside);
+    // Sair por Tab também fecha: sem isso o painel ficava aberto sobre o resto da página.
+    document.addEventListener("focusin", closeWhenOutside);
     document.addEventListener("keydown", closeWithEscape);
     return () => {
       document.removeEventListener("pointerdown", closeWhenOutside);
+      document.removeEventListener("focusin", closeWhenOutside);
       document.removeEventListener("keydown", closeWithEscape);
     };
   }, [open]);
@@ -102,6 +109,7 @@ export function PeriodRangePicker({
         aria-haspopup="dialog"
         className="period-picker__trigger"
         onClick={toggle}
+        ref={triggerRef}
         type="button"
       >
         <span className="bg-brand-soft text-brand-strong grid size-10 place-items-center rounded-xl">
