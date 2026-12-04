@@ -71,6 +71,12 @@ const messages: Record<string, string> = {
   "proof-too-large": "O comprovante ultrapassa o limite de 4 MB.",
   "proof-unavailable": "Anexe o comprovante somente depois de marcar a cobrança como paga.",
   "proof-uploaded": "Comprovante anexado e protegido no armazenamento privado.",
+  reconciled: "Baixas do extrato registradas. Os próximos ciclos dos serviços já estão agendados.",
+  "reconciled-partial":
+    "Parte das baixas foi registrada. As demais mudaram desde a leitura do extrato: leia o arquivo de novo para conferir.",
+  "reconcile-error":
+    "Nenhuma baixa foi registrada: as cobranças mudaram desde a leitura do extrato. Leia o arquivo de novo.",
+  "reconcile-invalid": "As baixas enviadas não puderam ser conferidas. Nada foi registrado.",
 };
 
 export function MvpStatusMessage({ status }: { status?: string }) {
@@ -85,7 +91,9 @@ export function MvpStatusMessage({ status }: { status?: string }) {
           status?.includes("too-large") ||
           status?.includes("unavailable")
         ? "error"
-        : status?.includes("blocked") || status?.includes("storage-pending")
+        : status?.includes("blocked") ||
+            status?.includes("storage-pending") ||
+            status === "reconciled-partial"
           ? "warning"
           : "success";
   return <StatusToast message={message} tone={tone} />;
