@@ -699,6 +699,8 @@ export type Database = {
           address_json: Json | null
           archived_at: string | null
           commercial_status: string
+          commission_rate: number | null
+          commission_threshold: number | null
           created_at: string
           created_by: string
           details: string | null
@@ -722,6 +724,8 @@ export type Database = {
           address_json?: Json | null
           archived_at?: string | null
           commercial_status?: string
+          commission_rate?: number | null
+          commission_threshold?: number | null
           created_at?: string
           created_by?: string
           details?: string | null
@@ -745,6 +749,8 @@ export type Database = {
           address_json?: Json | null
           archived_at?: string | null
           commercial_status?: string
+          commission_rate?: number | null
+          commission_threshold?: number | null
           created_at?: string
           created_by?: string
           details?: string | null
