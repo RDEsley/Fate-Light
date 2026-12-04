@@ -12,6 +12,7 @@ import { Icon } from "@/components/ui/icon";
 import { OpenPanelLink } from "@/components/ui/open-panel-link";
 import { RecordList } from "@/components/ui/record-row";
 import { clientEntityTypeLabel } from "@/features/clients/entity-schemas";
+import { formatClientAddress, formatTaxId, readClientAddress } from "@/features/clients/fiscal";
 import { readClientLinks } from "@/features/clients/schemas";
 import { clientStatusInfo, isBillableClientStatus } from "@/features/clients/status";
 import { ClientStatusChip } from "@/features/clients/status-chip";
@@ -103,7 +104,7 @@ export default async function ClientDetailsPage({
     context.supabase
       .from("clients")
       .select(
-        "id, name, trade_name, email, phone, website, links, commercial_status, notes, archived_at",
+        "id, name, trade_name, tax_id, responsible_name, address_json, email, phone, website, links, commercial_status, notes, archived_at",
       )
       .eq("id", clientId.data)
       .eq("workspace_id", context.workspaceId)
@@ -192,6 +193,7 @@ export default async function ClientDetailsPage({
   const statusInfo = clientStatusInfo(client.archived_at ? "archived" : client.commercial_status);
   const archived = Boolean(client.archived_at);
   const clientLinks = readClientLinks(client.links);
+  const addressLines = formatClientAddress(readClientAddress(client.address_json));
   const billable = isBillableClientStatus(client.commercial_status) && !archived;
   const today = isoDateInTimeZone(context.workspaceTimezone);
   // O adicional declarado como receita entra aqui; como repasse, não (ADR-0018). Antes
@@ -366,6 +368,9 @@ export default async function ClientDetailsPage({
             </div>
           </dl>
           {client.trade_name ||
+          client.tax_id ||
+          client.responsible_name ||
+          addressLines.length ||
           client.email ||
           client.phone ||
           client.website ||
@@ -375,6 +380,30 @@ export default async function ClientDetailsPage({
                 <div>
                   <dt>Razão social ou nome fantasia</dt>
                   <dd>{client.trade_name}</dd>
+                </div>
+              ) : null}
+              {client.tax_id ? (
+                <div>
+                  <dt>{client.tax_id.length === 11 ? "CPF" : "CNPJ"}</dt>
+                  <dd className="tabular-nums">{formatTaxId(client.tax_id)}</dd>
+                </div>
+              ) : null}
+              {client.responsible_name ? (
+                <div>
+                  <dt>Responsável</dt>
+                  <dd>{client.responsible_name}</dd>
+                </div>
+              ) : null}
+              {addressLines.length ? (
+                <div>
+                  <dt>Endereço</dt>
+                  <dd>
+                    {addressLines.map((line) => (
+                      <span className="block" key={line}>
+                        {line}
+                      </span>
+                    ))}
+                  </dd>
                 </div>
               ) : null}
               {client.email ? (

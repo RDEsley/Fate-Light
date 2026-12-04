@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+import {
+  brazilianStates,
+  isValidTaxId,
+  normalizePostalCode,
+  normalizeTaxId,
+  type ClientAddress,
+} from "./fiscal";
 import { clientStatusValues } from "./status";
 
 /** Aceita o endereço colado com protocolo e guarda apenas o host em minúsculas. */
@@ -91,14 +98,37 @@ export function readClientLinks(value: unknown): ClientLink[] {
     .slice(0, maxClientLinks);
 }
 
+const addressText = z.string().trim().max(160);
+
 const clientFormSchema = z
   .object({
+    addressCity: addressText,
+    addressDistrict: addressText,
+    addressLine1: addressText,
+    addressLine2: addressText,
+    addressPostalCode: z
+      .string()
+      .trim()
+      .refine((value) => !value || normalizePostalCode(value) !== null),
+    addressRegion: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .pipe(z.union([z.literal(""), z.enum(brazilianStates)])),
     companyName: z.string().trim().max(160),
     email: z.union([z.literal(""), z.string().trim().email().max(254)]),
     name: z.string().trim().min(2).max(160),
     notes: z.string().trim().max(5000),
     phone: z.string().trim().max(32),
+    responsibleName: z
+      .string()
+      .trim()
+      .refine((value) => !value || (value.length >= 2 && value.length <= 120)),
     status: z.enum(clientStatusValues),
+    taxId: z
+      .string()
+      .transform(normalizeTaxId)
+      .refine((value) => !value || isValidTaxId(value)),
     website: websiteSchema,
   })
   .refine((value) => !value.companyName || value.companyName.length >= 2, { path: ["companyName"] })
@@ -106,6 +136,26 @@ const clientFormSchema = z
 
 function optional(value: string) {
   return value || null;
+}
+
+/** Guarda só as partes preenchidas; endereço todo em branco vira `null`, não `{}`. */
+function addressFrom(values: {
+  addressCity: string;
+  addressDistrict: string;
+  addressLine1: string;
+  addressLine2: string;
+  addressPostalCode: string;
+  addressRegion: string;
+}): ClientAddress | null {
+  const address: ClientAddress = {};
+  if (values.addressLine1) address.line1 = values.addressLine1;
+  if (values.addressLine2) address.line2 = values.addressLine2;
+  if (values.addressDistrict) address.district = values.addressDistrict;
+  if (values.addressCity) address.city = values.addressCity;
+  if (values.addressRegion) address.region = values.addressRegion;
+  const postalCode = normalizePostalCode(values.addressPostalCode);
+  if (postalCode) address.postal_code = postalCode;
+  return Object.keys(address).length ? address : null;
 }
 
 /**
@@ -116,29 +166,38 @@ export function parseClientForm(formData: FormData) {
   // Campos opcionais ausentes valem como vazios: nem todo formulário envia todos eles.
   const text = (field: string) => String(formData.get(field) ?? "");
   const parsed = clientFormSchema.safeParse({
+    addressCity: text("addressCity"),
+    addressDistrict: text("addressDistrict"),
+    addressLine1: text("addressLine1"),
+    addressLine2: text("addressLine2"),
+    addressPostalCode: text("addressPostalCode"),
+    addressRegion: text("addressRegion"),
     companyName: text("companyName"),
     email: text("email").trim().toLowerCase(),
     name: formData.get("name"),
     notes: text("notes"),
     phone: text("phone"),
+    responsibleName: text("responsibleName"),
     status: formData.get("status"),
+    taxId: text("taxId"),
     website: text("website"),
   });
 
   if (!parsed.success) return { error: parsed.error, success: false as const };
   return {
     data: {
-      address_json: null,
+      address_json: addressFrom(parsed.data),
       commercial_status: parsed.data.status,
       email: optional(parsed.data.email),
-      kind: "company",
+      // CPF identifica pessoa física; sem documento, o padrão continua sendo empresa.
+      kind: parsed.data.taxId.length === 11 ? "person" : "company",
       links: parseClientLinks(formData),
       name: parsed.data.name,
       notes: optional(parsed.data.notes),
       phone: optional(parsed.data.phone),
-      responsible_name: null,
+      responsible_name: optional(parsed.data.responsibleName),
       tags: [],
-      tax_id: null,
+      tax_id: optional(parsed.data.taxId),
       trade_name: optional(parsed.data.companyName),
       website: optional(parsed.data.website),
     },
