@@ -186,6 +186,12 @@ export default async function ChargesPage({
       <MvpStatusMessage status={parameters.status} />
       <FocusCharge chargeId={parameters.focus} />
 
+      <div className="page-toolbar">
+        <Link className="button button--secondary button--small" href="/cobrancas/conciliar">
+          <Icon className="size-4" name="upload" /> Conciliar extrato do banco
+        </Link>
+      </div>
+
       <form className="panel-card mb-4 grid gap-3 p-3! sm:grid-cols-[1fr_auto]" method="get">
         <label className="relative">
           <span className="sr-only">Buscar cobranças</span>
