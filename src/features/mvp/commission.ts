@@ -1,15 +1,16 @@
 /**
- * Comissão variável "% sobre o que passar de X". Tudo em centavos inteiros: nenhuma regra
- * financeira passa por ponto flutuante acumulado.
+ * Comissão variável "% sobre o que passar de X". Tudo em centavos inteiros, com BigInt nas
+ * multiplicações: perto do teto de numeric(15,2) o produto passaria de
+ * Number.MAX_SAFE_INTEGER e perderia centavos em silêncio.
  */
 export type ExcessCommissionInput = {
   /** Faturamento do cliente no período, em centavos. */
   baseCents: number;
   /** Dias cobertos no período. Só no primeiro período, quando ele não é um mês cheio. */
   coveredDays?: number | null;
-  /** Dias do mês de referência (28 a 31). */
+  /** Dias do mês de referência (28 a 31). Obrigatório quando há dias cobertos. */
   monthDays?: number | null;
-  /** Percentual em centésimos de ponto: 2% = 200, 2,5% = 250. */
+  /** Percentual em centésimos de ponto: 2% = 200, 2,5% = 250. Até 100% (10.000). */
   rateHundredths: number;
   /** Limite mensal a partir do qual há comissão, em centavos. */
   thresholdCents: number;
@@ -22,23 +23,53 @@ export type ExcessCommission = {
   thresholdCents: number;
 };
 
-/** Divide inteiros arredondando meio centavo para cima (base positiva). */
-function divideRounded(numerator: number, denominator: number): number {
-  return Math.floor((numerator * 2 + denominator) / (denominator * 2));
+export type CommissionDaysProblem = "covered-out-of-range" | "missing-month-days" | "month-days";
+
+/** Divide inteiros não negativos arredondando meio centavo para cima. */
+function divideRounded(numerator: bigint, denominator: bigint): number {
+  return Number((numerator * 2n + denominator) / (denominator * 2n));
 }
 
-/** Limite proporcional aos dias cobertos; sem dias informados, vale o limite cheio. */
+const isCents = (value: number) => Number.isSafeInteger(value) && value >= 0;
+
+/**
+ * Confere os dias do período parcial. Dias cobertos sem dias do mês não podem cair no limite
+ * cheio sem aviso: a comissão sairia maior do que a combinada.
+ */
+export function commissionDaysProblem(
+  coveredDays?: number | null,
+  monthDays?: number | null,
+): CommissionDaysProblem | null {
+  if (!coveredDays && !monthDays) return null;
+  if (!monthDays) return "missing-month-days";
+  if (!Number.isInteger(monthDays) || monthDays < 28 || monthDays > 31) return "month-days";
+  if (!coveredDays) return null;
+  if (!Number.isInteger(coveredDays) || coveredDays < 1 || coveredDays > monthDays) {
+    return "covered-out-of-range";
+  }
+  return null;
+}
+
+/** Limite proporcional aos dias cobertos; sem período parcial, vale o limite cheio. */
 export function proratedThresholdCents(
   thresholdCents: number,
   coveredDays?: number | null,
   monthDays?: number | null,
 ): number {
   if (!coveredDays || !monthDays || coveredDays >= monthDays) return thresholdCents;
-  return divideRounded(thresholdCents * coveredDays, monthDays);
+  return divideRounded(BigInt(thresholdCents) * BigInt(coveredDays), BigInt(monthDays));
 }
 
-/** Sem excedente não há comissão: o resultado é zero, nunca negativo. */
-export function computeExcessCommission(input: ExcessCommissionInput): ExcessCommission {
+/**
+ * Sem excedente não há comissão: o resultado é zero, nunca negativo. Entrada inválida
+ * (centavos fora do inteiro seguro, percentual fora de 0–100%, dias incoerentes) devolve
+ * `null` para a interface não oferecer valor nenhum.
+ */
+export function computeExcessCommission(input: ExcessCommissionInput): ExcessCommission | null {
+  if (!isCents(input.baseCents) || !isCents(input.thresholdCents)) return null;
+  if (!Number.isInteger(input.rateHundredths)) return null;
+  if (input.rateHundredths <= 0 || input.rateHundredths > 10_000) return null;
+  if (commissionDaysProblem(input.coveredDays, input.monthDays)) return null;
   const thresholdCents = proratedThresholdCents(
     input.thresholdCents,
     input.coveredDays,
@@ -46,12 +77,15 @@ export function computeExcessCommission(input: ExcessCommissionInput): ExcessCom
   );
   const excessCents = Math.max(0, input.baseCents - thresholdCents);
   const commissionCents =
-    excessCents === 0 ? 0 : divideRounded(excessCents * input.rateHundredths, 10_000);
+    excessCents === 0
+      ? 0
+      : divideRounded(BigInt(excessCents) * BigInt(input.rateHundredths), 10_000n);
   return { commissionCents, excessCents, thresholdCents };
 }
 
 /** Converte o canônico do PercentField ("2.5") em centésimos de ponto (250). */
 export function percentToHundredths(value: string): number {
-  const parsed = Number(value.replace(",", "."));
-  return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed * 100) : 0;
+  const match = /^(\d{1,3})(?:[.,](\d{1,2}))?$/.exec(value.trim());
+  if (!match) return 0;
+  return Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
 }
