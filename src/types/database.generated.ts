@@ -228,6 +228,7 @@ export type Database = {
           notes: string | null
           paid_at: string | null
           payment_method: string | null
+          source_charge_id: string | null
           status: string
           updated_at: string
           updated_by: string
@@ -257,6 +258,7 @@ export type Database = {
           notes?: string | null
           paid_at?: string | null
           payment_method?: string | null
+          source_charge_id?: string | null
           status?: string
           updated_at?: string
           updated_by?: string
@@ -286,6 +288,7 @@ export type Database = {
           notes?: string | null
           paid_at?: string | null
           payment_method?: string | null
+          source_charge_id?: string | null
           status?: string
           updated_at?: string
           updated_by?: string
@@ -319,6 +322,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "client_services"
             referencedColumns: ["workspace_id", "client_id", "id"]
+          },
+          {
+            foreignKeyName: "charges_source_charge_fk"
+            columns: ["workspace_id", "source_charge_id"]
+            isOneToOne: false
+            referencedRelation: "charges"
+            referencedColumns: ["workspace_id", "id"]
+          },
+          {
+            foreignKeyName: "charges_source_charge_fk"
+            columns: ["workspace_id", "source_charge_id"]
+            isOneToOne: false
+            referencedRelation: "charges_overview"
+            referencedColumns: ["workspace_id", "id"]
           },
           {
             foreignKeyName: "charges_workspace_id_fkey"
@@ -2231,6 +2248,9 @@ export type Database = {
       settle_charge_and_schedule_next: {
         Args: {
           p_charge_id: string
+          p_extra_amount?: number
+          p_extra_description?: string
+          p_extra_is_revenue?: boolean
           p_paid_on?: string
           p_payment_method: string
         }
