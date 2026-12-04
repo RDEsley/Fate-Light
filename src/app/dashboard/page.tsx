@@ -58,8 +58,21 @@ export default async function DashboardPage({
   const chargeColumns = "id, description, due_date, clients(name), client_entities(display_name)";
   const expenseColumns =
     "id, description, amount, due_date, clients(name), client_entities(display_name)";
+  const summaryRequest = (periodStart: string) =>
+    context.supabase
+      .rpc("dashboard_financial_summary", {
+        p_due_end: dueEnd,
+        p_end: end,
+        p_next_month: nextMonth,
+        p_next_week: nextWeek,
+        p_start: periodStart,
+        p_today: today,
+        p_workspace_id: context.workspaceId,
+      })
+      .maybeSingle();
   const [
     { data: summary, error: summaryError },
+    { data: openSummary, error: openSummaryError },
     { data: overdueRows, error: overdueError },
     { data: dueSoonRows, error: dueSoonError },
     { data: overdueExpenseRows, error: overdueExpensesError },
@@ -67,17 +80,11 @@ export default async function DashboardPage({
     { data: expiredDomainRows, error: expiredDomainsError },
     { data: upcomingDomainRows, error: upcomingDomainsError },
   ] = await Promise.all([
-    context.supabase
-      .rpc("dashboard_financial_summary", {
-        p_due_end: dueEnd,
-        p_end: end,
-        p_next_month: nextMonth,
-        p_next_week: nextWeek,
-        p_start: start,
-        p_today: today,
-        p_workspace_id: context.workspaceId,
-      })
-      .maybeSingle(),
+    summaryRequest(start),
+    // O pendente do período deixava de fora o que venceu antes dele: cobrança atrasada de
+    // setembro sumia de "Este mês" e o painel mostrava menos a receber do que Cobranças.
+    // A mesma soma, sem o início do período, traz tudo o que segue aberto até o fim dele.
+    summaryRequest("0001-01-01"),
     context.supabase
       .from("charges")
       .select(chargeColumns)
@@ -134,7 +141,8 @@ export default async function DashboardPage({
   ]);
 
   const ownReceived = Number(summary?.own_received ?? 0);
-  const ownPending = Number(summary?.own_pending ?? 0);
+  const ownPending = Number(openSummary?.own_pending ?? 0);
+  const carriedPending = Math.max(0, ownPending - Number(summary?.own_pending ?? 0));
   const mediaPeriod = Number(summary?.media_period ?? 0);
   const expensesPaid = Number(summary?.expenses_paid ?? 0);
   const result = ownReceived - expensesPaid;
@@ -159,6 +167,7 @@ export default async function DashboardPage({
     upcomingDomainsCount;
   const hasError = Boolean(
     summaryError ||
+    openSummaryError ||
     overdueError ||
     dueSoonError ||
     overdueExpensesError ||
@@ -265,7 +274,11 @@ export default async function DashboardPage({
             label="Receita própria pendente"
             tone="warning"
             value={formatCurrency(ownPending)}
-            helper="Cobranças abertas no período"
+            helper={
+              carriedPending > 0
+                ? `Abertas até o fim do período · ${formatCurrency(carriedPending)} vêm de antes`
+                : "Abertas até o fim do período · sem verba de mídia"
+            }
           />
           <KpiCard
             href="/despesas?state=paid"
