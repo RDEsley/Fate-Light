@@ -34,6 +34,7 @@ describe("client domain boundaries", () => {
     expect(parsedClient(clientForm())).toEqual({
       address_json: null,
       commercial_status: "active",
+      details: null,
       email: "cliente@example.test",
       kind: "company",
       links: [],
@@ -46,6 +47,17 @@ describe("client domain boundaries", () => {
       trade_name: "Fate Cliente",
       website: null,
     });
+  });
+
+  it("guarda descrição e observações em campos separados", () => {
+    const data = parsedClient(
+      clientForm({ details: "  Reajuste anual em março.  ", notes: "Atrasa com frequência." }),
+    );
+    expect(data).toMatchObject({
+      details: "Reajuste anual em março.",
+      notes: "Atrasa com frequência.",
+    });
+    expect(parseClientForm(clientForm({ details: "x".repeat(10001) })).success).toBe(false);
   });
 
   it("rejeita telefone curto apontando o campo", () => {

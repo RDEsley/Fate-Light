@@ -189,7 +189,7 @@ Uma linha possui exatamente uma natureza. Não existe linha “mista”.
 | Aspecto                | Definição                                                                                                                                                  |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Finalidade             | Representar pessoa/empresa atendida.                                                                                                                       |
-| Campos                 | comuns + `kind`, `name`, `trade_name null`, `tax_id null`, `address_json null`, `commercial_status`, `notes null`, `tags text[]`, `responsible_name null`. |
+| Campos                 | comuns + `kind`, `name`, `trade_name null`, `tax_id null`, `address_json null`, `commercial_status`, `notes null` (pede atenção e marca o card), `details null` (descrição e acordos, neutra), `tags text[]`, `responsible_name null`. |
 | FKs/constraints        | `kind` em `person/company`; status comercial permitido; nome obrigatório; `unique(workspace_id,id)` para FKs compostas.                                    |
 | Índices                | `(workspace_id,commercial_status) where archived_at is null`, `(workspace_id,lower(name))`, GIN opcional em tags.                                          |
 | Arquivamento/histórico | `archived_at`; arquivar não altera movimentos. Alteração de documento/status é auditada.                                                                   |

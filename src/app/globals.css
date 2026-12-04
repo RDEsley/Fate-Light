@@ -2439,6 +2439,16 @@ summary::-webkit-details-marker {
   white-space: pre-wrap;
 }
 
+/* Descrição é contexto neutro: sem o fundo de aviso das observações. */
+.client-details {
+  border-left: 3px solid color-mix(in srgb, var(--brand) 35%, transparent);
+  border-radius: 0.35rem;
+  padding: 0.75rem 0.9rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
 /* Empresas, marcas e projetos sob um cliente (ADR-0020). */
 .entity-chip {
   display: inline-flex;
