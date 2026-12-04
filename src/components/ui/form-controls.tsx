@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { formatDatePtBr, localIsoToday, parseDatePtBr } from "@/features/mvp/format";
 
+import { CalendarGrid, calendarDayLabel } from "./calendar-grid";
 import { classNames, Field } from "./field";
 import { useFieldFeedback } from "./form-context";
 import { Icon } from "./icon";
@@ -333,6 +334,21 @@ export function ClientCombobox({
   );
 }
 
+/**
+ * Ao fechar o calendário com o foco dentro dele (Escape ou dia escolhido), o foco volta
+ * ao campo. Sem isso o botão do dia sumia com o foco e quem usa teclado caía no topo.
+ */
+function returnFocusToInput(
+  root: HTMLElement | null,
+  input: HTMLInputElement | null,
+  skipReopen: { current: boolean },
+) {
+  const active = document.activeElement;
+  if (!root || !input || !active || active === input || !root.contains(active)) return;
+  skipReopen.current = true;
+  input.focus();
+}
+
 const invalidDateMessage = "Informe uma data válida no formato DD/MM/AAAA.";
 
 export function DateField({
@@ -360,6 +376,8 @@ export function DateField({
   const errorId = `${calendarId}-error`;
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Devolver o foco ao campo dispara onFocus; sem esta trava o calendário reabria na hora.
+  const skipReopenRef = useRef(false);
   const feedback = useFieldFeedback(name, error);
   const initialValue = defaultValue ?? "";
   const [dateValue, setDateValue] = useState(initialValue);
@@ -382,7 +400,9 @@ export function DateField({
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     };
     const closeWithEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Escape") return;
+      returnFocusToInput(rootRef.current, inputRef.current, skipReopenRef);
+      setOpen(false);
     };
     document.addEventListener("pointerdown", closeWhenOutside);
     document.addEventListener("focusin", closeWhenOutside);
@@ -407,11 +427,6 @@ export function DateField({
   }, [dateValue, displayValue]);
 
   const [year, month] = monthCursor.split("-").map(Number);
-  const firstWeekday = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
-  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  const calendarDays = Array.from({ length: firstWeekday + daysInMonth }, (_, index) =>
-    index < firstWeekday ? null : index - firstWeekday + 1,
-  );
   const monthTitle = new Intl.DateTimeFormat("pt-BR", {
     month: "long",
     timeZone: "UTC",
@@ -431,6 +446,7 @@ export function DateField({
     commitDate(iso);
     setDisplayValue(formatDatePtBr(iso));
     setMonthCursor(`${iso.slice(0, 7)}-01`);
+    returnFocusToInput(rootRef.current, inputRef.current, skipReopenRef);
     setOpen(false);
   };
 
@@ -469,7 +485,15 @@ export function DateField({
             commitDate(parsed ?? "");
             if (parsed) setMonthCursor(`${parsed.slice(0, 7)}-01`);
           }}
-          onFocus={() => setOpen(true)}
+          // Com o foco já no campo (depois de escolher um dia), o clique reabre o calendário.
+          onClick={() => setOpen(true)}
+          onFocus={() => {
+            if (skipReopenRef.current) {
+              skipReopenRef.current = false;
+              return;
+            }
+            setOpen(true);
+          }}
           placeholder="DD/MM/AAAA"
           ref={inputRef}
           required={required}
@@ -480,40 +504,38 @@ export function DateField({
         <Icon className="date-field__icon pointer-events-none size-4" name="calendar" />
       </span>
       {open ? (
-        <span className="date-calendar" id={calendarId} role="dialog">
+        <span
+          aria-label={`Escolher ${label.toLocaleLowerCase("pt-BR")}`}
+          className="date-calendar"
+          id={calendarId}
+          role="dialog"
+        >
           <span className="date-calendar__header">
             <button aria-label="Mês anterior" onClick={() => moveMonth(-1)} type="button">
               <Icon className="size-4 rotate-90" name="arrow-down" />
             </button>
-            <strong className="capitalize">{monthTitle}</strong>
+            <strong className="inline-block first-letter:uppercase">{monthTitle}</strong>
             <button aria-label="Próximo mês" onClick={() => moveMonth(1)} type="button">
               <Icon className="size-4 -rotate-90" name="arrow-down" />
             </button>
           </span>
-          <span className="date-calendar__grid" role="grid">
-            {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((weekday) => (
-              <span className="date-calendar__weekday" key={weekday}>
-                {weekday}
-              </span>
-            ))}
-            {calendarDays.map((day, index) =>
-              day ? (
-                <button
-                  aria-label={`${day.toString().padStart(2, "0")}/${month.toString().padStart(2, "0")}/${year}`}
-                  aria-selected={dateValue === dayIso(day)}
-                  className={today === dayIso(day) ? "is-today" : undefined}
-                  key={`${year}-${month}-${day}`}
-                  onClick={() => chooseDate(dayIso(day))}
-                  role="gridcell"
-                  type="button"
-                >
-                  {day}
-                </button>
-              ) : (
-                <span aria-hidden="true" key={`empty-${index}`} />
-              ),
+          <CalendarGrid
+            label={monthTitle}
+            month={month}
+            renderDay={(day) => (
+              <button
+                aria-label={calendarDayLabel(dayIso(day))}
+                aria-selected={dateValue === dayIso(day)}
+                className={today === dayIso(day) ? "is-today" : undefined}
+                onClick={() => chooseDate(dayIso(day))}
+                role="gridcell"
+                type="button"
+              >
+                {day}
+              </button>
             )}
-          </span>
+            year={year}
+          />
           <button className="date-calendar__today" onClick={() => chooseDate(today)} type="button">
             Hoje
           </button>

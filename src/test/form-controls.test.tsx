@@ -78,7 +78,10 @@ describe("form controls", () => {
     const { container } = render(
       <form>
         <ClientCombobox
-          clients={[...clients, { id: "c", name: "Carla Ativa", status: "active", tradeName: null }]}
+          clients={[
+            ...clients,
+            { id: "c", name: "Carla Ativa", status: "active", tradeName: null },
+          ]}
         />
       </form>,
     );
@@ -127,7 +130,7 @@ describe("form controls", () => {
     expect(screen.getByLabelText("Vencimento")).toHaveValue("03/08/2026");
     await user.click(screen.getByLabelText("Vencimento"));
     expect(screen.getByRole("dialog")).toHaveTextContent("agosto de 2026");
-    await user.click(screen.getByRole("gridcell", { name: "15/08/2026" }));
+    await user.click(screen.getByRole("gridcell", { name: "15 de agosto de 2026" }));
     expect(screen.getByLabelText("Vencimento")).toHaveValue("15/08/2026");
     expect(container.querySelector<HTMLInputElement>('input[name="dueDate"]')).toHaveValue(
       "2026-08-15",
@@ -158,7 +161,7 @@ describe("form controls", () => {
     expect(field.validationMessage).toBe("Informe uma data válida no formato DD/MM/AAAA.");
 
     // O bloqueio ficava preso no campo: a data escolhida era válida e o envio não saía.
-    await user.click(screen.getByRole("gridcell", { name: "15/08/2026" }));
+    await user.click(screen.getByRole("gridcell", { name: "15 de agosto de 2026" }));
     expect(field).toHaveValue("15/08/2026");
     expect(field.checkValidity()).toBe(true);
   });
