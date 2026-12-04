@@ -89,3 +89,25 @@ export function percentToHundredths(value: string): number {
   if (!match) return 0;
   return Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
 }
+
+export type CommissionTerms = {
+  /** Percentual em pontos (2,5% = 2.5), com até duas casas. */
+  rate: number;
+  /** Limite mensal em reais, com até duas casas. */
+  threshold: number;
+};
+
+/**
+ * Lê os termos da calculadora para lembrar no cliente. Formato estrito, como os campos enviam
+ * ("10000.00" e "2.5"): o que não bate é ignorado, nunca arredondado para algo que a pessoa
+ * não digitou.
+ */
+export function readCommissionTerms(threshold: string, rate: string): CommissionTerms | null {
+  const thresholdMatch = /^(\d{1,13})(?:\.(\d{1,2}))?$/.exec(threshold.trim());
+  const rateHundredths = percentToHundredths(rate);
+  if (!thresholdMatch || rateHundredths <= 0 || rateHundredths > 10_000) return null;
+  return {
+    rate: rateHundredths / 100,
+    threshold: Number(`${thresholdMatch[1]}.${(thresholdMatch[2] ?? "").padEnd(2, "0")}`),
+  };
+}
