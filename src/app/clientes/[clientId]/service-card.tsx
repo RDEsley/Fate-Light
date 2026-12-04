@@ -234,11 +234,17 @@ export function ServiceCard({
             ) : null}
           </div>
         ) : null}
-        {service.promotionalPrice !== null ? (
-          <p className="service-note service-note--promo mt-3">
-            {pricing.promoActive
-              ? promoLabel
-              : `${service.promotionalPrice === 0 ? "Gratuito" : formatCurrency(service.promotionalPrice)} por ${service.promotionalCycles} ciclos · promoção concluída`}
+        {service.promotionalPrice !== null && pricing.promoActive ? (
+          <p className="service-note service-note--promo mt-3">{promoLabel}</p>
+        ) : null}
+        {/* Promoção já usada vira histórico discreto. Se o valor normal também é R$ 0, ela não
+            muda nada e só confundia ao lado do desconto integral. */}
+        {service.promotionalPrice !== null && !pricing.promoActive && pricing.amount > 0 ? (
+          <p className="service-note mt-2">
+            Promoção encerrada:{" "}
+            {service.promotionalPrice === 0
+              ? `${service.promotionalCycles} ciclo(s) gratuito(s)`
+              : `${service.promotionalCycles} ciclo(s) por ${formatCurrency(service.promotionalPrice)}`}
           </p>
         ) : null}
         {missingCycle ? (
