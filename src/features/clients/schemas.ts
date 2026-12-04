@@ -116,6 +116,7 @@ const clientFormSchema = z
       .toUpperCase()
       .pipe(z.union([z.literal(""), z.enum(brazilianStates)])),
     companyName: z.string().trim().max(160),
+    details: z.string().trim().max(10000),
     email: z.union([z.literal(""), z.string().trim().email().max(254)]),
     name: z.string().trim().min(2).max(160),
     notes: z.string().trim().max(5000),
@@ -173,6 +174,7 @@ export function parseClientForm(formData: FormData) {
     addressPostalCode: text("addressPostalCode"),
     addressRegion: text("addressRegion"),
     companyName: text("companyName"),
+    details: text("details"),
     email: text("email").trim().toLowerCase(),
     name: formData.get("name"),
     notes: text("notes"),
@@ -188,6 +190,7 @@ export function parseClientForm(formData: FormData) {
     data: {
       address_json: addressFrom(parsed.data),
       commercial_status: parsed.data.status,
+      details: optional(parsed.data.details),
       email: optional(parsed.data.email),
       // CPF identifica pessoa física; sem documento, o padrão continua sendo empresa.
       kind: parsed.data.taxId.length === 11 ? "person" : "company",
