@@ -108,8 +108,9 @@ export function ClientSummaryCard({
           },
         ]
       : []),
-    ...clientLinks.map((link) => ({
-      key: `link-${link.url}`,
+    ...clientLinks.map((link, index) => ({
+      // O índice evita chave repetida quando o mesmo endereço foi cadastrado duas vezes.
+      key: `link-${index}-${link.url}`,
       node: (
         <a href={`https://${link.url}`} rel="noreferrer noopener" target="_blank" title={link.url}>
           <Icon className="size-3.5" name="link" />
