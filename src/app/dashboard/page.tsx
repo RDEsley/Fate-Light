@@ -14,6 +14,7 @@ import {
   type DashboardPeriod,
 } from "@/features/mvp/format";
 import { preloadAttentionItems } from "@/features/alerts/attention";
+import { persistedToCents } from "@/features/mvp/money";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
 import { AlertList, type AlertItem } from "./alert-list";
@@ -142,7 +143,13 @@ export default async function DashboardPage({
 
   const ownReceived = Number(summary?.own_received ?? 0);
   const ownPending = Number(openSummary?.own_pending ?? 0);
-  const carriedPending = Math.max(0, ownPending - Number(summary?.own_pending ?? 0));
+  // Diferença em centavos inteiros: subtrair reais em ponto flutuante deixava resíduo.
+  const carriedPending =
+    Math.max(
+      0,
+      (persistedToCents(openSummary?.own_pending ?? 0) ?? 0) -
+        (persistedToCents(summary?.own_pending ?? 0) ?? 0),
+    ) / 100;
   const mediaPeriod = Number(summary?.media_period ?? 0);
   const expensesPaid = Number(summary?.expenses_paid ?? 0);
   const result = ownReceived - expensesPaid;
