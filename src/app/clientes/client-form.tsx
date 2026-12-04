@@ -12,6 +12,14 @@ import { Icon } from "@/components/ui/icon";
 import { MoneyField } from "@/components/ui/money-field";
 import { SelectField } from "@/components/ui/select-field";
 import { parseNewClientEntities } from "@/features/clients/entity-schemas";
+import {
+  brazilianStates,
+  formatTaxId,
+  isValidTaxId,
+  normalizePostalCode,
+  normalizeTaxId,
+  type ClientAddress,
+} from "@/features/clients/fiscal";
 import { validateClientLinks, type ClientLink } from "@/features/clients/schemas";
 import { clientStatusOptions } from "@/features/clients/status";
 import { formatCurrency, formatDatePtBr } from "@/features/mvp/format";
@@ -27,23 +35,61 @@ type ClientFormProps = {
   clientId?: string;
   submitLabel: string;
   values?: {
+    address: ClientAddress;
     companyName: string | null;
     email: string | null;
     links: ClientLink[];
     name: string;
     notes: string | null;
     phone: string | null;
+    responsibleName: string | null;
     status: string;
+    taxId: string | null;
     website: string | null;
   };
 };
+
+const addressFields = [
+  "addressPostalCode",
+  "addressLine1",
+  "addressLine2",
+  "addressDistrict",
+  "addressCity",
+  "addressRegion",
+] as const;
+
+/** Mesmas regras do servidor, com a explicação que o aviso genérico de lá não dá. */
+function validateFiscal(formData: FormData) {
+  const errors: Record<string, string> = {};
+  const text = (field: string) => String(formData.get(field) ?? "").trim();
+  const taxId = normalizeTaxId(text("taxId"));
+  if (taxId && !isValidTaxId(taxId)) {
+    errors.taxId = "CPF ou CNPJ inválido. Confira os dígitos (11 para CPF, 14 para CNPJ).";
+  }
+  const responsible = text("responsibleName");
+  if (responsible && (responsible.length < 2 || responsible.length > 120)) {
+    errors.responsibleName = "Use de 2 a 120 caracteres ou deixe em branco.";
+  }
+  const postalCode = text("addressPostalCode");
+  if (postalCode && !normalizePostalCode(postalCode)) {
+    errors.addressPostalCode = "Use o CEP com 8 dígitos, como 01310-100.";
+  }
+  const region = text("addressRegion").toUpperCase();
+  if (region && !(brazilianStates as readonly string[]).includes(region)) {
+    errors.addressRegion = "Use a sigla do estado, como SP.";
+  }
+  return errors;
+}
 
 /**
  * Regras entre campos, conferidas antes de ir ao servidor: link pela metade, empresa/marca
  * sem nome e histórico anterior com só o valor ou só a data.
  */
 function validateClient(formData: FormData) {
-  const errors: Record<string, string> = { ...validateClientLinks(formData) };
+  const errors: Record<string, string> = {
+    ...validateClientLinks(formData),
+    ...validateFiscal(formData),
+  };
   const entities = parseNewClientEntities(formData);
   if (!entities.success) Object.assign(errors, entities.fieldErrors);
 
@@ -66,6 +112,10 @@ export function ClientForm({ action, cancelHref, clientId, submitLabel, values }
   const [priorDate, setPriorDate] = useState(sent.text("priorRevenueDate"));
   const priorAmount = priorCents !== null && priorCents > 0 ? priorCents / 100 : 0;
   const priorPreviewReady = priorAmount > 0 && /^\d{4}-\d{2}-\d{2}$/.test(priorDate);
+  const address = values?.address ?? {};
+  // Endereço já salvo ou recusado no envio abre o bloco: esconder o que existe confunde.
+  const addressOpen =
+    Object.keys(address).length > 0 || addressFields.some((field) => sent.text(field) !== "");
 
   return (
     <Form action={formAction} className="grid gap-4" state={state} validate={validateClient}>
@@ -163,6 +213,110 @@ export function ClientForm({ action, cancelHref, clientId, submitLabel, values }
         >
           <ClientLinksField links={values?.links} />
         </FormSection>
+      </section>
+
+      <section className="panel-card">
+        <div className="section-heading mb-5">
+          <span className="section-heading__icon bg-positive-soft text-positive">
+            <Icon name="receipt" />
+          </span>
+          <div>
+            <h2>Dados fiscais</h2>
+            <p>Para emitir nota e montar contrato. Tudo opcional.</p>
+          </div>
+        </div>
+        <div className="form-grid sm:grid-cols-2">
+          <TextField
+            autoComplete="off"
+            defaultValue={sent.text("taxId", values?.taxId ? formatTaxId(values.taxId) : "")}
+            hint="Pode digitar com ou sem pontuação. Os dígitos verificadores são conferidos ao salvar."
+            inputMode="numeric"
+            label="CPF ou CNPJ"
+            maxLength={18}
+            name="taxId"
+            optional
+            placeholder="00.000.000/0000-00"
+          />
+          <TextField
+            autoComplete="off"
+            defaultValue={sent.text("responsibleName", values?.responsibleName ?? "")}
+            hint="Quem assina ou responde pelo contrato do lado do cliente."
+            label="Responsável"
+            maxLength={120}
+            name="responsibleName"
+            optional
+            placeholder="Ex.: Maria Souza"
+          />
+        </div>
+        <FormMore
+          className="mt-4"
+          defaultOpen={addressOpen}
+          description="Endereço de faturamento, como vai na nota fiscal."
+          icon="building"
+          title="Endereço"
+        >
+          <div className="form-grid sm:grid-cols-2 lg:grid-cols-6">
+            <TextField
+              autoComplete="off"
+              className="lg:col-span-2"
+              defaultValue={sent.text("addressPostalCode", address.postal_code ?? "")}
+              inputMode="numeric"
+              label="CEP"
+              maxLength={9}
+              name="addressPostalCode"
+              optional
+              placeholder="01310-100"
+            />
+            <TextField
+              autoComplete="off"
+              className="lg:col-span-4"
+              defaultValue={sent.text("addressLine1", address.line1 ?? "")}
+              label="Logradouro e número"
+              maxLength={160}
+              name="addressLine1"
+              optional
+              placeholder="Av. Paulista, 1000"
+            />
+            <TextField
+              autoComplete="off"
+              className="lg:col-span-2"
+              defaultValue={sent.text("addressLine2", address.line2 ?? "")}
+              label="Complemento"
+              maxLength={160}
+              name="addressLine2"
+              optional
+              placeholder="Sala 12"
+            />
+            <TextField
+              autoComplete="off"
+              className="lg:col-span-4"
+              defaultValue={sent.text("addressDistrict", address.district ?? "")}
+              label="Bairro"
+              maxLength={160}
+              name="addressDistrict"
+              optional
+            />
+            <TextField
+              autoComplete="off"
+              className="lg:col-span-4"
+              defaultValue={sent.text("addressCity", address.city ?? "")}
+              label="Cidade"
+              maxLength={160}
+              name="addressCity"
+              optional
+            />
+            <TextField
+              autoComplete="off"
+              className="lg:col-span-2"
+              defaultValue={sent.text("addressRegion", address.region ?? "")}
+              label="UF"
+              maxLength={2}
+              name="addressRegion"
+              optional
+              placeholder="SP"
+            />
+          </div>
+        </FormMore>
       </section>
 
       {editing ? null : (

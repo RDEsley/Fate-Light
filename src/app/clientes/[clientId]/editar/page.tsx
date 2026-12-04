@@ -7,6 +7,7 @@ import { z } from "zod";
 import { AccountShell } from "@/app/_components/account-shell";
 import { FormPanel } from "@/components/ui/form-panel";
 import { Icon } from "@/components/ui/icon";
+import { readClientAddress } from "@/features/clients/fiscal";
 import { readClientLinks } from "@/features/clients/schemas";
 import { ownRevenue } from "@/features/mvp/schemas";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
@@ -45,7 +46,7 @@ export default async function EditClientPage({ params, searchParams }: EditClien
     context.supabase
       .from("clients")
       .select(
-        "id, name, trade_name, email, phone, website, links, commercial_status, notes, archived_at",
+        "id, name, trade_name, tax_id, responsible_name, address_json, email, phone, website, links, commercial_status, notes, archived_at",
       )
       .eq("id", clientId.data)
       .eq("workspace_id", context.workspaceId)
@@ -147,13 +148,16 @@ export default async function EditClientPage({ params, searchParams }: EditClien
           clientId={client.id}
           submitLabel="Salvar cliente"
           values={{
+            address: readClientAddress(client.address_json),
             companyName: client.trade_name,
             email: client.email,
             links: readClientLinks(client.links),
             name: client.name,
             notes: client.notes,
             phone: client.phone,
+            responsibleName: client.responsible_name,
             status: client.commercial_status,
+            taxId: client.tax_id,
             website: client.website,
           }}
         />
