@@ -11,6 +11,7 @@ import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/modal";
 import { MoneyField } from "@/components/ui/money-field";
 import { SelectField } from "@/components/ui/select-field";
+import { additionalNatureOptions } from "@/features/mvp/additional-fee";
 import { persistedToCents } from "@/features/mvp/money";
 import { initialActionState, submittedValues } from "@/lib/forms/action-state";
 
@@ -29,15 +30,6 @@ export type EditableCharge = {
   mediaBudget: number | string;
   notes?: string | null;
 };
-
-const additionalNatureOptions = [
-  { description: "Soma na sua receita", label: "É minha receita", value: "revenue" },
-  {
-    description: "Dinheiro de terceiro; fica fora da receita",
-    label: "É repasse",
-    value: "passthrough",
-  },
-];
 
 /** Mesma regra do servidor: a cobrança precisa cobrar alguma coisa. */
 function validateCharge(formData: FormData): Record<string, string> {
