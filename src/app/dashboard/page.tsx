@@ -10,6 +10,7 @@ import {
   formatCurrency,
   formatDatePtBr,
   isoDateInTimeZone,
+  parseCustomRange,
   type DashboardPeriod,
 } from "@/features/mvp/format";
 import { preloadAttentionItems } from "@/features/alerts/attention";
@@ -17,6 +18,7 @@ import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
 import { AlertList, type AlertItem } from "./alert-list";
 import { FinancialPrivacy } from "./financial-privacy";
+import { PeriodRangePicker } from "./period-range-picker";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -31,18 +33,21 @@ const periods = [
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ period?: string }>;
+  searchParams: Promise<{ from?: string; period?: string; to?: string }>;
 }) {
-  const [{ period: requestedPeriod }, context] = await Promise.all([
+  const [{ from, period: requestedPeriod, to }, context] = await Promise.all([
     searchParams,
     requireWorkspaceContext(),
   ]);
   preloadAttentionItems(context);
-  const period: DashboardPeriod = periods.some(({ value }) => value === requestedPeriod)
-    ? (requestedPeriod as DashboardPeriod)
-    : "month";
+  const customRange = requestedPeriod === "custom" ? parseCustomRange(from, to) : null;
+  const period: DashboardPeriod = customRange
+    ? "custom"
+    : periods.some(({ value }) => value === requestedPeriod)
+      ? (requestedPeriod as DashboardPeriod)
+      : "month";
   const today = isoDateInTimeZone(context.workspaceTimezone);
-  const { dueEnd, end, start } = dashboardPeriodBounds(period, today);
+  const { dueEnd, end, start } = dashboardPeriodBounds(period, today, customRange);
   const nextWeek = addDays(today, 7);
   const nextMonth = addDays(today, 30);
   // O PostgREST corta a resposta em `max_rows` (1000). Uma consulta sem recorte de data
@@ -170,20 +175,12 @@ export default async function DashboardPage({
       title={`Olá, ${firstName}!`}
     >
       <div className="mb-5 flex flex-col gap-4 rounded-2xl border-2 border-slate-700/10 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3 px-1">
-          <span className="bg-brand-soft text-brand-strong grid size-10 place-items-center rounded-xl">
-            <Icon name="calendar" />
-          </span>
-          <div>
-            <p className="text-xs font-black tracking-wide uppercase">Período analisado</p>
-            <p className="text-muted text-xs">
-              {period === "all"
-                ? "Desde o primeiro registro"
-                : start.split("-").reverse().join("/")}{" "}
-              — {end.split("-").reverse().join("/")}
-            </p>
-          </div>
-        </div>
+        <PeriodRangePicker
+          end={end}
+          label={`${period === "all" ? "Desde o primeiro registro" : formatDatePtBr(start)} — ${formatDatePtBr(end)}`}
+          start={start}
+          today={today}
+        />
         <nav
           aria-label="Período do dashboard"
           className="grid grid-cols-2 gap-1 rounded-xl bg-[#eef1ed] p-1 sm:flex sm:flex-wrap"
@@ -302,7 +299,7 @@ export default async function DashboardPage({
                 </div>
               </div>
               <span className="bg-violet-soft text-violet rounded-full px-3 py-1 text-xs font-black">
-                {periods.find(({ value }) => value === period)?.label}
+                {periods.find(({ value }) => value === period)?.label ?? "Personalizado"}
               </span>
             </div>
             <div className="mt-7 space-y-5">

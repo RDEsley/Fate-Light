@@ -1,6 +1,7 @@
 import {
   addDays,
   dashboardPeriodBounds,
+  parseCustomRange,
   daysBetween,
   expiryLabel,
   formatCurrency,
@@ -154,6 +155,20 @@ describe("MVP financial boundaries", () => {
       end: today,
       start: "2026-07-31",
     });
+  });
+
+  it("usa o intervalo personalizado do dashboard só quando é válido", () => {
+    const range = parseCustomRange("2026-03-10", "2026-04-02");
+    expect(range).toEqual({ end: "2026-04-02", start: "2026-03-10" });
+    expect(dashboardPeriodBounds("custom", "2026-08-06", range)).toEqual({
+      dueEnd: "2026-04-02",
+      end: "2026-04-02",
+      start: "2026-03-10",
+    });
+    expect(parseCustomRange("2026-04-02", "2026-03-10")).toBeNull();
+    expect(parseCustomRange("2026-02-30", "2026-03-10")).toBeNull();
+    expect(parseCustomRange("10/03/2026", "2026-03-10")).toBeNull();
+    expect(parseCustomRange(undefined, "2026-03-10")).toBeNull();
   });
 
   it("aceita agendas simples do diário ao anual", () => {

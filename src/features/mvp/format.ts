@@ -104,7 +104,19 @@ export function looksLikeHost(value: string | null) {
   return Boolean(value && hostPattern.test(value.trim()));
 }
 
-export type DashboardPeriod = "30d" | "7d" | "90d" | "all" | "month";
+export type DashboardPeriod = "30d" | "7d" | "90d" | "all" | "custom" | "month";
+
+/** Intervalo escolhido no calendário, válido só com duas datas reais e início ≤ fim. */
+export function parseCustomRange(from: string | undefined, to: string | undefined) {
+  const toIso = (value: string | undefined) => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? "");
+    return match ? parseDatePtBr(`${match[3]}/${match[2]}/${match[1]}`) : null;
+  };
+  const start = toIso(from);
+  const end = toIso(to);
+  if (!start || !end || start > end) return null;
+  return { end, start };
+}
 
 /**
  * Janela de datas do dashboard. `start`/`end` valem para o que foi pago ou gerado no
@@ -114,7 +126,14 @@ export type DashboardPeriod = "30d" | "7d" | "90d" | "all" | "month";
  * era exatamente isso que fazia "Receita própria pendente" somar cobrança de fora do mês
  * escolhido, já que ela nunca respeitava `start`/`end` antes desta função existir.
  */
-export function dashboardPeriodBounds(period: DashboardPeriod, today = isoToday()) {
+export function dashboardPeriodBounds(
+  period: DashboardPeriod,
+  today = isoToday(),
+  custom?: { end: string; start: string } | null,
+) {
+  // Intervalo personalizado vale como foi escolhido: o vencimento pendente respeita o
+  // mesmo teto, como em "Este mês".
+  if (period === "custom" && custom) return { dueEnd: custom.end, ...custom };
   const month = monthBounds(new Date(`${today}T00:00:00.000Z`));
   const start =
     period === "all"
