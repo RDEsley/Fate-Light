@@ -264,14 +264,21 @@ export function AppFrame({
             )}
             <details className="group" data-tour="notifications">
               <summary
-                aria-label={`Notificações: ${unreadCount} novas, ${attentionTotal} abertas`}
                 className="cartoon-card relative grid size-10 cursor-pointer place-items-center"
                 onClick={markNotificationsSeen}
                 role="button"
               >
                 <Icon name="bell" />
+                {/* Nome em texto oculto, não em aria-label: o selo mostra "9+" e um rótulo
+                    diferente do que se vê quebra o comando de voz (WCAG 2.5.3). */}
+                <span className="sr-only">
+                  Notificações: {unreadCount} novas, {attentionTotal} abertas
+                </span>
                 {unreadCount ? (
-                  <span className="bg-negative absolute -top-1 -right-1 grid min-w-5 place-items-center rounded-full border-2 border-[#f3f2ec] px-1 text-[0.62rem] leading-4 font-black text-white">
+                  <span
+                    aria-hidden="true"
+                    className="bg-negative absolute -top-1 -right-1 grid min-w-5 place-items-center rounded-full border-2 border-[#f3f2ec] px-1 text-[0.62rem] leading-4 font-black text-white"
+                  >
                     {unreadCount > 9 ? "9+" : unreadCount}
                   </span>
                 ) : null}
