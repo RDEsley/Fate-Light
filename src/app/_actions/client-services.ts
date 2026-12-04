@@ -6,11 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { databaseErrorMessage, formErrors } from "@/features/mvp/messages";
-import {
-  clientServiceSchema,
-  identifierSchema,
-  serviceEntrySchema,
-} from "@/features/mvp/schemas";
+import { clientServiceSchema, identifierSchema, serviceEntrySchema } from "@/features/mvp/schemas";
 import { actionError, rejectSubmission, type ActionState } from "@/lib/forms/action-state";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
@@ -22,14 +18,25 @@ const serviceLabels = {
   name: "Nome do serviço",
 };
 
-/** Lê a entrada opcional; `null` quando o usuário não pediu cobrança de entrada. */
-function readServiceEntry(formData: FormData) {
+const entryOverlapMessage = "A entrada precisa vencer antes do primeiro vencimento do serviço.";
+
+/**
+ * Lê a entrada opcional; `null` quando o usuário não pediu cobrança de entrada. Ela cobre o
+ * período antes do primeiro ciclo: vencendo no dia do ciclo ou depois, cobraria o mesmo
+ * período duas vezes.
+ */
+function readServiceEntry(formData: FormData, firstDueDate: string) {
   if (formData.get("chargeEntry") !== "on") return { data: null, success: true as const };
   const parsed = serviceEntrySchema.safeParse({
     amount: formData.get("entryAmount"),
     dueDate: formData.get("entryDueDate"),
   });
-  if (parsed.success) return { data: parsed.data, success: true as const };
+  if (parsed.success) {
+    if (parsed.data.dueDate >= firstDueDate) {
+      return { fieldErrors: { entryDueDate: entryOverlapMessage }, success: false as const };
+    }
+    return { data: parsed.data, success: true as const };
+  }
   const fieldErrors: Record<string, string> = {};
   for (const issue of parsed.error.issues) {
     if (issue.path[0] === "amount") fieldErrors.entryAmount = "Informe o valor da entrada.";
@@ -83,7 +90,7 @@ export async function applyServiceToClient(
     const { fieldErrors, message } = formErrors(values.error, serviceLabels);
     return rejectSubmission(formData, message, fieldErrors);
   }
-  const entry = readServiceEntry(formData);
+  const entry = readServiceEntry(formData, values.data.nextDueDate);
   if (!entry.success) {
     return rejectSubmission(formData, "Revise a cobrança de entrada.", entry.fieldErrors);
   }

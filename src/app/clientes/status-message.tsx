@@ -63,7 +63,7 @@ const messages: Record<string, string> = {
   "service-created": "Serviço aplicado e cobrança criada.",
   "service-created-entry-failed":
     "Serviço aplicado, mas a cobrança de entrada não foi criada. Lance-a como cobrança avulsa.",
-  "service-created-with-entry": "Serviço aplicado com a cobrança de entrada e a do primeiro ciclo.",
+  "service-created-with-entry": "Serviço aplicado, com a cobrança de entrada criada à parte.",
   "service-delete-blocked":
     "Existe cobrança paga neste serviço. Encerre-o em vez de excluir para preservar o histórico.",
   "service-ended": "Serviço encerrado.",
