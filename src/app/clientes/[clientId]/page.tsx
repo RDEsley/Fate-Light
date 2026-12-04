@@ -12,6 +12,7 @@ import { Icon } from "@/components/ui/icon";
 import { OpenPanelLink } from "@/components/ui/open-panel-link";
 import { RecordList } from "@/components/ui/record-row";
 import { clientEntityTypeLabel } from "@/features/clients/entity-schemas";
+import { readClientLinks } from "@/features/clients/schemas";
 import { clientStatusInfo, isBillableClientStatus } from "@/features/clients/status";
 import { ClientStatusChip } from "@/features/clients/status-chip";
 import { toFiscalDocumentKind } from "@/features/documents/fiscal-document";
@@ -101,7 +102,9 @@ export default async function ClientDetailsPage({
   ] = await Promise.all([
     context.supabase
       .from("clients")
-      .select("id, name, trade_name, email, phone, website, commercial_status, notes, archived_at")
+      .select(
+        "id, name, trade_name, email, phone, website, links, commercial_status, notes, archived_at",
+      )
       .eq("id", clientId.data)
       .eq("workspace_id", context.workspaceId)
       .single(),
@@ -188,6 +191,7 @@ export default async function ClientDetailsPage({
 
   const statusInfo = clientStatusInfo(client.archived_at ? "archived" : client.commercial_status);
   const archived = Boolean(client.archived_at);
+  const clientLinks = readClientLinks(client.links);
   const billable = isBillableClientStatus(client.commercial_status) && !archived;
   const today = isoDateInTimeZone(context.workspaceTimezone);
   // O adicional declarado como receita entra aqui; como repasse, não (ADR-0018). Antes
@@ -361,11 +365,15 @@ export default async function ClientDetailsPage({
               <dd>{formatCurrency(pending)}</dd>
             </div>
           </dl>
-          {client.trade_name || client.email || client.phone || client.website ? (
+          {client.trade_name ||
+          client.email ||
+          client.phone ||
+          client.website ||
+          clientLinks.length ? (
             <dl className="client-detail-grid">
               {client.trade_name ? (
                 <div>
-                  <dt>Empresa</dt>
+                  <dt>Razão social ou nome fantasia</dt>
                   <dd>{client.trade_name}</dd>
                 </div>
               ) : null}
@@ -407,6 +415,22 @@ export default async function ClientDetailsPage({
                   </dd>
                 </div>
               ) : null}
+              {/* Os links extras do cadastro só apareciam no card da lista. */}
+              {clientLinks.map((link) => (
+                <div key={link.url}>
+                  <dt>{link.label}</dt>
+                  <dd>
+                    <a
+                      className="client-detail-link"
+                      href={`https://${link.url}`}
+                      rel="noreferrer noopener"
+                      target="_blank"
+                    >
+                      {link.url} <Icon className="size-3.5" name="link" />
+                    </a>
+                  </dd>
+                </div>
+              ))}
             </dl>
           ) : (
             <p className="text-muted self-center text-sm">
