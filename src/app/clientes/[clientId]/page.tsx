@@ -104,7 +104,7 @@ export default async function ClientDetailsPage({
     context.supabase
       .from("clients")
       .select(
-        "id, name, trade_name, tax_id, responsible_name, address_json, email, phone, website, links, commercial_status, notes, archived_at",
+        "id, name, trade_name, tax_id, responsible_name, address_json, email, phone, website, links, commercial_status, notes, details, archived_at",
       )
       .eq("id", clientId.data)
       .eq("workspace_id", context.workspaceId)
@@ -544,11 +544,26 @@ export default async function ClientDetailsPage({
               <Icon name="info" />
             </span>
             <div>
-              <h2>Observações</h2>
-              <p>Anotações que você registrou sobre este cliente.</p>
+              <h2>Observações de atenção</h2>
+              <p>O que você marcou para ficar de olho neste cliente.</p>
             </div>
           </div>
           <p className="client-notes">{client.notes}</p>
+        </section>
+      ) : null}
+
+      {client.details ? (
+        <section className="panel-card mt-4" id="descricao">
+          <div className="section-heading mb-3">
+            <span className="section-heading__icon bg-brand-soft text-brand-strong">
+              <Icon name="file" />
+            </span>
+            <div>
+              <h2>Descrição e acordos</h2>
+              <p>Contexto, combinados e histórico do relacionamento.</p>
+            </div>
+          </div>
+          <p className="client-details">{client.details}</p>
         </section>
       ) : null}
 

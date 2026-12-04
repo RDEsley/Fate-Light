@@ -46,7 +46,7 @@ export default async function EditClientPage({ params, searchParams }: EditClien
     context.supabase
       .from("clients")
       .select(
-        "id, name, trade_name, tax_id, responsible_name, address_json, email, phone, website, links, commercial_status, notes, archived_at",
+        "id, name, trade_name, tax_id, responsible_name, address_json, email, phone, website, links, commercial_status, notes, details, archived_at",
       )
       .eq("id", clientId.data)
       .eq("workspace_id", context.workspaceId)
@@ -150,6 +150,7 @@ export default async function EditClientPage({ params, searchParams }: EditClien
           values={{
             address: readClientAddress(client.address_json),
             companyName: client.trade_name,
+            details: client.details,
             email: client.email,
             links: readClientLinks(client.links),
             name: client.name,
