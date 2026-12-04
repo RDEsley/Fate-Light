@@ -105,8 +105,15 @@ function validateService(formData: FormData) {
   if (formData.get("discountType") === "fixed" && discountValue > listPrice) {
     errors.discountValue = "O desconto não pode ser maior que o valor cheio.";
   }
-  if (formData.get("chargeEntry") === "on" && !(Number(formData.get("entryAmount")) > 0)) {
-    errors.entryAmount = "Informe o valor da entrada.";
+  if (formData.get("chargeEntry") === "on") {
+    if (!(Number(formData.get("entryAmount")) > 0)) {
+      errors.entryAmount = "Informe o valor da entrada.";
+    }
+    const entryDueDate = String(formData.get("entryDueDate") ?? "");
+    // Vencer no dia do primeiro ciclo ou depois cobraria o mesmo período duas vezes.
+    if (entryDueDate && nextDueDate && entryDueDate >= nextDueDate) {
+      errors.entryDueDate = "A entrada precisa vencer antes do primeiro vencimento do serviço.";
+    }
   }
   return errors;
 }
