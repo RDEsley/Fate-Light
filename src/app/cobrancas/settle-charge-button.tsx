@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useFormStatus } from "react-dom";
 
 import { markChargePaid } from "@/app/_actions/mvp";
 import { SubmitButton } from "@/app/_components/submit-button";
@@ -27,17 +28,33 @@ import { PaymentDateField } from "./payment-date-field";
 export function SettleChargeButton({
   amountLabel,
   chargeId,
+  courtesy = false,
   description,
   returnTo,
 }: {
   amountLabel: string;
   chargeId: string;
+  /** Ciclo de R$ 0 (cortesia ou mês gratuito): não há pagamento a confirmar. */
+  courtesy?: boolean;
   description: string;
   returnTo: string;
 }) {
   const [open, setOpen] = useState(false);
   const [extraCents, setExtraCents] = useState(0);
   const close = () => setOpen(false);
+
+  // Sem dinheiro envolvido, forma de pagamento e comprovante seriam perguntas vazias: um clique
+  // registra o ciclo como cortesia, pela mesma baixa que avança a agenda do serviço.
+  if (courtesy) {
+    return (
+      <Form action={markChargePaid}>
+        <input name="id" type="hidden" value={chargeId} />
+        <input name="returnTo" type="hidden" value={returnTo} />
+        <input name="paymentMethod" type="hidden" value="Cortesia" />
+        <CourtesySubmit description={description} />
+      </Form>
+    );
+  }
 
   return (
     <>
@@ -125,5 +142,22 @@ export function SettleChargeButton({
         </Form>
       </Modal>
     </>
+  );
+}
+
+/** Botão próprio só para o nome acessível dizer qual ciclo é confirmado. */
+function CourtesySubmit({ description }: { description: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      aria-busy={pending || undefined}
+      aria-label={`Confirmar ciclo sem cobrança: ${description}`}
+      className="button button--ghost button--small"
+      disabled={pending}
+      title="Ciclo de R$ 0: registra o ciclo como cortesia e segue a agenda do serviço."
+      type="submit"
+    >
+      {pending ? "Confirmando…" : "Confirmar ciclo"}
+    </button>
   );
 }

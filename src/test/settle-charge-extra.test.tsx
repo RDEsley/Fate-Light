@@ -34,3 +34,25 @@ describe("SettleChargeButton: valor adicional", () => {
     expect(within(dialog).getByRole("note")).toHaveTextContent(/O valor da cobrança não muda/);
   });
 });
+
+describe("SettleChargeButton: ciclo de cortesia", () => {
+  it("confirma com um clique, sem diálogo de pagamento, como cortesia", () => {
+    const { container } = render(
+      <SettleChargeButton
+        amountLabel="Cortesia"
+        chargeId="11111111-1111-4111-8111-111111111111"
+        courtesy
+        description="Gestão de redes"
+        returnTo="/cobrancas"
+      />,
+    );
+
+    const button = screen.getByRole("button", {
+      name: "Confirmar ciclo sem cobrança: Gestão de redes",
+    });
+    expect(button).toHaveTextContent("Confirmar ciclo");
+    expect(button).toHaveAttribute("type", "submit");
+    expect(screen.queryByRole("button", { name: /Receber/ })).toBeNull();
+    expect(container.querySelector('input[name="paymentMethod"]')).toHaveValue("Cortesia");
+  });
+});

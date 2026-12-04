@@ -161,6 +161,24 @@ describe("charge row", () => {
     expect(chargeListColumns.split(/\s+(?![^(]*\))/)).toHaveLength(chargeListLabels.length);
   });
 
+  it("ciclo de R$ 0 vencido não aparece como dívida nem pede Receber", () => {
+    render(
+      <ChargeRow
+        charge={{ ...charge, companyRevenue: 0, grossTotal: 0, mediaBudget: 0 }}
+        returnTo="/cobrancas"
+        today={today}
+      />,
+    );
+
+    expect(screen.queryByText("Vencida")).toBeNull();
+    expect(screen.getByText("A confirmar")).toBeInTheDocument();
+    expect(document.getElementById(`charge-${charge.id}`)).toHaveAttribute("data-tone", "muted");
+    expect(screen.queryByRole("button", { name: /^Receber/ })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: `Confirmar ciclo sem cobrança: ${charge.description}` }),
+    ).toBeInTheDocument();
+  });
+
   it("resume a cobrança vencida e separa a receita da verba de mídia", () => {
     render(<ChargeRow charge={charge} returnTo="/cobrancas" today={today} />);
 
