@@ -701,6 +701,7 @@ export type Database = {
           commercial_status: string
           created_at: string
           created_by: string
+          details: string | null
           email: string | null
           id: string
           kind: string
@@ -723,6 +724,7 @@ export type Database = {
           commercial_status?: string
           created_at?: string
           created_by?: string
+          details?: string | null
           email?: string | null
           id?: string
           kind: string
@@ -745,6 +747,7 @@ export type Database = {
           commercial_status?: string
           created_at?: string
           created_by?: string
+          details?: string | null
           email?: string | null
           id?: string
           kind?: string
