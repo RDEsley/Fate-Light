@@ -105,6 +105,9 @@ function validateService(formData: FormData) {
   if (formData.get("discountType") === "fixed" && discountValue > listPrice) {
     errors.discountValue = "O desconto não pode ser maior que o valor cheio.";
   }
+  if (formData.get("chargeEntry") === "on" && !(Number(formData.get("entryAmount")) > 0)) {
+    errors.entryAmount = "Informe o valor da entrada.";
+  }
   return errors;
 }
 
@@ -171,6 +174,7 @@ export function ServiceApplicationForm({
     service?.adjustmentRate ? String(service.adjustmentRate) : "",
   );
 
+  const [chargeEntry, setChargeEntry] = useState(sent.checkbox("chargeEntry"));
   const [installments, setInstallments] = useState(String(service?.installmentCount ?? 1));
 
   const single = billingType === "single";
@@ -370,6 +374,33 @@ export function ServiceApplicationForm({
           </div>
         ) : null}
       </div>
+
+      {editing ? null : (
+        <ToggleCard
+          checked={chargeEntry}
+          description="Para cobrar na assinatura o período antes do primeiro vencimento. Vira uma cobrança avulsa e não muda a agenda do serviço."
+          name="chargeEntry"
+          onCheckedChange={setChargeEntry}
+          title="Cobrar uma entrada na assinatura"
+        >
+          {chargeEntry ? (
+            <div className="form-grid sm:grid-cols-2">
+              <MoneyField
+                defaultValue={sent.text("entryAmount")}
+                label="Valor da entrada"
+                name="entryAmount"
+                required
+              />
+              <DateField
+                defaultValue={sent.text("entryDueDate")}
+                label="Vencimento da entrada"
+                name="entryDueDate"
+                required
+              />
+            </div>
+          ) : null}
+        </ToggleCard>
+      )}
 
       <div aria-live="polite" className="price-summary">
         <div className="min-w-0">

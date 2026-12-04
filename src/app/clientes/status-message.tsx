@@ -61,6 +61,9 @@ const messages: Record<string, string> = {
     "Registro excluído, mas um anexo privado ficou pendente de limpeza.",
   restored: "Cliente desarquivado e de volta à operação.",
   "service-created": "Serviço aplicado e cobrança criada.",
+  "service-created-entry-failed":
+    "Serviço aplicado, mas a cobrança de entrada não foi criada. Lance-a como cobrança avulsa.",
+  "service-created-with-entry": "Serviço aplicado com a cobrança de entrada e a do primeiro ciclo.",
   "service-delete-blocked":
     "Existe cobrança paga neste serviço. Encerre-o em vez de excluir para preservar o histórico.",
   "service-ended": "Serviço encerrado.",
@@ -82,8 +85,9 @@ const messages: Record<string, string> = {
 
 export function ClientStatusMessage({ status }: { status?: string }) {
   const message = status ? messages[status] : undefined;
-  // Recebida com o anexo falhando: o pagamento valeu, então é aviso e não erro.
-  const proofOnlyFailed = status === "paid-proof-error";
+  // A ação principal valeu e só a parte secundária falhou (anexo, entrada): aviso, não erro.
+  const proofOnlyFailed =
+    status === "paid-proof-error" || status === "service-created-entry-failed";
   const isError =
     !proofOnlyFailed &&
     (status?.includes("error") ||
