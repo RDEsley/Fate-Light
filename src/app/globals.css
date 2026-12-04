@@ -1649,6 +1649,65 @@ summary::-webkit-details-marker {
   padding-inline: 0.8rem;
 }
 
+.date-calendar__grid button.is-in-range {
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+  border-radius: 0.3rem;
+}
+
+.period-picker {
+  position: relative;
+}
+
+.period-picker__trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 0.9rem;
+  padding: 0.15rem 0.5rem 0.15rem 0.25rem;
+  transition: background-color 150ms ease;
+}
+
+.period-picker__trigger:hover,
+.period-picker__trigger[aria-expanded="true"] {
+  background: #f4f6f3;
+}
+
+.period-picker__trigger:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.period-picker__summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+
+.period-picker__summary span {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  padding: 0.35rem 0.55rem;
+}
+
+.period-picker__summary small {
+  color: var(--muted);
+  font-size: 0.62rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.period-picker__summary strong {
+  font-size: 0.78rem;
+}
+
+.period-picker__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
 .client-combobox {
   /* Só eleva quando aberto: z-index fixo em todos os comboboxes fazia o de baixo
      (Cliente de origem) pintar por cima da lista do de cima (Cliente de destino). */
