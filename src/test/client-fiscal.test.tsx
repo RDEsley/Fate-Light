@@ -145,6 +145,7 @@ describe("formulário do cliente", () => {
         values={{
           address: { city: "Recife", region: "PE" },
           companyName: null,
+          details: null,
           email: null,
           links: [],
           name: "Cliente Fiscal",

@@ -37,6 +37,7 @@ type ClientFormProps = {
   values?: {
     address: ClientAddress;
     companyName: string | null;
+    details: string | null;
     email: string | null;
     links: ClientLink[];
     name: string;
@@ -343,21 +344,32 @@ export function ClientForm({ action, cancelHref, clientId, submitLabel, values }
             <Icon name="file" />
           </span>
           <div>
-            <h2>Observações e histórico</h2>
-            <p>Contexto que ajuda você a lembrar deste cliente depois.</p>
+            <h2>Descrição e observações</h2>
+            <p>O que você precisa lembrar deste cliente, separado do que pede atenção.</p>
           </div>
         </div>
         <div className="grid gap-4">
           <TextField
+            defaultValue={sent.text("details", values?.details ?? "")}
+            hint="Acordos, combinados, histórico e contexto do relacionamento. Fica na ficha do cliente e não marca o card com alerta."
+            label="Descrição e acordos"
+            maxLength={10000}
+            multiline
+            autoComplete="off"
+            name="details"
+            optional
+            placeholder="Ex.: reajuste anual em março, aprova peças com a Ana, prefere Pix…"
+          />
+          <TextField
             defaultValue={sent.text("notes", values?.notes ?? "")}
-            hint="Aparece em destaque na ficha do cliente, logo abaixo dos dados."
-            label="Observações"
+            hint="Use só para o que exige ficar de olho, como atraso recorrente ou pendência. Marca o card do cliente com um aviso e aparece em destaque na ficha."
+            label="Observações de atenção"
             maxLength={5000}
             multiline
             autoComplete="off"
             name="notes"
             optional
-            placeholder="Combinados, preferências, contexto do relacionamento…"
+            placeholder="Ex.: atrasa com frequência, aguardando contrato assinado…"
           />
           <FormMore
             description="Use somente se este cliente já pagava você antes de começar a usar o sistema."

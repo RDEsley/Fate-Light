@@ -24,8 +24,9 @@ const clientLabels = {
   addressLine2: "Complemento",
   addressPostalCode: "CEP",
   addressRegion: "UF",
-  description: "Observações",
+  details: "Descrição e acordos",
   name: "Nome do cliente",
+  notes: "Observações de atenção",
   responsibleName: "Responsável",
   taxId: "CPF ou CNPJ",
 };
