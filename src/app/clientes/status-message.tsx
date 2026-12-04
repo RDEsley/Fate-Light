@@ -42,6 +42,9 @@ const messages: Record<string, string> = {
   "invoice-unavailable": "Anexe a nota fiscal somente depois de marcar a conta como paga.",
   "invoice-uploaded": "Nota fiscal anexada e protegida no armazenamento privado.",
   "paid-proof": "Cobrança recebida e comprovante anexado.",
+  "paid-extra":
+    "Pagamento registrado com o valor adicional, lançado à parte e vinculado à cobrança.",
+  "extra-invalid": "Revise o valor adicional e a descrição. Nada foi recebido.",
   "paid-proof-error":
     "Cobrança recebida, mas o comprovante não foi anexado. Anexe de novo na própria cobrança.",
   "proof-deleted": "Comprovante removido com segurança.",

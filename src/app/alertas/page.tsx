@@ -50,6 +50,27 @@ const statusMessages: Record<string, { message: string; tone: "error" | "success
     message: "A nota fiscal ultrapassa o limite de 4 MB. Nada foi pago.",
     tone: "error",
   },
+  "extra-invalid": {
+    message: "Revise o valor adicional e a descrição. Nada foi recebido.",
+    tone: "error",
+  },
+  "paid-extra": {
+    message: "Pagamento registrado com o valor adicional, lançado à parte e vinculado à cobrança.",
+    tone: "success",
+  },
+  "paid-proof": { message: "Cobrança recebida e comprovante anexado.", tone: "success" },
+  "paid-proof-error": {
+    message: "Cobrança recebida, mas o comprovante não foi anexado. Anexe de novo em Cobranças.",
+    tone: "warning",
+  },
+  "proof-invalid": {
+    message: "Escolha um comprovante válido em PDF, JPEG, PNG ou WebP. Nada foi recebido.",
+    tone: "error",
+  },
+  "proof-too-large": {
+    message: "O comprovante ultrapassa o limite de 4 MB. Nada foi recebido.",
+    tone: "error",
+  },
   "payment-date-invalid": {
     message: "A data do pagamento não pode estar no futuro.",
     tone: "error",

@@ -327,6 +327,7 @@ export function buildDemoDataset(today: string) {
       notes: null,
       paid_at: null,
       payment_method: null,
+      source_charge_id: null,
       status: "pending",
       ...values,
     };
@@ -489,6 +490,17 @@ export function buildDemoDataset(today: string) {
       company_revenue: 780,
       description: "Manutenção do site da oficina",
       due_date: day(-36),
+    }),
+    // Extra recebido junto de um pagamento (ADR-0030): lançamento à parte, ligado à origem.
+    charge(19, {
+      additional_fee: 300,
+      client_id: client(1),
+      company_revenue: 0,
+      description: "Comissão por aumento de vendas",
+      due_date: day(-33),
+      notes: "Recebido junto de “Gestão de tráfego pago”.",
+      source_charge_id: id(6, 7),
+      ...paid(-33, "Pix"),
     }),
   ];
 
