@@ -68,6 +68,7 @@ export function ServiceCard({
   duration,
   entityName,
   service,
+  today,
 }: {
   catalog: CatalogServiceOption[];
   clientId: string;
@@ -81,8 +82,11 @@ export function ServiceCard({
     promotionalCyclesUsed: number;
     status: string;
   };
+  /** Hoje no fuso do workspace, para marcar o vencimento que já passou. */
+  today: string;
 }) {
   const [editing, setEditing] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
   const badge = stateBadges[service.status] ?? stateBadges.ended;
 
   if (editing) {
@@ -111,6 +115,14 @@ export function ServiceCard({
   // exclusão da cobrança ou dados antigos): o cartão avisa e oferece repor o ciclo.
   const missingCycle =
     service.status === "active" && service.billingType !== "single" && service.pendingCharges === 0;
+  // Data passada com cobrança aberta é atraso, não data desatualizada: a agenda só avança
+  // quando o ciclo é pago. Sem o aviso, "13/09" no cartão parecia erro do sistema.
+  const overdue =
+    service.status === "active" &&
+    service.pendingCharges > 0 &&
+    Boolean(service.nextDueDate) &&
+    (service.nextDueDate ?? "") < today;
+  const longNotes = (service.notes?.length ?? 0) > 180;
   const pricing = currentServiceOwnRevenue(service);
   const promoLabel = promotionalStatusLabel({
     promoActive: pricing.promoActive,
@@ -185,6 +197,9 @@ export function ServiceCard({
                   ? formatDatePtBr(service.nextDueDate)
                   : "Sem próxima data"}
             </dd>
+            {overdue ? (
+              <dd className="service-card__note text-negative font-bold">em atraso, não pago</dd>
+            ) : null}
           </div>
           <div>
             <dt>Tempo contratado</dt>
@@ -202,6 +217,23 @@ export function ServiceCard({
             ) : null}
           </div>
         </dl>
+        {service.notes ? (
+          <div className="service-note mt-3">
+            <p className={`whitespace-pre-line ${longNotes && !notesOpen ? "line-clamp-3" : ""}`}>
+              <strong>Observação:</strong> {service.notes}
+            </p>
+            {longNotes ? (
+              <button
+                aria-expanded={notesOpen}
+                className="text-brand-strong mt-1 text-xs font-bold"
+                onClick={() => setNotesOpen((current) => !current)}
+                type="button"
+              >
+                {notesOpen ? "Mostrar menos" : "Ler observação inteira"}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         {service.promotionalPrice !== null ? (
           <p className="service-note service-note--promo mt-3">
             {pricing.promoActive
