@@ -151,7 +151,9 @@ export function TextField({
       optional={optional}
     >
       {multiline ? (
-        <textarea {...shared} rows={rows} />
+        // Cresce com o conteúdo (até um teto, depois rola); onde não há suporte a
+        // field-sizing, continua a altura mínima com redimensionamento manual.
+        <textarea {...shared} className="max-h-[28rem] [field-sizing:content]" rows={rows} />
       ) : (
         <input {...shared} inputMode={inputMode} type={type} />
       )}
