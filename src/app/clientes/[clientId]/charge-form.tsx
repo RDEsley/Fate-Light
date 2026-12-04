@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 
 import { createCharge } from "@/app/_actions/mvp";
-import { FormActions, TextField, ToggleCard } from "@/components/ui/field";
+import { CheckboxField, FormActions, TextField, ToggleCard } from "@/components/ui/field";
 import { Form } from "@/components/ui/form";
 import { DateField, EntitySelect, type ClientEntityOption } from "@/components/ui/form-controls";
 import { FormMore } from "@/components/ui/form-panel";
@@ -17,6 +17,7 @@ import {
   commissionDaysProblem,
   computeExcessCommission,
   percentToHundredths,
+  type CommissionTerms,
 } from "@/features/mvp/commission";
 import { formatCurrency, formatPercent } from "@/features/mvp/format";
 import { centsToCanonical, persistedToCents } from "@/features/mvp/money";
@@ -46,6 +47,7 @@ export function ChargeForm({
   defaultServiceId,
   entities = [],
   returnTo,
+  savedCommission = null,
   services,
 }: {
   clientId: string;
@@ -53,6 +55,8 @@ export function ChargeForm({
   defaultServiceId?: string;
   entities?: ClientEntityOption[];
   returnTo?: string;
+  /** Limite e percentual lembrados no cliente na última comissão calculada. */
+  savedCommission?: CommissionTerms | null;
   services: { id: string; name: string }[];
 }) {
   const [state, formAction] = useActionState(createCharge, initialActionState);
@@ -70,10 +74,19 @@ export function ChargeForm({
   const [baseCents, setBaseCents] = useState<number | null>(
     persistedToCents(sent.text("commissionBase")),
   );
-  const [thresholdCents, setThresholdCents] = useState<number | null>(
-    persistedToCents(sent.text("commissionThreshold")),
+  // Depois de uma recusa vale o que foi enviado; antes, os termos lembrados no cliente.
+  const thresholdDefault = sent.text(
+    "commissionThreshold",
+    savedCommission ? String(savedCommission.threshold) : "",
   );
-  const [rate, setRate] = useState(sent.text("commissionRate"));
+  const rateDefault = sent.text(
+    "commissionRate",
+    savedCommission ? String(savedCommission.rate) : "",
+  );
+  const [thresholdCents, setThresholdCents] = useState<number | null>(
+    persistedToCents(thresholdDefault),
+  );
+  const [rate, setRate] = useState(rateDefault);
   const [coveredDays, setCoveredDays] = useState(sent.text("commissionCoveredDays"));
   const [monthDays, setMonthDays] = useState(sent.text("commissionMonthDays"));
   const [revenueCents, setRevenueCents] = useState<number | null>(
@@ -197,13 +210,13 @@ export function ChargeForm({
                 onCentsChange={setBaseCents}
               />
               <MoneyField
-                defaultValue={sent.text("commissionThreshold")}
+                defaultValue={thresholdDefault}
                 label="Limite mensal"
                 name="commissionThreshold"
                 onCentsChange={setThresholdCents}
               />
               <PercentField
-                defaultValue={sent.text("commissionRate")}
+                defaultValue={rateDefault}
                 label="Percentual"
                 name="commissionRate"
                 onCanonicalChange={setRate}
@@ -228,6 +241,17 @@ export function ChargeForm({
                 optional
               />
             </div>
+            <CheckboxField
+              defaultChecked={state.status === "idle" || sent.checkbox("commissionRemember")}
+              name="commissionRemember"
+            >
+              Lembrar limite e percentual para este cliente
+              <span className="text-muted block text-xs">
+                {savedCommission
+                  ? "Limite e percentual vieram do cadastro do cliente. Mudou o contrato? Altere aqui e salve."
+                  : "No próximo mês a calculadora já abre com eles preenchidos."}
+              </span>
+            </CheckboxField>
             {daysProblem ? (
               <p className="helper-note" role="alert">
                 <Icon className="size-4" name="info" />
