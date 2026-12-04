@@ -17,7 +17,18 @@ import { rejectSubmission, type ActionState } from "@/lib/forms/action-state";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
 /** "Nome" aqui é o do cliente. */
-const clientLabels = { description: "Observações", name: "Nome do cliente" };
+const clientLabels = {
+  addressCity: "Cidade",
+  addressDistrict: "Bairro",
+  addressLine1: "Logradouro e número",
+  addressLine2: "Complemento",
+  addressPostalCode: "CEP",
+  addressRegion: "UF",
+  description: "Observações",
+  name: "Nome do cliente",
+  responsibleName: "Responsável",
+  taxId: "CPF ou CNPJ",
+};
 const priorRevenueLabels = {
   priorRevenue: "Total já recebido",
   priorRevenueDate: "Data de referência",
