@@ -59,7 +59,10 @@ export function scrollPopoverIntoView(element: HTMLElement | null) {
   window.requestAnimationFrame(() => {
     const rect = element.getBoundingClientRect();
     const margin = 16;
-    if (rect.bottom <= window.innerHeight - margin && rect.top >= margin) return;
+    // O `scroll-margin-bottom` do popover reserva a barra inferior do celular: sem ele o
+    // botão Aplicar do calendário ficava escondido atrás da navegação fixa.
+    const bottomMargin = parseFloat(getComputedStyle(element).scrollMarginBottom) || margin;
+    if (rect.bottom <= window.innerHeight - bottomMargin && rect.top >= margin) return;
     element.scrollIntoView({
       behavior: prefersReducedMotion() ? "auto" : "smooth",
       block: "nearest",
