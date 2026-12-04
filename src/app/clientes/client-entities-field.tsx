@@ -31,6 +31,7 @@ export function ClientEntitiesField() {
             fieldKey={`entityName:${index}`}
             label="Nome da empresa ou marca"
             maxLength={160}
+            autoComplete="off"
             name="entityName"
             onValueChange={(value) => update(row.key, "name", value)}
             placeholder="Ex.: Padaria do Bairro"

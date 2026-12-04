@@ -32,6 +32,7 @@ export function ClientLinksField({ links = [] }: { links?: ClientLink[] }) {
             fieldKey={`linkLabel:${index}`}
             label="Nome do link"
             maxLength={40}
+            autoComplete="off"
             name="linkLabel"
             onValueChange={(value) => update(row.key, "label", value)}
             placeholder="Ex.: Painel do registrador"
@@ -41,6 +42,7 @@ export function ClientLinksField({ links = [] }: { links?: ClientLink[] }) {
             fieldKey={`linkUrl:${index}`}
             label="Endereço"
             maxLength={253}
+            autoComplete="off"
             name="linkUrl"
             onValueChange={(value) => update(row.key, "url", value)}
             placeholder="Ex.: painel.registrador.com/cliente"
