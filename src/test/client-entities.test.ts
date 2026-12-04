@@ -164,6 +164,56 @@ describe("empresas e marcas do cliente", () => {
     expect(payload.client_service_id).toBeNull();
   });
 
+  it("lembra limite e percentual da comissão no cliente, filtrando pelo workspace", async () => {
+    const update = vi.fn();
+    const filters: [string, string][] = [];
+    const updateChain = {
+      eq: vi.fn((column: string, value: string) => {
+        filters.push([column, value]);
+        return updateChain;
+      }),
+    };
+    update.mockReturnValue(updateChain);
+    mocks.from.mockImplementation((table: string) =>
+      table === "clients" ? { update } : insertChain(),
+    );
+
+    await expect(
+      createCharge(
+        initialActionState,
+        chargeForm({
+          commissionCalculator: "on",
+          commissionRate: "2.5",
+          commissionRemember: "on",
+          commissionThreshold: "10000.00",
+        }),
+      ),
+    ).rejects.toThrow(/REDIRECT:/);
+
+    expect(update).toHaveBeenCalledWith({ commission_rate: 2.5, commission_threshold: 10000 });
+    expect(filters).toEqual([
+      ["id", clientId],
+      ["workspace_id", workspaceId],
+    ]);
+  });
+
+  it("não grava os termos quando a pessoa desmarca Lembrar", async () => {
+    mocks.from.mockImplementation(() => insertChain());
+
+    await expect(
+      createCharge(
+        initialActionState,
+        chargeForm({
+          commissionCalculator: "on",
+          commissionRate: "2.5",
+          commissionThreshold: "10000.00",
+        }),
+      ),
+    ).rejects.toThrow(/REDIRECT:/);
+
+    expect(mocks.from).not.toHaveBeenCalledWith("clients");
+  });
+
   it("mantém a cobrança geral quando nenhuma empresa/marca é escolhida", async () => {
     mocks.from.mockImplementation(() => insertChain());
 

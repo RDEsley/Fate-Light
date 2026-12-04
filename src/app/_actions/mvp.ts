@@ -25,6 +25,7 @@ import {
   serviceStateSchema,
   settlementExtraSchema,
 } from "@/features/mvp/schemas";
+import { readCommissionTerms } from "@/features/mvp/commission";
 import { isoDateInTimeZone } from "@/features/mvp/format";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { revalidateFinancialSurfaces } from "@/lib/cache/revalidate-financial-surfaces";
@@ -292,6 +293,31 @@ export async function deletePaidFinancialRecord(formData: FormData) {
   statusRedirect(returnTo, storageCleanupFailed ? "paid-deleted-storage-pending" : "paid-deleted");
 }
 
+/**
+ * Guarda limite e percentual da calculadora no cliente, para o mês seguinte já vir preenchido.
+ * É conveniência: a cobrança já foi gravada, então uma falha aqui não a desfaz nem a esconde.
+ * O filtro por workspace repete a RLS, como em toda escrita deste arquivo.
+ */
+async function rememberCommissionTerms(
+  supabase: Awaited<ReturnType<typeof requireWorkspaceContext>>["supabase"],
+  workspaceId: string,
+  clientId: string,
+  formData: FormData,
+) {
+  if (formData.get("commissionCalculator") !== "on") return;
+  if (formData.get("commissionRemember") !== "on") return;
+  const terms = readCommissionTerms(
+    String(formData.get("commissionThreshold") ?? ""),
+    String(formData.get("commissionRate") ?? ""),
+  );
+  if (!terms) return;
+  await supabase
+    .from("clients")
+    .update({ commission_rate: terms.rate, commission_threshold: terms.threshold })
+    .eq("id", clientId)
+    .eq("workspace_id", workspaceId);
+}
+
 export async function createCharge(_state: ActionState, formData: FormData): Promise<ActionState> {
   const values = chargeSchema.safeParse({
     additionalFee: formData.get("additionalFee"),
@@ -356,6 +382,7 @@ export async function createCharge(_state: ActionState, formData: FormData): Pro
     .select("id")
     .single();
   if (error || !data) return rejectSubmission(formData, databaseErrorMessage(error));
+  await rememberCommissionTerms(supabase, workspaceId, values.data.clientId, formData);
   revalidateFinancialSurfaces({ clientId: values.data.clientId, includeCharges: true });
   if (returnTo.startsWith("/clientes/")) {
     statusRedirect(returnTo, "charge-created");
