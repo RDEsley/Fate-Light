@@ -13,8 +13,12 @@ import { SelectField } from "@/components/ui/select-field";
 import { IntegerField } from "@/components/ui/integer-field";
 import { PercentField } from "@/components/ui/percent-field";
 import { additionalNatureOptions } from "@/features/mvp/additional-fee";
-import { computeExcessCommission, percentToHundredths } from "@/features/mvp/commission";
-import { formatCurrency } from "@/features/mvp/format";
+import {
+  commissionDaysProblem,
+  computeExcessCommission,
+  percentToHundredths,
+} from "@/features/mvp/commission";
+import { formatCurrency, formatPercent } from "@/features/mvp/format";
 import { centsToCanonical, persistedToCents } from "@/features/mvp/money";
 import { paymentMethodOptions } from "@/features/mvp/payment-methods";
 import { initialActionState, submittedValues } from "@/lib/forms/action-state";
@@ -60,21 +64,40 @@ export function ChargeForm({
   const [additionalCents, setAdditionalCents] = useState<number | null>(
     persistedToCents(sent.text("additionalFee")),
   );
-  const [commission, setCommission] = useState(false);
-  const [baseCents, setBaseCents] = useState<number | null>(null);
-  const [thresholdCents, setThresholdCents] = useState<number | null>(null);
-  const [rate, setRate] = useState("");
-  const [coveredDays, setCoveredDays] = useState("");
-  const [monthDays, setMonthDays] = useState("");
-  // "Usar este valor" remonta descrição e receita com o resultado do cálculo.
-  const [filled, setFilled] = useState({ description: "", key: 0, revenue: "" });
+  // Os campos da calculadora vão junto no envio (o servidor os ignora): após uma recusa
+  // voltam preenchidos e o resultado mostrado continua batendo com o que está na tela.
+  const [commission, setCommission] = useState(sent.checkbox("commissionCalculator"));
+  const [baseCents, setBaseCents] = useState<number | null>(
+    persistedToCents(sent.text("commissionBase")),
+  );
+  const [thresholdCents, setThresholdCents] = useState<number | null>(
+    persistedToCents(sent.text("commissionThreshold")),
+  );
+  const [rate, setRate] = useState(sent.text("commissionRate"));
+  const [coveredDays, setCoveredDays] = useState(sent.text("commissionCoveredDays"));
+  const [monthDays, setMonthDays] = useState(sent.text("commissionMonthDays"));
+  const [revenueCents, setRevenueCents] = useState<number | null>(
+    persistedToCents(sent.text("companyRevenue")),
+  );
+  // "Usar" remonta descrição e receita com o cálculo. Vale só enquanto não houver envio
+  // mais novo: depois de uma recusa, o que a pessoa enviou volta a ter prioridade.
+  const [filled, setFilled] = useState<{
+    cents: number;
+    description: string;
+    key: number;
+    state: typeof state;
+  } | null>(null);
+  const currentFill = filled !== null && filled.state === state ? filled : null;
   const rateHundredths = percentToHundredths(rate);
+  const coveredDaysValue = Number(coveredDays) || null;
+  const monthDaysValue = Number(monthDays) || null;
+  const daysProblem = commissionDaysProblem(coveredDaysValue, monthDaysValue);
   const commissionResult =
     baseCents !== null && thresholdCents !== null && rateHundredths > 0
       ? computeExcessCommission({
           baseCents,
-          coveredDays: Number(coveredDays) || null,
-          monthDays: Number(monthDays) || null,
+          coveredDays: coveredDaysValue,
+          monthDays: monthDaysValue,
           rateHundredths,
           thresholdCents,
         })
@@ -82,13 +105,22 @@ export function ChargeForm({
   const useCommission = () => {
     if (!commissionResult || commissionResult.commissionCents === 0) return;
     setFilled((current) => ({
-      description: `Comissão ${rate.replace(".", ",")}% sobre excedente de ${formatCurrency(
+      cents: commissionResult.commissionCents,
+      description: `Comissão ${formatPercent(rateHundredths / 100)} sobre o excedente de ${formatCurrency(
         commissionResult.thresholdCents / 100,
       )}`,
-      key: current.key + 1,
-      revenue: centsToCanonical(commissionResult.commissionCents),
+      key: (current?.key ?? 0) + 1,
+      state,
     }));
+    setRevenueCents(commissionResult.commissionCents);
   };
+  // Receita diferente da comissão calculada: aviso visível, nunca correção silenciosa.
+  const revenueMismatch =
+    commission &&
+    commissionResult !== null &&
+    commissionResult.commissionCents > 0 &&
+    filled !== null &&
+    revenueCents !== commissionResult.commissionCents;
   const hasEntities = entities.some((entity) => entity.clientId === clientId);
   const hasAdditional = additionalCents !== null && additionalCents > 0;
 
@@ -110,8 +142,10 @@ export function ChargeForm({
       <div className="form-grid sm:grid-cols-2 lg:grid-cols-12">
         <TextField
           className={hasEntities ? "sm:col-span-2 lg:col-span-8" : "sm:col-span-2 lg:col-span-6"}
-          defaultValue={filled.description || sent.text("description", defaultDescription)}
-          key={`description-${filled.key}`}
+          defaultValue={
+            currentFill ? currentFill.description : sent.text("description", defaultDescription)
+          }
+          key={`description-${filled?.key ?? 0}`}
           label="Descrição"
           maxLength={200}
           minLength={2}
@@ -127,11 +161,14 @@ export function ChargeForm({
         />
         <MoneyField
           className={hasEntities ? "lg:col-span-6" : "lg:col-span-3"}
-          defaultValue={filled.revenue || sent.text("companyRevenue")}
-          key={`revenue-${filled.key}`}
+          defaultValue={
+            currentFill ? centsToCanonical(currentFill.cents) : sent.text("companyRevenue")
+          }
+          key={`revenue-${filled?.key ?? 0}`}
           hint="O que fica com você. É este valor que entra nos relatórios de faturamento."
           label="Receita própria"
           name="companyRevenue"
+          onCentsChange={setRevenueCents}
         />
         <DateField
           className={hasEntities ? "lg:col-span-6" : "lg:col-span-3"}
@@ -153,22 +190,26 @@ export function ChargeForm({
           <div className="grid gap-3">
             <div className="form-grid sm:grid-cols-2 lg:grid-cols-3">
               <MoneyField
+                defaultValue={sent.text("commissionBase")}
                 hint="Quanto o cliente faturou no período de referência."
                 label="Faturamento do mês"
                 name="commissionBase"
                 onCentsChange={setBaseCents}
               />
               <MoneyField
+                defaultValue={sent.text("commissionThreshold")}
                 label="Limite mensal"
                 name="commissionThreshold"
                 onCentsChange={setThresholdCents}
               />
               <PercentField
+                defaultValue={sent.text("commissionRate")}
                 label="Percentual"
                 name="commissionRate"
                 onCanonicalChange={setRate}
               />
               <IntegerField
+                defaultValue={sent.text("commissionCoveredDays")}
                 hint="Só no primeiro período, quando ele não cobre o mês inteiro. O limite fica proporcional."
                 label="Dias cobertos"
                 max={31}
@@ -178,6 +219,7 @@ export function ChargeForm({
                 optional
               />
               <IntegerField
+                defaultValue={sent.text("commissionMonthDays")}
                 label="Dias do mês"
                 max={31}
                 min={28}
@@ -186,6 +228,28 @@ export function ChargeForm({
                 optional
               />
             </div>
+            {daysProblem ? (
+              <p className="helper-note" role="alert">
+                <Icon className="size-4" name="info" />
+                <span>
+                  {daysProblem === "missing-month-days"
+                    ? "Informe também os dias do mês para calcular o limite proporcional."
+                    : daysProblem === "month-days"
+                      ? "Dias do mês deve ficar entre 28 e 31."
+                      : "Dias cobertos deve ficar entre 1 e os dias do mês."}
+                </span>
+              </p>
+            ) : null}
+            {revenueMismatch ? (
+              <p className="helper-note" role="alert">
+                <Icon className="size-4" name="info" />
+                <span>
+                  A receita própria está em{" "}
+                  <strong>{formatCurrency((revenueCents ?? 0) / 100)}</strong>, diferente da
+                  comissão calculada agora. Clique em &quot;Usar&quot; de novo se o cálculo mudou.
+                </span>
+              </p>
+            ) : null}
             {commissionResult ? (
               <div aria-live="polite" className="price-summary">
                 <div className="min-w-0">
@@ -200,7 +264,11 @@ export function ChargeForm({
                   </span>
                 </div>
                 {commissionResult.commissionCents > 0 ? (
-                  <button className="button button--secondary" onClick={useCommission} type="button">
+                  <button
+                    className="button button--secondary"
+                    onClick={useCommission}
+                    type="button"
+                  >
                     Usar {formatCurrency(commissionResult.commissionCents / 100)}
                   </button>
                 ) : null}
