@@ -10,8 +10,12 @@ import { FormMore } from "@/components/ui/form-panel";
 import { Icon } from "@/components/ui/icon";
 import { MoneyField } from "@/components/ui/money-field";
 import { SelectField } from "@/components/ui/select-field";
+import { IntegerField } from "@/components/ui/integer-field";
+import { PercentField } from "@/components/ui/percent-field";
 import { additionalNatureOptions } from "@/features/mvp/additional-fee";
-import { persistedToCents } from "@/features/mvp/money";
+import { computeExcessCommission, percentToHundredths } from "@/features/mvp/commission";
+import { formatCurrency } from "@/features/mvp/format";
+import { centsToCanonical, persistedToCents } from "@/features/mvp/money";
 import { paymentMethodOptions } from "@/features/mvp/payment-methods";
 import { initialActionState, submittedValues } from "@/lib/forms/action-state";
 
@@ -56,6 +60,35 @@ export function ChargeForm({
   const [additionalCents, setAdditionalCents] = useState<number | null>(
     persistedToCents(sent.text("additionalFee")),
   );
+  const [commission, setCommission] = useState(false);
+  const [baseCents, setBaseCents] = useState<number | null>(null);
+  const [thresholdCents, setThresholdCents] = useState<number | null>(null);
+  const [rate, setRate] = useState("");
+  const [coveredDays, setCoveredDays] = useState("");
+  const [monthDays, setMonthDays] = useState("");
+  // "Usar este valor" remonta descrição e receita com o resultado do cálculo.
+  const [filled, setFilled] = useState({ description: "", key: 0, revenue: "" });
+  const rateHundredths = percentToHundredths(rate);
+  const commissionResult =
+    baseCents !== null && thresholdCents !== null && rateHundredths > 0
+      ? computeExcessCommission({
+          baseCents,
+          coveredDays: Number(coveredDays) || null,
+          monthDays: Number(monthDays) || null,
+          rateHundredths,
+          thresholdCents,
+        })
+      : null;
+  const useCommission = () => {
+    if (!commissionResult || commissionResult.commissionCents === 0) return;
+    setFilled((current) => ({
+      description: `Comissão ${rate.replace(".", ",")}% sobre excedente de ${formatCurrency(
+        commissionResult.thresholdCents / 100,
+      )}`,
+      key: current.key + 1,
+      revenue: centsToCanonical(commissionResult.commissionCents),
+    }));
+  };
   const hasEntities = entities.some((entity) => entity.clientId === clientId);
   const hasAdditional = additionalCents !== null && additionalCents > 0;
 
@@ -77,7 +110,8 @@ export function ChargeForm({
       <div className="form-grid sm:grid-cols-2 lg:grid-cols-12">
         <TextField
           className={hasEntities ? "sm:col-span-2 lg:col-span-8" : "sm:col-span-2 lg:col-span-6"}
-          defaultValue={sent.text("description", defaultDescription)}
+          defaultValue={filled.description || sent.text("description", defaultDescription)}
+          key={`description-${filled.key}`}
           label="Descrição"
           maxLength={200}
           minLength={2}
@@ -93,7 +127,8 @@ export function ChargeForm({
         />
         <MoneyField
           className={hasEntities ? "lg:col-span-6" : "lg:col-span-3"}
-          defaultValue={sent.text("companyRevenue")}
+          defaultValue={filled.revenue || sent.text("companyRevenue")}
+          key={`revenue-${filled.key}`}
           hint="O que fica com você. É este valor que entra nos relatórios de faturamento."
           label="Receita própria"
           name="companyRevenue"
@@ -106,6 +141,74 @@ export function ChargeForm({
           required
         />
       </div>
+
+      <ToggleCard
+        checked={commission}
+        description="Para contratos com % sobre o que passar de um limite mensal. Informe o faturamento do mês e o sistema calcula a receita."
+        name="commissionCalculator"
+        onCheckedChange={setCommission}
+        title="Calcular comissão sobre excedente"
+      >
+        {commission ? (
+          <div className="grid gap-3">
+            <div className="form-grid sm:grid-cols-2 lg:grid-cols-3">
+              <MoneyField
+                hint="Quanto o cliente faturou no período de referência."
+                label="Faturamento do mês"
+                name="commissionBase"
+                onCentsChange={setBaseCents}
+              />
+              <MoneyField
+                label="Limite mensal"
+                name="commissionThreshold"
+                onCentsChange={setThresholdCents}
+              />
+              <PercentField
+                label="Percentual"
+                name="commissionRate"
+                onCanonicalChange={setRate}
+              />
+              <IntegerField
+                hint="Só no primeiro período, quando ele não cobre o mês inteiro. O limite fica proporcional."
+                label="Dias cobertos"
+                max={31}
+                min={1}
+                name="commissionCoveredDays"
+                onValueChange={setCoveredDays}
+                optional
+              />
+              <IntegerField
+                label="Dias do mês"
+                max={31}
+                min={28}
+                name="commissionMonthDays"
+                onValueChange={setMonthDays}
+                optional
+              />
+            </div>
+            {commissionResult ? (
+              <div aria-live="polite" className="price-summary">
+                <div className="min-w-0">
+                  <span className="price-summary__label">
+                    <Icon className="size-4" name="receipt" />
+                    {commissionResult.commissionCents > 0 ? "Comissão do período" : "Sem excedente"}
+                  </span>
+                  <span className="price-summary__note">
+                    {commissionResult.commissionCents > 0
+                      ? `${formatCurrency(commissionResult.excessCents / 100)} acima do limite de ${formatCurrency(commissionResult.thresholdCents / 100)}`
+                      : `O faturamento não passou de ${formatCurrency(commissionResult.thresholdCents / 100)}: não há comissão a cobrar.`}
+                  </span>
+                </div>
+                {commissionResult.commissionCents > 0 ? (
+                  <button className="button button--secondary" onClick={useCommission} type="button">
+                    Usar {formatCurrency(commissionResult.commissionCents / 100)}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </ToggleCard>
 
       <ToggleCard
         checked={alreadyPaid}
