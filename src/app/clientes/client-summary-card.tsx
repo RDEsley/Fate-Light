@@ -2,6 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
+import { useId, useState, type ReactNode } from "react";
 
 import { restoreClient } from "@/app/clientes/actions";
 import { ClientCardStatusMenu } from "@/app/clientes/client-card-status-menu";
@@ -35,6 +36,9 @@ export type ClientSummaryCardProps = {
  * Card da lista: área vazia abre a ficha; indicadores e contatos são atalhos
  * próprios, com z-index acima do link esticado (sem âncoras aninhadas).
  */
+/** Contatos sempre à vista; o resto fica atrás de "Mais", para os cards terem a mesma altura. */
+const visibleContacts = 2;
+
 export function ClientSummaryCard({
   activeServices,
   clientId,
@@ -54,14 +58,69 @@ export function ClientSummaryCard({
   website,
 }: ClientSummaryCardProps) {
   const statusInfo = clientStatusInfo(status);
+  const moreId = useId();
+  const [showAllContacts, setShowAllContacts] = useState(false);
   const detailHref = `/clientes/${clientId}` as Route;
   const clientLinks = readClientLinks(links) as ClientLink[];
-  const hasContact =
-    Boolean(email) ||
-    Boolean(phone) ||
-    Boolean(website) ||
-    Boolean(notes) ||
-    clientLinks.length > 0;
+  // Telefone e e-mail primeiro: são o que mais se usa direto do card.
+  const contacts: Array<{ key: string; node: ReactNode }> = [
+    ...(phone
+      ? [
+          {
+            key: "phone",
+            node: (
+              <a href={`tel:${phone.replace(/[^+\d]/g, "")}`} title={phone}>
+                <Icon className="size-3.5" name="phone" />
+                <span className="truncate">{phone}</span>
+              </a>
+            ),
+          },
+        ]
+      : []),
+    ...(email
+      ? [
+          {
+            key: "email",
+            node: (
+              <a href={`mailto:${email}`} title={email}>
+                <Icon className="size-3.5" name="mail" />
+                <span className="truncate">{email}</span>
+              </a>
+            ),
+          },
+        ]
+      : []),
+    ...(website
+      ? [
+          {
+            key: "website",
+            node: (
+              <a
+                href={`https://${website}`}
+                rel="noreferrer noopener"
+                target="_blank"
+                title={website}
+              >
+                <Icon className="size-3.5" name="globe" />
+                <span className="truncate">{website}</span>
+              </a>
+            ),
+          },
+        ]
+      : []),
+    ...clientLinks.map((link) => ({
+      key: `link-${link.url}`,
+      node: (
+        <a href={`https://${link.url}`} rel="noreferrer noopener" target="_blank" title={link.url}>
+          <Icon className="size-3.5" name="link" />
+          <span className="truncate">{link.label}</span>
+        </a>
+      ),
+    })),
+  ];
+  const hiddenCount = Math.max(0, contacts.length - visibleContacts);
+  const shownContacts = showAllContacts ? contacts : contacts.slice(0, visibleContacts);
+  const hasContact = contacts.length > 0 || Boolean(notes);
 
   return (
     <article className="cartoon-card client-summary-card flex min-h-52 flex-col p-4 sm:p-5">
@@ -91,7 +150,12 @@ export function ClientSummaryCard({
         >
           {name}
         </Link>
-        {tradeName ? <p className="text-muted mt-1 text-sm">{tradeName}</p> : null}
+        {/* Uma linha só: razão social longa empurrava o card inteiro para baixo. */}
+        {tradeName ? (
+          <p className="text-muted mt-1 truncate text-sm" title={tradeName}>
+            {tradeName}
+          </p>
+        ) : null}
         <div className="client-card-signals" aria-label="Atalhos operacionais">
           <Link
             aria-label={`${activeServices} serviço(s) ativo(s). Abrir serviços`}
@@ -158,42 +222,27 @@ export function ClientSummaryCard({
           ) : null}
         </div>
         {hasContact ? (
-          <div className="client-card-contact">
-            {email ? (
-              <a href={`mailto:${email}`} title={email}>
-                <Icon className="size-3.5" name="mail" />
-                <span className="truncate">{email}</span>
-              </a>
-            ) : null}
-            {phone ? (
-              <a href={`tel:${phone.replace(/[^+\d]/g, "")}`} title={phone}>
-                <Icon className="size-3.5" name="phone" />
-                <span className="truncate">{phone}</span>
-              </a>
-            ) : null}
-            {website ? (
-              <a
-                href={`https://${website}`}
-                rel="noreferrer noopener"
-                target="_blank"
-                title={website}
-              >
-                <Icon className="size-3.5" name="globe" />
-                <span className="truncate">{website}</span>
-              </a>
-            ) : null}
-            {clientLinks.map((link) => (
-              <a
-                href={`https://${link.url}`}
-                key={link.url}
-                rel="noreferrer noopener"
-                target="_blank"
-                title={link.url}
-              >
-                <Icon className="size-3.5" name="link" />
-                <span className="truncate">{link.label}</span>
-              </a>
+          <div className="client-card-contact" id={moreId}>
+            {shownContacts.map((contact) => (
+              <span className="contents" key={contact.key}>
+                {contact.node}
+              </span>
             ))}
+            {hiddenCount ? (
+              <button
+                aria-controls={moreId}
+                aria-expanded={showAllContacts}
+                className="client-card-contact__more"
+                onClick={() => setShowAllContacts((current) => !current)}
+                type="button"
+              >
+                <Icon
+                  className={`size-3.5 transition-transform ${showAllContacts ? "rotate-180" : ""}`}
+                  name="chevron-down"
+                />
+                {showAllContacts ? "Mostrar menos" : `Mais ${hiddenCount} contato(s) e link(s)`}
+              </button>
+            ) : null}
             {notes ? (
               <Link
                 className="client-card-contact__note"
