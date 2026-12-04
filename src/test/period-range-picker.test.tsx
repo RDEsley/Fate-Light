@@ -29,11 +29,11 @@ describe("PeriodRangePicker", () => {
     renderPicker();
 
     await user.click(screen.getByRole("button", { name: /Período analisado/i }));
-    await user.click(screen.getByRole("gridcell", { name: "05/12/2026" }));
+    await user.click(screen.getByRole("gridcell", { name: "5 de dezembro de 2026" }));
     expect(screen.getByRole("button", { name: "Aplicar" })).toBeDisabled();
     expect(push).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("gridcell", { name: "20/12/2026" }));
+    await user.click(screen.getByRole("gridcell", { name: "20 de dezembro de 2026" }));
     await user.click(screen.getByRole("button", { name: "Aplicar" }));
     expect(push).toHaveBeenCalledWith("/dashboard?period=custom&from=2026-12-05&to=2026-12-20");
   });

@@ -4,10 +4,9 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
+import { CalendarGrid, calendarDayLabel } from "@/components/ui/calendar-grid";
 import { Icon } from "@/components/ui/icon";
 import { formatDatePtBr } from "@/features/mvp/format";
-
-const weekdays = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 function pad(value: number, size = 2) {
   return value.toString().padStart(size, "0");
@@ -72,8 +71,6 @@ export function PeriodRangePicker({
   };
 
   const [year, month] = cursor.split("-").map(Number);
-  const firstWeekday = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
-  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const monthTitle = new Intl.DateTimeFormat("pt-BR", {
     month: "long",
     timeZone: "UTC",
@@ -146,43 +143,38 @@ export function PeriodRangePicker({
             <button aria-label="Mês anterior" onClick={() => moveMonth(-1)} type="button">
               <Icon className="size-4 rotate-90" name="arrow-down" />
             </button>
-            <strong className="capitalize">{monthTitle}</strong>
+            <strong className="inline-block first-letter:uppercase">{monthTitle}</strong>
             <button aria-label="Próximo mês" onClick={() => moveMonth(1)} type="button">
               <Icon className="size-4 -rotate-90" name="arrow-down" />
             </button>
           </span>
-          <span className="date-calendar__grid" onPointerLeave={() => setHovered(null)} role="grid">
-            {weekdays.map((weekday) => (
-              <span className="date-calendar__weekday" key={weekday}>
-                {weekday}
-              </span>
-            ))}
-            {Array.from({ length: firstWeekday }, (_, index) => (
-              <span aria-hidden="true" key={`empty-${index}`} />
-            ))}
-            {Array.from({ length: daysInMonth }, (_, index) => {
-              const iso = dayIso(index + 1);
+          <CalendarGrid
+            label={monthTitle}
+            month={month}
+            onPointerLeave={() => setHovered(null)}
+            renderDay={(day) => {
+              const iso = dayIso(day);
               const isEdge = iso === from || iso === rangeEnd;
               const inRange = iso > from && iso < rangeEnd;
               return (
                 <button
-                  aria-label={formatDatePtBr(iso)}
+                  aria-label={calendarDayLabel(iso)}
                   aria-selected={isEdge}
                   className={[inRange ? "is-in-range" : "", iso === today ? "is-today" : ""]
                     .filter(Boolean)
                     .join(" ")}
-                  key={iso}
                   onClick={() => choose(iso)}
                   onFocus={() => setHovered(iso)}
                   onPointerEnter={() => setHovered(iso)}
                   role="gridcell"
                   type="button"
                 >
-                  {index + 1}
+                  {day}
                 </button>
               );
-            })}
-          </span>
+            }}
+            year={year}
+          />
           <div className="period-picker__actions">
             <button className="modal-cancel" onClick={() => setOpen(false)} type="button">
               Cancelar
