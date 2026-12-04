@@ -52,4 +52,49 @@ describe("calculadora de comissão na cobrança avulsa", () => {
 
     expect(document.querySelector('input[name="companyRevenue"]')).toHaveValue("100.00");
   });
+
+  it("pede os dias do mês quando há dias cobertos e não oferece valor", async () => {
+    const user = userEvent.setup();
+    render(<ChargeForm clientId={clientId} services={[]} />);
+
+    await user.click(screen.getByRole("checkbox", { name: /comissão sobre excedente/i }));
+    await user.type(screen.getByLabelText(/Faturamento do mês/), "4000000");
+    await user.type(screen.getByLabelText(/Limite mensal/), "3000000");
+    await user.type(screen.getByLabelText(/^Percentual/), "2");
+    await user.type(screen.getByLabelText(/^Dias cobertos/), "28");
+
+    expect(screen.getByText(/Informe também os dias do mês/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Usar/ })).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/^Dias do mês/), "31");
+    expect(screen.getByRole("button", { name: /^Usar R\$\s258,06/ })).toBeInTheDocument();
+  });
+
+  it("avisa quando o cálculo muda depois de usar o valor", async () => {
+    const user = userEvent.setup();
+    render(<ChargeForm clientId={clientId} services={[]} />);
+
+    await user.click(screen.getByRole("checkbox", { name: /comissão sobre excedente/i }));
+    const base = screen.getByLabelText(/Faturamento do mês/);
+    await user.type(base, "3500000");
+    await user.type(screen.getByLabelText(/Limite mensal/), "3000000");
+    await user.type(screen.getByLabelText(/^Percentual/), "2");
+    await user.click(screen.getByRole("button", { name: /^Usar/ }));
+    expect(screen.queryByText(/diferente da comissão/)).not.toBeInTheDocument();
+
+    await user.clear(base);
+    await user.type(base, "4000000");
+    expect(screen.getByText(/diferente da comissão/)).toBeInTheDocument();
+    // Nada muda sozinho: a receita continua a que a pessoa aceitou.
+    expect(document.querySelector('input[name="companyRevenue"]')).toHaveValue("100.00");
+  });
+});
+
+describe("validação da entrada no navegador", () => {
+  it("exige o valor da entrada quando ela está ligada", async () => {
+    const user = userEvent.setup();
+    render(<ServiceApplicationForm catalog={[]} clientId={clientId} />);
+    await user.click(screen.getByRole("checkbox", { name: /Cobrar uma entrada/i }));
+    expect(screen.getByLabelText(/Valor da entrada/)).toBeRequired();
+  });
 });
