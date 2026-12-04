@@ -172,6 +172,7 @@ describe("charge row", () => {
 
     expect(screen.queryByText("Vencida")).toBeNull();
     expect(screen.getByText("A confirmar")).toBeInTheDocument();
+    expect(screen.queryByText(/^há \d+ dias?$/)).toBeNull();
     expect(document.getElementById(`charge-${charge.id}`)).toHaveAttribute("data-tone", "muted");
     expect(screen.queryByRole("button", { name: /^Receber/ })).toBeNull();
     expect(
