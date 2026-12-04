@@ -697,6 +697,7 @@ export default async function ClientDetailsPage({
                   startDate: service.start_date,
                   status: service.status,
                 }}
+                today={today}
               />
             ))}
           </div>
