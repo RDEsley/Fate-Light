@@ -3,8 +3,25 @@ import {
   computeExcessCommission,
   percentToHundredths,
   proratedThresholdCents,
+  readCommissionTerms,
 } from "@/features/mvp/commission";
 import { MONEY_MAX_CENTS } from "@/features/mvp/money";
+
+describe("termos de comissão lembrados no cliente", () => {
+  it("lê limite e percentual no formato dos campos", () => {
+    expect(readCommissionTerms("10000.00", "2.5")).toEqual({ rate: 2.5, threshold: 10000 });
+    expect(readCommissionTerms("0", "100")).toEqual({ rate: 100, threshold: 0 });
+  });
+
+  it("ignora termos incompletos ou fora do intervalo em vez de arredondar", () => {
+    expect(readCommissionTerms("", "2")).toBeNull();
+    expect(readCommissionTerms("1000.00", "")).toBeNull();
+    expect(readCommissionTerms("1000.00", "0")).toBeNull();
+    expect(readCommissionTerms("1000.00", "100.01")).toBeNull();
+    expect(readCommissionTerms("1.000,00", "2")).toBeNull();
+    expect(readCommissionTerms("1000.005", "2")).toBeNull();
+  });
+});
 
 describe("comissão sobre excedente", () => {
   it("usa limite proporcional no primeiro período (28 de 31 dias)", () => {

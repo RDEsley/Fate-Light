@@ -104,7 +104,7 @@ export default async function ClientDetailsPage({
     context.supabase
       .from("clients")
       .select(
-        "id, name, trade_name, tax_id, responsible_name, address_json, email, phone, website, links, commercial_status, notes, details, archived_at",
+        "id, name, trade_name, tax_id, responsible_name, address_json, email, phone, website, links, commercial_status, notes, details, commission_threshold, commission_rate, archived_at",
       )
       .eq("id", clientId.data)
       .eq("workspace_id", context.workspaceId)
@@ -825,6 +825,14 @@ export default async function ClientDetailsPage({
               defaultServiceId={defaultServiceId.success ? defaultServiceId.data : undefined}
               entities={entityOptions}
               returnTo={clientReturnTo}
+              savedCommission={
+                client.commission_threshold !== null && client.commission_rate !== null
+                  ? {
+                      rate: Number(client.commission_rate),
+                      threshold: Number(client.commission_threshold),
+                    }
+                  : null
+              }
               services={chargeServices}
             />
           </FormPanel>

@@ -53,6 +53,25 @@ describe("calculadora de comissão na cobrança avulsa", () => {
     expect(document.querySelector('input[name="companyRevenue"]')).toHaveValue("100.00");
   });
 
+  it("abre a calculadora com os termos lembrados no cliente", async () => {
+    const user = userEvent.setup();
+    render(
+      <ChargeForm
+        clientId={clientId}
+        savedCommission={{ rate: 2, threshold: 30000 }}
+        services={[]}
+      />,
+    );
+
+    await user.click(screen.getByRole("checkbox", { name: /comissão sobre excedente/i }));
+    expect(document.querySelector('input[name="commissionThreshold"]')).toHaveValue("30000.00");
+    expect(screen.getByRole("checkbox", { name: /Lembrar limite e percentual/ })).toBeChecked();
+    await user.type(screen.getByLabelText(/Faturamento do mês/), "3500000");
+    await user.click(screen.getByRole("button", { name: /^Usar/ }));
+
+    expect(document.querySelector('input[name="companyRevenue"]')).toHaveValue("100.00");
+  });
+
   it("pede os dias do mês quando há dias cobertos e não oferece valor", async () => {
     const user = userEvent.setup();
     render(<ChargeForm clientId={clientId} services={[]} />);
