@@ -1,0 +1,55 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { vi } from "vitest";
+
+vi.mock("@/app/_actions/mvp", () => ({ createCharge: vi.fn() }));
+vi.mock("@/app/_actions/client-services", () => ({
+  applyServiceToClient: vi.fn(),
+  editClientService: vi.fn(),
+}));
+
+import { ChargeForm } from "@/app/clientes/[clientId]/charge-form";
+import { ServiceApplicationForm } from "@/app/clientes/[clientId]/service-application-form";
+
+const clientId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+
+describe("cobrança de entrada no serviço", () => {
+  it("só pede valor e vencimento da entrada quando ligada", async () => {
+    const user = userEvent.setup();
+    render(<ServiceApplicationForm catalog={[]} clientId={clientId} />);
+
+    expect(document.querySelector('[name="entryDueDate"]')).toBeNull();
+    await user.click(screen.getByRole("checkbox", { name: /Cobrar uma entrada/i }));
+    expect(document.querySelector('[name="entryAmount"]')).not.toBeNull();
+    // Data obrigatória de registro novo começa vazia.
+    expect(document.querySelector('[name="entryDueDate"]')).toHaveValue("");
+  });
+});
+
+describe("calculadora de comissão na cobrança avulsa", () => {
+  it("avisa quando não há excedente e não oferece valor", async () => {
+    const user = userEvent.setup();
+    render(<ChargeForm clientId={clientId} services={[]} />);
+
+    await user.click(screen.getByRole("checkbox", { name: /comissão sobre excedente/i }));
+    await user.type(screen.getByLabelText(/Faturamento do mês/), "2000000");
+    await user.type(screen.getByLabelText(/Limite mensal/), "3000000");
+    await user.type(screen.getByLabelText(/^Percentual/), "2");
+
+    expect(screen.getByText(/não há comissão a cobrar/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Usar/ })).not.toBeInTheDocument();
+  });
+
+  it("preenche a receita com a comissão calculada", async () => {
+    const user = userEvent.setup();
+    render(<ChargeForm clientId={clientId} services={[]} />);
+
+    await user.click(screen.getByRole("checkbox", { name: /comissão sobre excedente/i }));
+    await user.type(screen.getByLabelText(/Faturamento do mês/), "3500000");
+    await user.type(screen.getByLabelText(/Limite mensal/), "3000000");
+    await user.type(screen.getByLabelText(/^Percentual/), "2");
+    await user.click(screen.getByRole("button", { name: /^Usar/ }));
+
+    expect(document.querySelector('input[name="companyRevenue"]')).toHaveValue("100.00");
+  });
+});
