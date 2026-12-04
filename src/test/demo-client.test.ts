@@ -50,7 +50,8 @@ describe("demo dataset", () => {
     const bakery = data.client_directory.find((row) => row.name === "Padaria Pão Dourado");
 
     expect(bakery).toMatchObject({ active_services: 2, overdue_charges: 1, status_rank: 0 });
-    expect(bakery?.lifetime_revenue).toBe(1500 + 250 + 600);
+    // 300 é o valor adicional recebido junto de um pagamento: receita própria (ADR-0030).
+    expect(bakery?.lifetime_revenue).toBe(1500 + 250 + 600 + 300);
   });
 });
 

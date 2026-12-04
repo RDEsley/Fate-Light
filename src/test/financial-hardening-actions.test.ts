@@ -87,6 +87,57 @@ describe("financial hardening actions", () => {
     );
   });
 
+  it("envia o valor adicional recebido junto, com natureza e descrição", async () => {
+    actionMocks.rpc.mockResolvedValue({ data: null, error: null });
+    const formData = new FormData();
+    formData.set("id", chargeId);
+    formData.set("paymentMethod", "Pix");
+    formData.set("extraAmount", "250.50");
+    formData.set("extraNature", "passthrough");
+    formData.set("extraDescription", "  Comissão por vendas  ");
+
+    await expect(markChargePaid(formData)).rejects.toThrow("REDIRECT:/cobrancas?status=paid-extra");
+    expect(actionMocks.rpc).toHaveBeenCalledWith("settle_charge_and_schedule_next", {
+      p_charge_id: chargeId,
+      p_extra_amount: 250.5,
+      p_extra_description: "Comissão por vendas",
+      p_extra_is_revenue: false,
+      p_payment_method: "Pix",
+    });
+  });
+
+  it("extra zerado é o mesmo que nenhum extra", async () => {
+    actionMocks.rpc.mockResolvedValue({ data: null, error: null });
+    const formData = new FormData();
+    formData.set("id", chargeId);
+    formData.set("paymentMethod", "Pix");
+    formData.set("extraAmount", "0");
+    formData.set("extraNature", "revenue");
+
+    await expect(markChargePaid(formData)).rejects.toThrow("REDIRECT:/cobrancas?status=paid");
+    expect(actionMocks.rpc).toHaveBeenCalledWith("settle_charge_and_schedule_next", {
+      p_charge_id: chargeId,
+      p_payment_method: "Pix",
+    });
+  });
+
+  it.each([
+    ["valor negativo", { extraAmount: "-10" }],
+    ["fração de centavo", { extraAmount: "10.005" }],
+    ["descrição curta", { extraAmount: "10", extraDescription: "x" }],
+  ])("recusa extra inválido (%s) antes de receber", async (_label, fields) => {
+    const formData = new FormData();
+    formData.set("id", chargeId);
+    formData.set("paymentMethod", "Pix");
+    formData.set("returnTo", "/alertas");
+    for (const [key, value] of Object.entries(fields)) formData.set(key, value);
+
+    await expect(markChargePaid(formData)).rejects.toThrow(
+      "REDIRECT:/alertas?status=extra-invalid",
+    );
+    expect(actionMocks.rpc).not.toHaveBeenCalled();
+  });
+
   it("revalida ficha dinâmica mesmo pagando em /cobrancas sem clientId", async () => {
     actionMocks.rpc.mockResolvedValue({ data: "settled", error: null });
     const formData = new FormData();

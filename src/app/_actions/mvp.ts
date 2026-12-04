@@ -23,6 +23,7 @@ import {
   paidFinancialDeletionSchema,
   paymentSchema,
   serviceStateSchema,
+  settlementExtraSchema,
 } from "@/features/mvp/schemas";
 import { isoDateInTimeZone } from "@/features/mvp/format";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
@@ -439,8 +440,14 @@ export async function markChargePaid(formData: FormData) {
     paidOn: formData.get("paidOn") ?? "",
     paymentMethod: formData.get("paymentMethod"),
   });
+  const extra = settlementExtraSchema.safeParse({
+    amount: formData.get("extraAmount") ?? "",
+    description: formData.get("extraDescription") ?? "",
+    isRevenue: formData.get("extraNature") ?? "",
+  });
   const returnTo = resolveFinancialReturnTo(formData.get("returnTo"), "/cobrancas");
   if (!values.success) statusRedirect(returnTo, "invalid");
+  if (!extra.success) statusRedirect(returnTo, "extra-invalid");
   const { supabase, userId, workspaceId, workspaceTimezone } = await requireWorkspaceContext();
   const paidOn = acceptedPaidOn(values.data.paidOn, workspaceTimezone);
   if (paidOn === null) statusRedirect(returnTo, "payment-date-invalid");
@@ -458,6 +465,14 @@ export async function markChargePaid(formData: FormData) {
     p_charge_id: values.data.id,
     p_paid_on: paidOn,
     p_payment_method: values.data.paymentMethod,
+    // Extra só vai quando existe: sem ele a chamada é a mesma de antes da ADR-0030.
+    ...(extra.data.amount > 0
+      ? {
+          p_extra_amount: extra.data.amount,
+          p_extra_description: extra.data.description || undefined,
+          p_extra_is_revenue: extra.data.isRevenue,
+        }
+      : {}),
   });
   if (error) statusRedirect(returnTo, "error");
 
@@ -487,7 +502,14 @@ export async function markChargePaid(formData: FormData) {
   // tela até lá tiraria o usuário de onde ele estava trabalhando.
   statusRedirect(
     returnTo,
-    proofStored === null ? "paid" : proofStored ? "paid-proof" : "paid-proof-error",
+    // A falha do anexo tem prioridade: é a única coisa que o usuário precisa refazer.
+    proofStored === false
+      ? "paid-proof-error"
+      : extra.data.amount > 0
+        ? "paid-extra"
+        : proofStored
+          ? "paid-proof"
+          : "paid",
   );
 }
 
