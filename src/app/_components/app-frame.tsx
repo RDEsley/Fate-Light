@@ -69,6 +69,7 @@ export function AppFrame({
   actions,
   attentionItems,
   attentionTotal,
+  avatarUrl = null,
   children,
   description,
   fullName,
@@ -80,6 +81,8 @@ export function AppFrame({
   actions?: ReactNode;
   attentionItems: AttentionItem[];
   attentionTotal: number;
+  /** URL assinada e curta da foto de perfil; sem ela o topo mostra as iniciais. */
+  avatarUrl?: null | string;
   children: ReactNode;
   description: string;
   fullName: string;
@@ -326,9 +329,19 @@ export function AppFrame({
                 className="hover:bg-brand-soft flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-1.5 sm:px-2"
                 role="button"
               >
-                <span className="bg-violet-soft text-violet border-violet/25 grid size-9 place-items-center rounded-xl border-2 text-xs font-black">
-                  {getInitials(fullName)}
-                </span>
+                {avatarUrl ? (
+                  // URL assinada e curta: o otimizador de imagens não a cacheia (ADR-0003).
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    alt=""
+                    className="border-violet/25 size-9 rounded-xl border-2 object-cover"
+                    src={avatarUrl}
+                  />
+                ) : (
+                  <span className="bg-violet-soft text-violet border-violet/25 grid size-9 place-items-center rounded-xl border-2 text-xs font-black">
+                    {getInitials(fullName)}
+                  </span>
+                )}
                 <span className="hidden max-w-36 truncate text-sm font-black md:block">
                   {fullName}
                 </span>
