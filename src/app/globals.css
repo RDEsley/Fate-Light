@@ -2377,6 +2377,22 @@ summary::-webkit-details-marker {
   font-weight: 700;
 }
 
+.client-card-contact__more {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 1.75rem;
+  align-items: center;
+  border-radius: 0.5rem;
+  color: var(--brand-strong);
+  font-size: 0.78rem;
+  font-weight: 800;
+  gap: 0.35rem;
+}
+
+.client-card-contact__more:hover {
+  text-decoration: underline;
+}
+
 .client-detail-grid {
   display: grid;
   margin-top: 1.25rem;

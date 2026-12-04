@@ -80,6 +80,34 @@ describe("ClientSummaryCard", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("mostra dois contatos e guarda o resto em Mais, para o card não crescer", async () => {
+    const user = userEvent.setup();
+    render(
+      <ClientSummaryCard
+        {...baseProps}
+        links={[
+          { label: "Loja", url: "loja.example" },
+          { label: "Painel", url: "painel.example/cliente" },
+        ]}
+      />,
+    );
+    expect(screen.getByRole("link", { name: /98888-7777/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /contato@example.test/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Loja/ })).not.toBeInTheDocument();
+    // A observação continua sinalizada sem ocupar a vaga de um contato.
+    expect(screen.getByRole("link", { name: /Tem observações/ })).toBeInTheDocument();
+
+    const more = screen.getByRole("button", { name: /Mais 3 contato/ });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    await user.click(more);
+    expect(screen.getByRole("link", { name: /Loja/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /padaria.example/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mostrar menos" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+  });
+
   it("permite alterar status pelo selo sem sair da lista", async () => {
     const user = userEvent.setup();
     render(<ClientSummaryCard {...baseProps} />);
