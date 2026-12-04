@@ -1585,6 +1585,14 @@ summary::-webkit-details-marker {
   transform-origin: top left;
 }
 
+/* Abaixo de lg a navegação e o botão de acessibilidade ficam fixos no rodapé: o
+   calendário rola para cima dos dois, sem esconder o Aplicar. */
+@media (max-width: 1023.98px) {
+  .date-calendar {
+    scroll-margin-bottom: 9.5rem;
+  }
+}
+
 .date-calendar__header {
   display: grid;
   grid-template-columns: 2rem 1fr 2rem;
