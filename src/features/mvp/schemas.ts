@@ -112,6 +112,15 @@ export const clientServiceSchema = z
     { path: ["adjustmentIntervalMonths"] },
   );
 
+/**
+ * Cobrança de entrada cobrada na assinatura, à parte da agenda do serviço: cobre o período
+ * entre o início e o primeiro vencimento sem duplicar um ciclo.
+ */
+export const serviceEntrySchema = z.object({
+  amount: money.pipe(z.number().positive()),
+  dueDate: z.string().date(),
+});
+
 export const serviceCatalogSchema = z
   .object({
     adjustmentIntervalMonths: nullableInteger(60),
