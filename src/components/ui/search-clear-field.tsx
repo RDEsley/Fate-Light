@@ -20,7 +20,14 @@ export function SearchClearField({
   return (
     <input
       aria-label={ariaLabel}
+      // Busca não é credencial: sem isto o navegador e os gerenciadores de senha preenchiam o
+      // campo com o e-mail da conta (visto em Domínios).
+      autoComplete="off"
       className={className}
+      data-1p-ignore=""
+      data-bwignore=""
+      data-form-type="other"
+      data-lpignore="true"
       defaultValue={defaultValue}
       name={name}
       onInput={(event) => {
