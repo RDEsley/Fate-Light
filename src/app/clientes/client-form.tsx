@@ -27,6 +27,7 @@ import { initialActionState, submittedValues, type ActionState } from "@/lib/for
 
 import { SubmitButton } from "../_components/submit-button";
 import { ClientEntitiesField } from "./client-entities-field";
+import { DuplicateWarning } from "./duplicate-warning";
 import { ClientLinksField } from "./client-links-field";
 
 type ClientFormProps = {
@@ -416,6 +417,8 @@ export function ClientForm({ action, cancelHref, clientId, submitLabel, values }
           </FormMore>
         </div>
       </section>
+
+      {clientId ? null : <DuplicateWarning duplicates={state.duplicates} subject="cliente" />}
 
       <FormActions className="form-actions--page">
         <Link className="button button--secondary" href={cancelHref}>
