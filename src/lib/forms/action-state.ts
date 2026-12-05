@@ -4,6 +4,11 @@ export type ActionState = {
   fieldErrors?: Record<string, string>;
   message?: string;
   /**
+   * Cadastros parecidos com o que está sendo criado. Não é erro de campo: o formulário mostra
+   * a lista e deixa o usuário confirmar que é outro cliente ou empresa.
+   */
+  duplicates?: { clientId: string; label: string; reasons: string[] }[];
+  /**
    * O que o usuário havia digitado. O React devolve todo campo não controlado ao
    * `defaultValue` assim que a action termina, então sem isto uma recusa do servidor
    * esvaziava o formulário inteiro por causa de um único campo errado.
