@@ -10,6 +10,7 @@ vi.mock("@/app/_actions/mvp", () => ({
   markChargePaid: vi.fn(),
   markExpensePaid: vi.fn(),
   reactivateDomain: vi.fn(),
+  renewDomain: vi.fn(),
   recordChargeDelayReason: vi.fn(),
   stopExpenseRecurrence: vi.fn(),
   updateCharge: vi.fn(),
@@ -373,7 +374,7 @@ describe("domain row", () => {
       "href",
       "https://registro.br",
     );
-    for (const name of ["Editar", "Parar de acompanhar", "Excluir"]) {
+    for (const name of ["Editar", "Renovado por 1 ano", "Parar de acompanhar", "Excluir"]) {
       expect(screen.getByRole("button", { name })).toBeInTheDocument();
     }
   });
