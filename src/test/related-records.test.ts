@@ -6,9 +6,10 @@ type Result = { data: { id: string }[] | null; error: { message: string } | null
 function fakeSupabase(results: Record<string, Result>) {
   const calls: Record<string, string[]> = {};
   const from = (table: string) => {
-    calls[table] = [];
+    calls[table] ??= [];
     const builder = {
       eq: () => builder,
+      ilike: () => builder,
       limit: () => Promise.resolve(results[table]),
       or: (filter: string) => {
         calls[table]!.push(filter);
