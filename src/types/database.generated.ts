@@ -429,6 +429,7 @@ export type Database = {
           legal_name: string | null
           notes: string | null
           phone: string | null
+          search_text: string | null
           status: string
           tax_id: string | null
           updated_at: string
@@ -448,6 +449,7 @@ export type Database = {
           legal_name?: string | null
           notes?: string | null
           phone?: string | null
+          search_text?: string | null
           status?: string
           tax_id?: string | null
           updated_at?: string
@@ -467,6 +469,7 @@ export type Database = {
           legal_name?: string | null
           notes?: string | null
           phone?: string | null
+          search_text?: string | null
           status?: string
           tax_id?: string | null
           updated_at?: string
@@ -712,6 +715,7 @@ export type Database = {
           notes: string | null
           phone: string | null
           responsible_name: string | null
+          search_text: string | null
           tags: string[]
           tax_id: string | null
           trade_name: string | null
@@ -737,6 +741,7 @@ export type Database = {
           notes?: string | null
           phone?: string | null
           responsible_name?: string | null
+          search_text?: string | null
           tags?: string[]
           tax_id?: string | null
           trade_name?: string | null
@@ -762,6 +767,7 @@ export type Database = {
           notes?: string | null
           phone?: string | null
           responsible_name?: string | null
+          search_text?: string | null
           tags?: string[]
           tax_id?: string | null
           trade_name?: string | null
