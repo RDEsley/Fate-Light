@@ -78,7 +78,7 @@ export default async function DomainsPage({
     fetchAllRows((from, to) =>
       context.supabase
         .from("client_entities")
-        .select("id, client_id, display_name, entity_type")
+        .select("id, client_id, display_name, legal_name, entity_type")
         .eq("workspace_id", context.workspaceId)
         .eq("status", "active")
         .is("archived_at", null)
@@ -122,7 +122,7 @@ export default async function DomainsPage({
       appendIdInFilter(
         parts,
         "client_entity_id",
-        idsMatchingText(entityRows, query, ["display_name"]),
+        idsMatchingText(entityRows, query, ["display_name", "legal_name"]),
       ) || searchTruncated;
     domainsRequest = domainsRequest.or(parts.join(","));
   }
