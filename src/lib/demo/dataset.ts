@@ -1,4 +1,5 @@
 import { addDays } from "@/features/mvp/format";
+import { foldSearchText } from "@/features/search/list-query";
 import type { Database } from "@/types/database.generated";
 
 type Tables = Database["public"]["Tables"];
@@ -41,7 +42,7 @@ export function buildDemoDataset(today: string) {
     workspace_id: demoWorkspaceId,
   };
 
-  const clients: Row<"clients">[] = [
+  const clientRows: Omit<Row<"clients">, "search_text">[] = [
     {
       ...audit,
       // Endereço e CNPJ fictícios: o CNPJ só tem dígitos verificadores válidos.
@@ -176,6 +177,13 @@ export function buildDemoDataset(today: string) {
       website: "cafedaesquina.example",
     },
   ];
+  // Espelha a coluna gerada `search_text` do banco, usada na busca sem acentos.
+  const clients: Row<"clients">[] = clientRows.map((row) => ({
+    ...row,
+    search_text: foldSearchText(
+      [row.name, row.trade_name, row.responsible_name].filter(Boolean).join(" "),
+    ),
+  }));
 
   const clientEntities: Row<"client_entities">[] = [
     ["Unidade Centro", 1],
@@ -191,6 +199,7 @@ export function buildDemoDataset(today: string) {
     legal_name: null,
     notes: null,
     phone: null,
+    search_text: foldSearchText(String(displayName)),
     status: "active",
     tax_id: null,
     website: null,
