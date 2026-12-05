@@ -66,6 +66,18 @@ describe("applyServiceToClient com cobrança de entrada", () => {
     mocks.insert.mockResolvedValue({ error: null });
   });
 
+  it("aceita serviço de R$ 0,00 sem o atalho de cortesia e chega até a RPC", async () => {
+    const form = serviceForm();
+    form.set("listPrice", "0.00");
+    await expect(applyServiceToClient(initialActionState, form)).rejects.toThrow(
+      `REDIRECT:/clientes/${clientId}?status=service-created`,
+    );
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      "apply_service_to_client",
+      expect.objectContaining({ p_list_price: 0 }),
+    );
+  });
+
   it("sem entrada, não cria cobrança além da que a RPC gera", async () => {
     await expect(applyServiceToClient(initialActionState, serviceForm())).rejects.toThrow(
       `REDIRECT:/clientes/${clientId}?status=service-created`,
@@ -158,3 +170,4 @@ describe("applyServiceToClient com cobrança de entrada", () => {
     expect(mocks.rpc).toHaveBeenCalledTimes(1);
   });
 });
+
