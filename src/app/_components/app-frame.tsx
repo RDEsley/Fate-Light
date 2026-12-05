@@ -246,7 +246,12 @@ export function AppFrame({
             />
             <input
               aria-label="Buscar clientes"
+              autoComplete="off"
               className="h-10 w-full rounded-xl pr-4 pl-9 text-sm"
+              data-1p-ignore=""
+              data-bwignore=""
+              data-form-type="other"
+              data-lpignore="true"
               name="q"
               placeholder="Buscar clientes..."
               type="search"
