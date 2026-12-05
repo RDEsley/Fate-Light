@@ -36,6 +36,10 @@ const messages: Record<string, string> = {
     "Parte das cobranças foi recebida e outra parte não. Confira as que continuam pendentes.",
   "delay-recorded": "Motivo do atraso registrado no histórico.",
   "invoice-deleted": "Nota fiscal removida com segurança.",
+  "invoice-deleted-storage-pending":
+    "Nota fiscal removida. O arquivo privado ficou pendente de limpeza técnica.",
+  "proof-deleted-storage-pending":
+    "Comprovante removido. O arquivo privado ficou pendente de limpeza técnica.",
   "invoice-error": "Não foi possível concluir a operação com a nota fiscal.",
   "invoice-invalid": "Escolha uma nota fiscal válida em PDF, JPEG, PNG ou WebP.",
   "invoice-too-large": "A nota fiscal ultrapassa o limite de 4 MB.",
