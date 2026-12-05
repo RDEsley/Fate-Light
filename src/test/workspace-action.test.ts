@@ -12,6 +12,15 @@ vi.mock("next/cache", () => ({ revalidatePath: workspaceMocks.revalidatePath }))
 vi.mock("@/lib/supabase/server", () => ({
   createServerSupabaseClient: vi.fn(async () => ({
     auth: { getClaims: workspaceMocks.claims },
+    // O banco já guarda [3, 15]: o formulário velho não pode sobrescrever isso.
+    from: () => {
+      const builder = {
+        eq: () => builder,
+        select: () => builder,
+        single: async () => ({ data: { default_alert_offsets: [3, 15] }, error: null }),
+      };
+      return builder;
+    },
     rpc: workspaceMocks.rpc,
   })),
 }));
@@ -73,7 +82,7 @@ describe("workspace configuration action", () => {
     workspaceMocks.revalidatePath.mockClear();
   });
 
-  it("envia uma única atualização atômica derivada da sessão", async () => {
+  it("envia uma única atualização atômica derivada da sessão, com a antecedência salva", async () => {
     await expect(
       updateWorkspaceConfiguration(initialActionState, workspaceForm()),
     ).resolves.toMatchObject({ status: "success" });
@@ -82,7 +91,7 @@ describe("workspace configuration action", () => {
       "update_current_workspace_configuration",
       expect.objectContaining({
         p_address_city: "Recife",
-        p_default_alert_offsets: [1, 7, 30],
+        p_default_alert_offsets: [3, 15],
         p_tax_id: "12345678000195",
         p_timezone: "America/Recife",
         p_workspace_name: "Workspace Atualizado",
