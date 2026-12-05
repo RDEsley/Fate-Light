@@ -1,6 +1,6 @@
 {
   "name": "fate-light",
-  "version": "0.41.1",
+  "version": "0.41.2",
   "private": true,
   "type": "module",
   "packageManager": "npm@11.16.0",
