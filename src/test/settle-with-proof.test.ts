@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   redirect: vi.fn((path: string) => {
     throw new Error(`REDIRECT:${path}`);
   }),
+  from: vi.fn(),
   revalidatePath: vi.fn(),
   rpc: vi.fn(),
   store: vi.fn(),
@@ -15,7 +16,7 @@ vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("@/lib/documents/store-fiscal-document", () => ({ storeFiscalDocument: mocks.store }));
 vi.mock("@/lib/auth/workspace-context", () => ({
   requireWorkspaceContext: vi.fn(async () => ({
-    supabase: { from: vi.fn(), rpc: mocks.rpc },
+    supabase: { from: mocks.from, rpc: mocks.rpc },
     userId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
     workspaceId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     workspaceTimezone: "America/Sao_Paulo",
@@ -83,5 +84,29 @@ describe("baixa da cobrança com comprovante", () => {
       "REDIRECT:/cobrancas?status=paid-proof-error",
     );
     expect(mocks.rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it("cobrança já recebida em outra aba avisa em vez de mostrar erro", async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: "42501", message: "pending" } });
+    const builder = {
+      eq: () => builder,
+      maybeSingle: async () => ({ data: { status: "paid" }, error: null }),
+      select: () => builder,
+    };
+    mocks.from.mockReturnValue(builder);
+    await expect(markChargePaid(form())).rejects.toThrow(
+      "REDIRECT:/cobrancas?status=charge-already-settled",
+    );
+  });
+
+  it("falha com a cobrança ainda pendente continua sendo erro", async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: "XX000", message: "boom" } });
+    const builder = {
+      eq: () => builder,
+      maybeSingle: async () => ({ data: { status: "pending" }, error: null }),
+      select: () => builder,
+    };
+    mocks.from.mockReturnValue(builder);
+    await expect(markChargePaid(form())).rejects.toThrow("REDIRECT:/cobrancas?status=error");
   });
 });
