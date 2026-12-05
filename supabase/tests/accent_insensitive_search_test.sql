@@ -27,18 +27,25 @@ select set_config(
 -- O dono grava pelo papel authenticated: a coluna gerada precisa ser calculada com os
 -- privilégios dele, não só pelos do dono das tabelas.
 select lives_ok(
-  $$insert into public.clients (id, workspace_id, kind, name, trade_name, commercial_status)
+  $$insert into public.clients (workspace_id, kind, name, trade_name, commercial_status)
     values (
-      '97979797-0001-4979-8979-979797979797',
       current_setting('test.workspace')::uuid,
       'company', 'Sérgio Ávila', 'Padaria São João', 'active'
     )$$,
   'O dono cria um cliente com acentos'
 );
 
+-- O id é gerado pelo banco: o papel authenticated não grava essa coluna.
+select set_config(
+  'test.client',
+  (select id::text from public.clients
+    where workspace_id = current_setting('test.workspace')::uuid and name = 'Sérgio Ávila'),
+  true
+);
+
 select is(
   (select search_text from public.clients
-    where id = '97979797-0001-4979-8979-979797979797'::uuid),
+    where id = current_setting('test.client')::uuid),
   'sergio avila padaria sao joao ',
   'A coluna de busca guarda o texto sem acento e em minúsculas'
 );
@@ -55,7 +62,7 @@ select lives_ok(
   $$insert into public.client_entities (workspace_id, client_id, display_name, legal_name)
     values (
       current_setting('test.workspace')::uuid,
-      '97979797-0001-4979-8979-979797979797'::uuid,
+      current_setting('test.client')::uuid,
       'Café Ação', 'Café Ação Comércio Ltda'
     )$$,
   'O dono cria uma empresa/marca com acentos'
