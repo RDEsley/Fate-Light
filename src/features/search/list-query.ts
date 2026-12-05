@@ -18,6 +18,22 @@ export function textSearchParts(columns: string[], query: string) {
   return columns.map((column) => `${column}.ilike.${quoted}`);
 }
 
+/**
+ * Busca por documento ou telefone ignorando a pontuação. "37.995.386" precisa achar o CNPJ
+ * gravado só com dígitos, e "996152708" o telefone gravado como "(37) 99615-2708". Cada dígito
+ * vira um trecho do padrão (`%9%9%6%...%`), então separadores entre eles não atrapalham.
+ *
+ * Só vale para busca feita de dígitos e pontuação, com 6 dígitos ou mais: com menos, ou com
+ * letras no meio, o padrão solto acharia número demais por acaso.
+ */
+export function digitSearchParts(columns: string[], query: string) {
+  if (!/^[\d\s().\-/+]+$/.test(query)) return [];
+  const digits = query.replace(/\D/g, "");
+  if (digits.length < 6) return [];
+  const pattern = `%${digits.split("").join("%")}%`;
+  return columns.map((column) => `${column}.ilike.${pattern}`);
+}
+
 /** Cláusula `or` do PostgREST para colunas textuais da própria tabela. */
 export function textSearchOrFilter(columns: string[], query: string) {
   return textSearchParts(columns, query).join(",");

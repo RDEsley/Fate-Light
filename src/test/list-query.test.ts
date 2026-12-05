@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   appendIdInFilter,
+  digitSearchParts,
   maximumIdsInFilter,
   escapeIlikePattern,
   idsMatchingText,
@@ -68,5 +69,25 @@ describe("list search helpers", () => {
       ["name", "trade_name"],
     );
     expect(ids).toEqual(["2"]);
+  });
+});
+
+describe("busca por documento e telefone sem pontuação", () => {
+  const matches = (query: string, value: string) =>
+    digitSearchParts(["phone"], query).some((part) => {
+      const pattern = part.replace(/^phone\.ilike\./, "");
+      return new RegExp(`^${pattern.replace(/%/g, ".*")}$`).test(value);
+    });
+
+  it("acha CNPJ e telefone gravados com outra pontuação", () => {
+    expect(matches("37.995.386", "37995386000195")).toBe(true);
+    expect(matches("996152708", "(37) 99615-2708")).toBe(true);
+    expect(matches("(37) 99615-2708", "37996152708")).toBe(true);
+  });
+
+  it("não vira busca solta com poucos dígitos ou com letras", () => {
+    expect(digitSearchParts(["phone"], "2708")).toEqual([]);
+    expect(digitSearchParts(["phone"], "Rua 123456")).toEqual([]);
+    expect(digitSearchParts(["phone"], "Sérgio")).toEqual([]);
   });
 });

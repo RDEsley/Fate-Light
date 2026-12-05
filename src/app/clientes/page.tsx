@@ -15,7 +15,7 @@ import {
   idsMatchingText,
   isPageBeyondEnd,
   maximumIdsInFilter,
-  textSearchOrFilter,
+  digitSearchParts,
   textSearchParts,
 } from "@/features/search/list-query";
 import { preloadAttentionItems } from "@/features/alerts/attention";
@@ -85,13 +85,23 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
         .from("client_entities")
         .select("client_id")
         .eq("workspace_id", workspaceId)
-        .or(textSearchOrFilter(["display_name", "legal_name"], query.q))
+        .or(
+          [
+            ...textSearchParts(["display_name", "legal_name", "tax_id"], query.q),
+            ...digitSearchParts(["tax_id", "phone"], query.q),
+          ].join(","),
+        )
         .limit(maximumIdsInFilter + 1),
       supabase
         .from("clients")
         .select("id")
         .eq("workspace_id", workspaceId)
-        .or(textSearchOrFilter(["details", "tax_id", "responsible_name"], query.q))
+        .or(
+          [
+            ...textSearchParts(["details", "tax_id", "responsible_name"], query.q),
+            ...digitSearchParts(["tax_id"], query.q),
+          ].join(","),
+        )
         .limit(maximumIdsInFilter + 1),
       // Links são JSON: o filtro textual do PostgREST não alcança dentro deles. Só os clientes
       // com algum link vêm, todos (em páginas), e o texto é conferido aqui.
@@ -122,7 +132,10 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
         ...linkMatches,
       ]),
     ];
-    const parts = textSearchParts(["name", "trade_name", "email", "phone", "notes"], query.q);
+    const parts = [
+      ...textSearchParts(["name", "trade_name", "email", "phone", "notes"], query.q),
+      ...digitSearchParts(["phone"], query.q),
+    ];
     relatedTruncated = appendIdInFilter(parts, "id", relatedIds) || relatedTruncated;
     request = request.or(parts.join(","));
   }
