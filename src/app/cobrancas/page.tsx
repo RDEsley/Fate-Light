@@ -15,12 +15,11 @@ import { toFiscalDocumentKind } from "@/features/documents/fiscal-document";
 import { isoDateInTimeZone, isoDateOfInstant } from "@/features/mvp/format";
 import {
   appendIdInFilter,
-  maximumIdsInFilter,
   isPageBeyondEnd,
-  textSearchOrFilter,
   textSearchParts,
   uuidParameter,
 } from "@/features/search/list-query";
+import { findRelatedRecords } from "@/features/search/related-records";
 import { preloadAttentionItems } from "@/features/alerts/attention";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
@@ -63,31 +62,7 @@ export default async function ChargesPage({
   const chargeColumns =
     "id, client_id, client_entity_id, client_service_id, description, notes, due_date, company_revenue, media_budget, additional_fee, additional_fee_is_revenue, gross_total, status, paid_at, cancelled_at, payment_method, delay_reason, delay_reason_code, delay_recorded_at, cancel_reason, cancel_reason_code, clients(name), client_entities(display_name), fiscal_documents(id, kind, created_at, mime_type, size_bytes)";
 
-  const relatedSearch =
-    query.length === 0
-      ? { clientIds: [] as string[], entityIds: [] as string[] }
-      : await Promise.all([
-          context.supabase
-            .from("clients")
-            .select("id")
-            .eq("workspace_id", context.workspaceId)
-            .or(textSearchOrFilter(["name", "trade_name"], query))
-            .limit(maximumIdsInFilter + 1),
-          context.supabase
-            .from("client_entities")
-            .select("id")
-            .eq("workspace_id", context.workspaceId)
-            // Razão social também identifica a empresa/marca, como na busca de clientes.
-            .or(textSearchOrFilter(["display_name", "legal_name"], query))
-            .limit(maximumIdsInFilter + 1),
-        ]).then(([clients, entities]) => ({
-          clientIds: (clients.data ?? []).map((row) => row.id),
-          entityIds: (entities.data ?? []).map((row) => row.id),
-        }));
-
-  const searchTruncated =
-    relatedSearch.clientIds.length > maximumIdsInFilter ||
-    relatedSearch.entityIds.length > maximumIdsInFilter;
+  const relatedSearch = await findRelatedRecords(context.supabase, context.workspaceId, query);
 
   // Em "Todos", duas consultas de propósito: pendentes sobem ordenadas pelo vencimento
   // mais próximo, resolvidas descem ordenadas pela mais recente. Um único `order` não
@@ -224,7 +199,9 @@ export default async function ChargesPage({
           ))}
         </nav>
       </form>
-      {searchTruncated ? <SearchTruncatedNote query={query} /> : null}
+      {relatedSearch.truncated || relatedSearch.failed ? (
+        <SearchTruncatedNote failed={relatedSearch.failed} query={query} />
+      ) : null}
 
       {filteredClientId ? (
         <aside className="helper-note mb-4" role="status">

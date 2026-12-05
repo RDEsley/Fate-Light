@@ -15,11 +15,11 @@ import { clientEntityTypeLabel } from "@/features/clients/entity-schemas";
 import { addDays, formatCurrency, isoDateInTimeZone } from "@/features/mvp/format";
 import {
   appendIdInFilter,
-  idsMatchingText,
   isPageBeyondEnd,
   textSearchParts,
   uuidParameter,
 } from "@/features/search/list-query";
+import { findRelatedRecords } from "@/features/search/related-records";
 import { preloadAttentionItems } from "@/features/alerts/attention";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
@@ -63,7 +63,9 @@ export default async function DomainsPage({
   const page = Math.max(1, Number.parseInt(parameters.page ?? "1", 10) || 1);
   const firstRow = (page - 1) * pageSize;
 
-  // Listas de apoio (seletores e busca) inteiras: o PostgREST corta cada pedido em 1.000.
+  // A busca por cliente/empresa olha também os arquivados; as listas abaixo são dos seletores.
+  const relatedRequest = findRelatedRecords(context.supabase, context.workspaceId, query);
+  // Listas de apoio dos seletores, inteiras: o PostgREST corta cada pedido em 1.000.
   const [{ data: clients }, { data: entityRows }, summaryResult] = await Promise.all([
     fetchAllRows((from, to) =>
       context.supabase
@@ -78,7 +80,7 @@ export default async function DomainsPage({
     fetchAllRows((from, to) =>
       context.supabase
         .from("client_entities")
-        .select("id, client_id, display_name, legal_name, entity_type")
+        .select("id, client_id, display_name, entity_type")
         .eq("workspace_id", context.workspaceId)
         .eq("status", "active")
         .is("archived_at", null)
@@ -107,23 +109,14 @@ export default async function DomainsPage({
     .range(firstRow, firstRow + pageSize - 1);
   if (filteredClientId) domainsRequest = domainsRequest.eq("client_id", filteredClientId);
   if (filteredEntityId) domainsRequest = domainsRequest.eq("client_entity_id", filteredEntityId);
-  let searchTruncated = false;
+  const related = await relatedRequest;
   if (query) {
     const parts = textSearchParts(
       ["domain", "registrar", "payment_responsibility", "notes"],
       query,
     );
-    searchTruncated = appendIdInFilter(
-      parts,
-      "client_id",
-      idsMatchingText(clients, query, ["name", "trade_name"]),
-    );
-    searchTruncated =
-      appendIdInFilter(
-        parts,
-        "client_entity_id",
-        idsMatchingText(entityRows, query, ["display_name", "legal_name"]),
-      ) || searchTruncated;
+    appendIdInFilter(parts, "client_id", related.clientIds);
+    appendIdInFilter(parts, "client_entity_id", related.entityIds);
     domainsRequest = domainsRequest.or(parts.join(","));
   }
   if (state === "active" || state === "cancelled") {
@@ -222,7 +215,9 @@ export default async function DomainsPage({
           ))}
         </div>
       </form>
-      {searchTruncated ? <SearchTruncatedNote query={query} /> : null}
+      {related.truncated || related.failed ? (
+        <SearchTruncatedNote failed={related.failed} query={query} />
+      ) : null}
 
       <FormPanel
         className="mb-5"
