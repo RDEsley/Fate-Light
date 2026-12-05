@@ -152,6 +152,31 @@ describe("formulário de serviço do cliente", () => {
     expect(summary).toHaveTextContent(/total R\$\s5\.990,00/);
   });
 
+  it("mostra o vínculo atual com o catálogo na edição", () => {
+    render(
+      <ServiceApplicationForm
+        catalog={catalog}
+        clientId={clientId}
+        service={{ ...service, catalogServiceId: catalog[0]!.id }}
+      />,
+    );
+    expect(document.querySelector('input[name="serviceId"]')).toHaveValue(catalog[0]!.id);
+    expect(screen.getByText("Gestão de Google Ads")).toBeInTheDocument();
+  });
+
+  it("não disfarça de personalizado o vínculo com item arquivado do catálogo", () => {
+    const archivedId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    render(
+      <ServiceApplicationForm
+        catalog={catalog}
+        clientId={clientId}
+        service={{ ...service, catalogServiceId: archivedId }}
+      />,
+    );
+    expect(document.querySelector('input[name="serviceId"]')).toHaveValue(archivedId);
+    expect(screen.getByText("Item arquivado do catálogo")).toBeInTheDocument();
+  });
+
   it("trava as parcelas quando o serviço já tem pagamento", () => {
     render(
       <ServiceApplicationForm
