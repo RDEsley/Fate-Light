@@ -8,7 +8,15 @@ import { Icon } from "@/components/ui/icon";
 import { SearchClearField } from "@/components/ui/search-clear-field";
 import { partnershipFrom } from "@/features/clients/partnership";
 import { clientListHref, parseClientQuery } from "@/features/clients/query";
-import { isPageBeyondEnd, textSearchOrFilter } from "@/features/search/list-query";
+import { readClientLinks } from "@/features/clients/schemas";
+import {
+  appendIdInFilter,
+  idsMatchingText,
+  isPageBeyondEnd,
+  maximumIdsInFilter,
+  textSearchOrFilter,
+  textSearchParts,
+} from "@/features/search/list-query";
 import { preloadAttentionItems } from "@/features/alerts/attention";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
@@ -66,9 +74,45 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
     request = request.eq("commercial_status", query.state);
   }
   if (query.q) {
-    request = request.or(
-      textSearchOrFilter(["name", "trade_name", "email", "phone", "notes"], query.q),
-    );
+    // A view só tem as colunas do próprio cliente. Empresa/marca (nome e razão social),
+    // descrição e links ficam em outro lugar: sem isto, buscar a marca do cliente dava zero.
+    const [entities, described, linked] = await Promise.all([
+      supabase
+        .from("client_entities")
+        .select("client_id")
+        .eq("workspace_id", workspaceId)
+        .or(textSearchOrFilter(["display_name", "legal_name"], query.q))
+        .limit(maximumIdsInFilter),
+      supabase
+        .from("clients")
+        .select("id")
+        .eq("workspace_id", workspaceId)
+        .or(textSearchOrFilter(["details", "tax_id", "responsible_name"], query.q))
+        .limit(maximumIdsInFilter),
+      // Links são JSON: o filtro textual do PostgREST não alcança dentro deles. Só os clientes
+      // com algum link vêm, e o texto é conferido aqui.
+      supabase
+        .from("clients")
+        .select("id, links")
+        .eq("workspace_id", workspaceId)
+        .neq("links", "[]")
+        .limit(500),
+    ]);
+    const linkMatches = (linked.data ?? [])
+      .filter(
+        (row) => idsMatchingText(readClientLinks(row.links), query.q, ["label", "url"]).length,
+      )
+      .map((row) => row.id);
+    const relatedIds = [
+      ...new Set([
+        ...(entities.data ?? []).map((row) => row.client_id),
+        ...(described.data ?? []).map((row) => row.id),
+        ...linkMatches,
+      ]),
+    ];
+    const parts = textSearchParts(["name", "trade_name", "email", "phone", "notes"], query.q);
+    appendIdInFilter(parts, "id", relatedIds);
+    request = request.or(parts.join(","));
   }
   // A contagem de empresas/marcas vem agregada da view: filtrar por uma lista de ids na URL
   // estourava o tamanho do pedido em contas grandes.
