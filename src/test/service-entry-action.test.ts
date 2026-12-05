@@ -170,4 +170,3 @@ describe("applyServiceToClient com cobrança de entrada", () => {
     expect(mocks.rpc).toHaveBeenCalledTimes(1);
   });
 });
-
