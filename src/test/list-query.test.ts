@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   appendIdInFilter,
   digitSearchParts,
+  foldSearchText,
+  foldedSearchPattern,
   maximumIdsInFilter,
   escapeIlikePattern,
   idsMatchingText,
@@ -89,5 +91,12 @@ describe("busca por documento e telefone sem pontuação", () => {
     expect(digitSearchParts(["phone"], "2708")).toEqual([]);
     expect(digitSearchParts(["phone"], "Rua 123456")).toEqual([]);
     expect(digitSearchParts(["phone"], "Sérgio")).toEqual([]);
+  });
+});
+
+describe("busca sem acentos", () => {
+  it("dobra o termo como o banco grava search_text", () => {
+    expect(foldSearchText("  Sérgio ÁVILA ")).toBe("sergio avila");
+    expect(foldedSearchPattern("São_João%")).toBe(String.raw`%sao\_joao\%%`);
   });
 });

@@ -16,6 +16,7 @@ import {
   isPageBeyondEnd,
   maximumIdsInFilter,
   digitSearchParts,
+  foldedSearchPattern,
   textSearchParts,
 } from "@/features/search/list-query";
 import { preloadAttentionItems } from "@/features/alerts/attention";
@@ -80,7 +81,9 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
   if (query.q) {
     // A view só tem as colunas do próprio cliente. Empresa/marca (nome e razão social),
     // descrição e links ficam em outro lugar: sem isto, buscar a marca do cliente dava zero.
-    const [entities, described, linked] = await Promise.all([
+    // Nome sem acento ("sergio" acha "Sérgio") vem das colunas `search_text`, em consultas à
+    // parte para que uma falha nelas não derrube a busca pelo texto exato.
+    const [entities, described, linked, foldedClients, foldedEntities] = await Promise.all([
       supabase
         .from("client_entities")
         .select("client_id")
@@ -114,12 +117,30 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
           .order("id")
           .range(from, to),
       ),
+      supabase
+        .from("clients")
+        .select("id")
+        .eq("workspace_id", workspaceId)
+        .ilike("search_text", foldedSearchPattern(query.q))
+        .limit(maximumIdsInFilter + 1),
+      supabase
+        .from("client_entities")
+        .select("client_id")
+        .eq("workspace_id", workspaceId)
+        .ilike("search_text", foldedSearchPattern(query.q))
+        .limit(maximumIdsInFilter + 1),
     ]);
     // Consulta auxiliar que falha ou passa do teto deixa a lista incompleta: a tela avisa.
-    relatedFailed = Boolean(entities.error || described.error || linked.error);
-    relatedTruncated =
-      (entities.data?.length ?? 0) > maximumIdsInFilter ||
-      (described.data?.length ?? 0) > maximumIdsInFilter;
+    relatedFailed = Boolean(
+      entities.error ||
+      described.error ||
+      linked.error ||
+      foldedClients.error ||
+      foldedEntities.error,
+    );
+    relatedTruncated = [entities, described, foldedClients, foldedEntities].some(
+      (result) => (result.data?.length ?? 0) > maximumIdsInFilter,
+    );
     const linkMatches = (linked.data ?? [])
       .filter(
         (row) => idsMatchingText(readClientLinks(row.links), query.q, ["label", "url"]).length,
@@ -129,6 +150,8 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
       ...new Set([
         ...(entities.data ?? []).map((row) => row.client_id),
         ...(described.data ?? []).map((row) => row.id),
+        ...(foldedClients.data ?? []).map((row) => row.id),
+        ...(foldedEntities.data ?? []).map((row) => row.client_id),
         ...linkMatches,
       ]),
     ];
