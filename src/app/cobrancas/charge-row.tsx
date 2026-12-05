@@ -34,7 +34,7 @@ const tones: Record<keyof typeof statusLabels, RecordTone> = {
 };
 
 /** Colunas da lista de cobranças em tela larga; a lista e as linhas usam a mesma medida. */
-export const chargeListColumns = "minmax(0, 1fr) 7.5rem 6.25rem 9rem 5.5rem 1rem";
+export const chargeListColumns = "minmax(0, 1fr) 7.5rem 6.25rem 8.5rem 6.5rem 1rem";
 export const chargeListLabels = ["Cobrança", "Vencimento", "Situação", "Valor", "", ""];
 
 export type ChargeRowData = {
