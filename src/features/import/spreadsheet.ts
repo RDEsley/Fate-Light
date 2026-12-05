@@ -1,16 +1,62 @@
 import type { CellValue, Sheet } from "read-excel-file/node";
 
-import type { ImportEntityRow, ImportIssue, ImportPayload } from "./types";
+import type { ImportEntityRow, ImportIssue, ImportPayload, ImportRowOrigin } from "./types";
 
 type SheetRow = Array<CellValue | null>;
+
+/** De que aba e linha saiu cada registro, na mesma ordem das listas de `ImportPayload`. */
+export type ImportOrigins = Record<keyof ImportPayload, ImportRowOrigin[]>;
 
 export type NormalizedWorkbook = {
   entities: ImportEntityRow[];
   issues: ImportIssue[];
   legacy: boolean;
+  origins: ImportOrigins;
   payload: ImportPayload;
   rowCount: number;
 };
+
+const payloadKeys = [
+  "charges",
+  "clients",
+  "domains",
+  "entities",
+  "expenses",
+  "services",
+] as const satisfies readonly (keyof ImportPayload)[];
+
+const unknownOrigin: ImportRowOrigin = { row: 1, sheet: "Arquivo" };
+
+/**
+ * Junta cada registro à linha da planilha de onde ele saiu. A validação feita depois da
+ * leitura (relacionamentos, pagamento no futuro, duplicados) precisa apontar essa linha: a
+ * posição do registro na lista do seu tipo não diz nada a quem vai corrigir o arquivo.
+ */
+export function withOrigins<T>(records: T[], origins: ImportRowOrigin[]) {
+  return records.map((record, index) => ({ origin: origins[index] ?? unknownOrigin, record }));
+}
+
+/**
+ * Percorre as linhas de dados de uma aba e anota a origem de todo registro que a linha criou,
+ * sem que cada tipo de linha precise lembrar de fazer isso.
+ */
+function forEachDataRow(
+  sheet: Sheet,
+  payload: ImportPayload,
+  origins: ImportOrigins,
+  visit: (row: SheetRow, sourceRow: number) => void,
+) {
+  sheet.data.slice(1).forEach((row, index) => {
+    const sourceRow = index + 2;
+    const before = payloadKeys.map((name) => payload[name].length);
+    visit(row, sourceRow);
+    payloadKeys.forEach((name, position) => {
+      for (let added = before[position] ?? 0; added < payload[name].length; added += 1) {
+        origins[name].push({ row: sourceRow, sheet: sheet.sheet });
+      }
+    });
+  });
+}
 
 const emptyPayload = (): ImportPayload => ({
   charges: [],
@@ -206,13 +252,13 @@ const entityTypeAliases: Record<string, ImportEntityRow["entityType"]> = {
 function parseCanonicalSheet(
   sheet: Sheet,
   payload: ImportPayload,
-  entities: ImportEntityRow[],
+  origins: ImportOrigins,
   issues: ImportIssue[],
 ) {
   const headers = buildHeaders(sheet.data[0] ?? []);
-  sheet.data.slice(1).forEach((row, index) => {
+  const entities = payload.entities;
+  forEachDataRow(sheet, payload, origins, (row, sourceRow) => {
     if (row.every((cell) => cell === null || text(cell) === "")) return;
-    const sourceRow = index + 2;
     const type = key(value(row, headers, ["Tipo", "Type"]));
     const clientName = text(value(row, headers, ["Cliente", "Client"]));
     const clientEntityName = text(value(row, headers, ["Empresa/Marca", "Entity"]));
@@ -463,7 +509,12 @@ function parseCanonicalSheet(
   });
 }
 
-function parseLegacySheet(sheet: Sheet, payload: ImportPayload, issues: ImportIssue[]) {
+function parseLegacySheet(
+  sheet: Sheet,
+  payload: ImportPayload,
+  origins: ImportOrigins,
+  issues: ImportIssue[],
+) {
   const headers = buildHeaders(sheet.data[0] ?? []);
   issue(
     issues,
@@ -473,9 +524,8 @@ function parseLegacySheet(sheet: Sheet, payload: ImportPayload, issues: ImportIs
     undefined,
     "warning",
   );
-  sheet.data.slice(1).forEach((row, index) => {
+  forEachDataRow(sheet, payload, origins, (row, sourceRow) => {
     if (row.every((cell) => cell === null || text(cell) === "")) return;
-    const sourceRow = index + 2;
     const clientName = text(value(row, headers, ["Client"]));
     if (!clientName) {
       issue(
@@ -630,15 +680,15 @@ function parseLegacySheet(sheet: Sheet, payload: ImportPayload, issues: ImportIs
   });
 }
 
-function checkDuplicates(payload: ImportPayload, issues: ImportIssue[]) {
+function checkDuplicates(payload: ImportPayload, origins: ImportOrigins, issues: ImportIssue[]) {
   const seen = new Set<string>();
-  payload.clients.forEach((client, index) => {
+  withOrigins(payload.clients, origins.clients).forEach(({ origin, record: client }) => {
     const identifier = key(client.name);
     if (seen.has(identifier))
       issue(
         issues,
-        "Importação",
-        index + 2,
+        origin.sheet,
+        origin.row,
         `Cliente duplicado no arquivo: ${client.name}.`,
         "Cliente",
       );
@@ -648,7 +698,15 @@ function checkDuplicates(payload: ImportPayload, issues: ImportIssue[]) {
 
 export function normalizeWorkbook(sheets: Sheet[]): NormalizedWorkbook {
   const payload = emptyPayload();
-  const entities: ImportEntityRow[] = [];
+  const entities: ImportEntityRow[] = payload.entities;
+  const origins: ImportOrigins = {
+    charges: [],
+    clients: [],
+    domains: [],
+    entities: [],
+    expenses: [],
+    services: [],
+  };
   const issues: ImportIssue[] = [];
   let legacy = false;
   let recognized = false;
@@ -657,13 +715,13 @@ export function normalizeWorkbook(sheets: Sheet[]): NormalizedWorkbook {
     const headers = buildHeaders(sheet.data[0] ?? []);
     if (headers.has("tipo") || headers.has("type")) {
       recognized = true;
-      parseCanonicalSheet(sheet, payload, entities, issues);
+      parseCanonicalSheet(sheet, payload, origins, issues);
       continue;
     }
     if (headers.has("client") && headers.has("start date") && headers.has("service dev")) {
       recognized = true;
       legacy = true;
-      parseLegacySheet(sheet, payload, issues);
+      parseLegacySheet(sheet, payload, origins, issues);
     }
   }
 
@@ -675,14 +733,13 @@ export function normalizeWorkbook(sheets: Sheet[]): NormalizedWorkbook {
       "Nenhuma aba reconhecida. Use a coluna Tipo do modelo Fate Light ou os 18 cabeçalhos da planilha legada.",
     );
   }
-  payload.entities = entities;
-  checkDuplicates(payload, issues);
+  checkDuplicates(payload, origins, issues);
   const rowCount = Object.values(payload).reduce((total, rows) => total + rows.length, 0);
   if (rowCount > 1000)
     issue(issues, "Arquivo", 1, "O lote excede o limite de 1.000 registros. Divida a planilha.");
   if (rowCount === 0 && !issues.some(({ level }) => level === "error"))
     issue(issues, "Arquivo", 1, "Nenhum registro importável foi encontrado.");
-  return { entities, issues, legacy, payload, rowCount };
+  return { entities, issues, legacy, origins, payload, rowCount };
 }
 
 /**
@@ -707,6 +764,10 @@ function csvDelimiter(content: string) {
   return [",", ";", "\t"].reduce((best, next) => (count(next) > count(best) ? next : best));
 }
 
+function isBlankRow(row: SheetRow) {
+  return !row.some((entry) => text(entry));
+}
+
 export function parseCsv(source: string): Sheet[] {
   const content = source.replace(/^\uFEFF/, "");
   const delimiter = csvDelimiter(content);
@@ -714,6 +775,12 @@ export function parseCsv(source: string): Sheet[] {
   let row: SheetRow = [];
   let cell = "";
   let quoted = false;
+  // Linha em branco no meio do arquivo continua ocupando o seu n\u00FAmero, como no .xlsx: sem
+  // ela, todo aviso da pr\u00E9via depois de uma linha vazia apontava a linha errada. S\u00F3 o que
+  // vem antes do cabe\u00E7alho e depois do \u00FAltimo registro fica de fora.
+  const keep = (complete: SheetRow) => {
+    if (rows.length || !isBlankRow(complete)) rows.push(complete);
+  };
   for (let index = 0; index < content.length; index += 1) {
     const character = content[index];
     if (character === '"') {
@@ -727,12 +794,13 @@ export function parseCsv(source: string): Sheet[] {
     } else if ((character === "\n" || character === "\r") && !quoted) {
       if (character === "\r" && content[index + 1] === "\n") index += 1;
       row.push(cell);
-      if (row.some((entry) => text(entry))) rows.push(row);
+      keep(row);
       row = [];
       cell = "";
     } else cell += character;
   }
   row.push(cell);
-  if (row.some((entry) => text(entry))) rows.push(row);
+  keep(row);
+  while (rows.length && isBlankRow(rows[rows.length - 1] ?? [])) rows.pop();
   return [{ data: rows, sheet: "CSV" }];
 }

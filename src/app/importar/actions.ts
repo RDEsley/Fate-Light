@@ -5,23 +5,16 @@ import { createHash } from "node:crypto";
 import readWorkbook from "read-excel-file/node";
 import { revalidatePath } from "next/cache";
 
+import { relationIssues } from "@/features/import/relations";
 import { decodeCsv, normalizeWorkbook, parseCsv } from "@/features/import/spreadsheet";
 import type { ImportActionState, ImportIssue, ImportPreview } from "@/features/import/types";
 import { isSafeXlsxArchive } from "@/features/import/xlsx-guard";
-import { formatDatePtBr, isoDateInTimeZone } from "@/features/mvp/format";
+import { isoDateInTimeZone } from "@/features/mvp/format";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 // Keeps the complete multipart request below Vercel Functions' 4.5 MB limit.
 const maximumFileSize = 4_000_000;
-
-function identity(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
-}
 
 async function readFile(formData: FormData) {
   const file = formData.get("file");
@@ -37,31 +30,6 @@ async function readFile(formData: FormData) {
     normalized: normalizeWorkbook(sheets),
     sourceType: extension,
   } as const;
-}
-
-/**
- * Pagamento registrado não pode estar no futuro: no painel, ele contaria dinheiro que ainda não
- * entrou. O banco recusa a linha de qualquer jeito; aqui o erro aponta a linha da planilha.
- */
-function checkFuturePayments(
-  normalized: Awaited<ReturnType<typeof readFile>>["normalized"],
-  issues: ImportIssue[],
-  today: string,
-) {
-  const check = (rows: { paidAt: string; status: string }[], sheet: string) =>
-    rows.forEach((row, index) => {
-      const paidOn = row.paidAt.slice(0, 10);
-      if (row.status !== "paid" || !paidOn || paidOn <= today) return;
-      issues.push({
-        field: "Data de pagamento",
-        level: "error",
-        message: `Pagamento em ${formatDatePtBr(paidOn)} está no futuro. Deixe pendente e dê baixa quando o dinheiro entrar.`,
-        row: index + 2,
-        sheet,
-      });
-    });
-  check(normalized.payload.charges, "Cobranças");
-  check(normalized.payload.expenses, "Despesas");
 }
 
 async function validateRelations(
@@ -107,83 +75,16 @@ async function validateRelations(
   ]);
   if (clientsError || servicesError || entitiesError) throw new Error("lookup-failed");
 
-  checkFuturePayments(normalized, issues, isoDateInTimeZone(workspaceTimezone));
-
-  const clientNames = new Map<string, string[]>();
-  clients.forEach((client) => {
-    const normalizedName = identity(client.name);
-    clientNames.set(normalizedName, [...(clientNames.get(normalizedName) ?? []), client.id]);
-  });
-  normalized.payload.clients.forEach((client) => {
-    const normalizedName = identity(client.name);
-    if (!clientNames.has(normalizedName)) clientNames.set(normalizedName, ["new"]);
-  });
-  const referencedClients = [
-    ...normalized.payload.services,
-    ...normalized.payload.charges,
-    ...normalized.payload.expenses.filter(({ clientName }) => clientName),
-    ...normalized.payload.domains,
-    ...normalized.entities,
-  ];
-  referencedClients.forEach((record, index) => {
-    const matches = clientNames.get(identity(record.clientName)) ?? [];
-    if (matches.length === 0) {
-      issues.push({
-        field: "Cliente",
-        level: "error",
-        message: `Cliente “${record.clientName}” não existe e não possui uma linha Tipo=Cliente no arquivo.`,
-        row: index + 2,
-        sheet: "Relacionamentos",
-      });
-    } else if (matches.length > 1) {
-      issues.push({
-        field: "Cliente",
-        level: "error",
-        message: `Há mais de um cliente chamado “${record.clientName}”. Renomeie ou consolide antes da importação.`,
-        row: index + 2,
-        sheet: "Relacionamentos",
-      });
-    }
-  });
-
-  const clientNameById = new Map(clients.map((client) => [client.id, client.name]));
-  const entityNameById = new Map(entities.map((entity) => [entity.id, entity.display_name]));
-  const serviceKey = (clientName: string, entityName: string, serviceName: string) =>
-    `${identity(clientName)}|${identity(entityName)}|${identity(serviceName)}`;
-  const serviceKeys = new Set(
-    services.map((service) =>
-      serviceKey(
-        clientNameById.get(service.client_id) ?? "",
-        entityNameById.get(service.client_entity_id ?? "") ?? "",
-        service.name,
-      ),
+  issues.push(
+    ...relationIssues(
+      normalized,
+      { clients, entities, services },
+      isoDateInTimeZone(workspaceTimezone),
     ),
   );
-  normalized.payload.services.forEach((service) =>
-    serviceKeys.add(serviceKey(service.clientName, service.clientEntityName, service.name)),
-  );
-  normalized.payload.charges.forEach((charge, index) => {
-    if (
-      charge.serviceName &&
-      !serviceKeys.has(serviceKey(charge.clientName, charge.clientEntityName, charge.serviceName))
-    ) {
-      issues.push({
-        field: "Serviço",
-        level: "error",
-        message: `Serviço “${charge.serviceName}” não foi encontrado para ${charge.clientName}.`,
-        row: index + 2,
-        sheet: "Relacionamentos",
-      });
-    }
-  });
   return { supabase, workspaceId };
 }
 
-/**
- * Grava as empresas/marcas depois da RPC principal, quando os clientes da planilha já
- * existem. Nomes repetidos são ignorados em vez de virarem erro: reimportar a mesma lista
- * de empresas não deve derrubar uma importação que já gravou o resto.
- */
 function errorState(error: unknown): ImportActionState {
   const messages: Record<string, string> = {
     "file-required": "Selecione uma planilha antes de continuar.",
