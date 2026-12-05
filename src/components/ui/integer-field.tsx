@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { Field } from "./field";
 import { useFieldFeedback } from "./form-context";
@@ -44,6 +44,22 @@ export function IntegerField({
       ? ""
       : String(Math.trunc(Number(defaultValue)));
   const [value, setValue] = useState(initial === "NaN" ? "" : initial);
+  const inputRef = useRef<HTMLInputElement>(null);
+  // Fora do intervalo vira erro no campo ao enviar, nunca ajuste silencioso. Ajustar a cada
+  // tecla trocava 45 por 31 sem aviso e impedia digitar 30 num campo de mínimo 28: o "3"
+  // já virava 28 antes do "0".
+  const numeric = value === "" ? null : Number(value);
+  const rangeMessage =
+    numeric === null
+      ? ""
+      : max !== undefined && numeric > max
+        ? `Use no máximo ${max}.`
+        : min !== undefined && numeric < min
+          ? `Use pelo menos ${min}.`
+          : "";
+  useEffect(() => {
+    inputRef.current?.setCustomValidity(rangeMessage);
+  }, [rangeMessage]);
 
   const update = (next: string) => {
     setValue(next);
@@ -75,12 +91,11 @@ export function IntegerField({
             update("");
             return;
           }
-          let next = Number.parseInt(digits, 10);
-          if (max !== undefined) next = Math.min(next, max);
-          if (min !== undefined) next = Math.max(next, min);
-          update(String(next));
+          // Teto só de tamanho, para não aceitar um número absurdo de dígitos.
+          update(String(Number.parseInt(digits.slice(0, 9), 10)));
         }}
         placeholder={placeholder}
+        ref={inputRef}
         required={required && !optional}
         type="text"
         value={value}

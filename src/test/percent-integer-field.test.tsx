@@ -55,15 +55,26 @@ describe("PercentField", () => {
 });
 
 describe("IntegerField", () => {
-  it("aceita só dígitos e respeita max", async () => {
+  it("aceita só dígitos e acusa o valor acima do máximo em vez de trocá-lo", async () => {
     const user = userEvent.setup();
     render(<IntegerField label="Parcelas" max={12} min={1} name="installmentCount" />);
 
     const visible = screen.getByRole("textbox", { name: "Parcelas" });
     await user.type(visible, "99a");
 
-    expect(visible).toHaveValue("12");
-    expect(document.querySelector('input[name="installmentCount"]')).toHaveValue("12");
+    expect(visible).toHaveValue("99");
+    expect((visible as HTMLInputElement).validationMessage).toBe("Use no máximo 12.");
+  });
+
+  it("deixa digitar um valor que passa abaixo do mínimo no meio da digitação", async () => {
+    const user = userEvent.setup();
+    render(<IntegerField label="Dias do mês" max={31} min={28} name="monthDays" />);
+
+    const visible = screen.getByRole("textbox", { name: "Dias do mês" });
+    await user.type(visible, "30");
+
+    expect(visible).toHaveValue("30");
+    expect((visible as HTMLInputElement).validationMessage).toBe("");
   });
 
   it("permite vazio quando opcional", async () => {
