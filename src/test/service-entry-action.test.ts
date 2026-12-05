@@ -19,7 +19,7 @@ vi.mock("@/lib/auth/workspace-context", () => ({
   })),
 }));
 
-import { applyServiceToClient } from "@/app/_actions/client-services";
+import { applyServiceToClient, editClientService } from "@/app/_actions/client-services";
 import { initialActionState } from "@/lib/forms/action-state";
 
 const workspaceId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -171,3 +171,47 @@ describe("applyServiceToClient com cobrança de entrada", () => {
   });
 });
 
+describe("editClientService e o vínculo com o catálogo", () => {
+  const catalogId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  const recordId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  const update = vi.fn();
+  const eq = vi.fn();
+
+  beforeEach(() => {
+    Object.values(mocks).forEach((mock) => mock.mockReset());
+    update.mockReset();
+    eq.mockReset();
+    mocks.redirect.mockImplementation((path: string) => {
+      throw new Error(`REDIRECT:${path}`);
+    });
+    mocks.rpc.mockResolvedValue({ data: "updated", error: null });
+    mocks.from.mockReturnValue({ update });
+    update.mockReturnValue({ eq });
+    // Primeiro .eq devolve a si mesmo; o segundo resolve a consulta.
+    eq.mockImplementationOnce(() => ({ eq })).mockResolvedValueOnce({ error: null });
+  });
+
+  function editForm(serviceId: string) {
+    const form = serviceForm();
+    form.set("id", recordId);
+    form.set("serviceId", serviceId);
+    return form;
+  }
+
+  it("troca o item do catálogo filtrando pelo serviço e pelo workspace", async () => {
+    await expect(editClientService(initialActionState, editForm(catalogId))).rejects.toThrow(
+      /service-updated/,
+    );
+    expect(mocks.from).toHaveBeenCalledWith("client_services");
+    expect(update).toHaveBeenCalledWith({ service_id: catalogId });
+    expect(eq).toHaveBeenNthCalledWith(1, "id", recordId);
+    expect(eq).toHaveBeenNthCalledWith(2, "workspace_id", workspaceId);
+  });
+
+  it("desliga o vínculo quando o serviço vira personalizado", async () => {
+    await expect(editClientService(initialActionState, editForm(""))).rejects.toThrow(
+      /service-updated/,
+    );
+    expect(update).toHaveBeenCalledWith({ service_id: null });
+  });
+});

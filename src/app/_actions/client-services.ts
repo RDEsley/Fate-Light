@@ -175,7 +175,7 @@ export async function editClientService(
     return rejectSubmission(formData, message, fieldErrors);
   }
 
-  const { supabase } = await requireWorkspaceContext();
+  const { supabase, workspaceId } = await requireWorkspaceContext();
   // Os parâmetros da função aceitam NULL, mas o tipo gerado do Supabase não expressa isso.
   const sqlNullable = <Value>(value: Value | null) => value as Value;
   const { data, error } = await supabase.rpc("update_client_service", {
@@ -198,6 +198,19 @@ export async function editClientService(
   });
   if (error) return actionError(databaseErrorMessage(error));
   if (data === "not_found") return actionError("Serviço não encontrado neste workspace.");
+
+  // O vínculo com o catálogo muda à parte: a RPC não o recebe, e trocá-lo não toca nas
+  // cobranças. A FK composta recusa item de outro workspace.
+  const relink = await supabase
+    .from("client_services")
+    .update({ service_id: values.data.serviceId || null })
+    .eq("id", serviceId.data)
+    .eq("workspace_id", workspaceId);
+  if (relink.error) {
+    return rejectSubmission(formData, databaseErrorMessage(relink.error), {
+      serviceId: databaseErrorMessage(relink.error),
+    });
+  }
 
   // As parcelas só mudam em cobrança única e enquanto nenhuma foi paga; a função confere
   // as duas coisas e não faz nada quando a quantidade é a mesma.
