@@ -223,6 +223,9 @@ export function ServiceApplicationForm({
   const additionalRevenue = additionalNature === "passthrough" ? 0 : additionalFee;
   const mediaBudget = centsToNumber(mediaBudgetCents);
   const hasEntities = !editing && entities.some((entity) => entity.clientId === clientId);
+  const linkedId = service?.catalogServiceId ?? null;
+  const linkedOutsideCatalog =
+    linkedId && !catalog.some((item) => item.id === linkedId) ? linkedId : null;
   const catalogMatch = catalog.find(
     (item) => item.name.toLocaleLowerCase("pt-BR") === name.trim().toLocaleLowerCase("pt-BR"),
   );
@@ -301,6 +304,17 @@ export function ServiceApplicationForm({
                 label: item.name,
                 value: item.id,
               })),
+              // O catálogo da tela traz só itens ativos. Sem esta opção, um vínculo com item
+              // arquivado aparecia como "Serviço personalizado" embora continuasse gravado.
+              ...(linkedOutsideCatalog
+                ? [
+                    {
+                      description: "Fora do catálogo ativo",
+                      label: "Item arquivado do catálogo",
+                      value: linkedOutsideCatalog,
+                    },
+                  ]
+                : []),
             ]}
             placeholder="Serviço personalizado"
           />
