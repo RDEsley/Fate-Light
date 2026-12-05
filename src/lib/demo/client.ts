@@ -376,8 +376,10 @@ function financialSummary(data: DemoDataset, parameters: Row) {
     active_clients: data.clients.filter(
       (client) => client.commercial_status === "active" && !client.archived_at,
     ).length,
-    due_soon_charges: pendingCharges.filter((charge) => between(charge.due_date, today, nextWeek))
-      .length,
+    // Ciclo de R$ 0 não conta como vencido nem a vencer, como na RPC.
+    due_soon_charges: pendingCharges.filter(
+      (charge) => (charge.gross_total ?? 0) > 0 && between(charge.due_date, today, nextWeek),
+    ).length,
     due_soon_expenses: pendingExpenses.filter((expense) =>
       between(expense.due_date, today, nextWeek),
     ).length,
@@ -399,7 +401,9 @@ function financialSummary(data: DemoDataset, parameters: Row) {
             charge.media_budget + (charge.additional_fee_is_revenue ? 0 : charge.additional_fee),
         ),
     ),
-    overdue_charges: pendingCharges.filter((charge) => charge.due_date < today).length,
+    overdue_charges: pendingCharges.filter(
+      (charge) => (charge.gross_total ?? 0) > 0 && charge.due_date < today,
+    ).length,
     overdue_expenses: pendingExpenses.filter((expense) => expense.due_date < today).length,
     own_pending: sum(
       pendingCharges.filter((charge) => between(charge.due_date, start, dueEnd)).map(ownRevenue),

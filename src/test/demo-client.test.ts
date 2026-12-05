@@ -256,6 +256,33 @@ describe("demo client — leitura", () => {
     expect(lifecycle).toMatchObject({ data: [], error: null });
   });
 
+  it("não conta ciclo de R$ 0 como cobrança vencida", async () => {
+    const { client, data } = setup();
+    const args = {
+      p_due_end: "2026-10-31",
+      p_end: "2026-10-31",
+      p_next_month: "2026-11-07",
+      p_next_week: "2026-10-15",
+      p_start: "2026-10-01",
+      p_today: today,
+      p_workspace_id: demoWorkspaceId,
+    };
+    const before = await client.rpc("dashboard_financial_summary", args).maybeSingle();
+    const template = data.charges.find((charge) => charge.status === "pending")!;
+    data.charges.push({
+      ...template,
+      additional_fee: 0,
+      company_revenue: 0,
+      due_date: "2026-10-01",
+      gross_total: 0,
+      id: "99999999-9999-4999-8999-999999999999",
+      media_budget: 0,
+    });
+
+    const after = await client.rpc("dashboard_financial_summary", args).maybeSingle();
+    expect(after.data?.overdue_charges).toBe(before.data?.overdue_charges);
+  });
+
   it("identifica o visitante sem sessão real", async () => {
     const { client } = setup();
     const { data } = await client.auth.getClaims();

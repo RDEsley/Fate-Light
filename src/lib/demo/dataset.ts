@@ -816,7 +816,11 @@ export function buildDemoDataset(today: string) {
       name: entry.name,
       notes: entry.notes,
       overdue_charges: charges.filter(
-        (item) => item.client_id === entry.id && item.status === "pending" && item.due_date < today,
+        (item) =>
+          item.client_id === entry.id &&
+          item.status === "pending" &&
+          (item.gross_total ?? 0) > 0 &&
+          item.due_date < today,
       ).length,
       phone: entry.phone,
       status_rank: statusRank[entry.commercial_status] ?? 9,
