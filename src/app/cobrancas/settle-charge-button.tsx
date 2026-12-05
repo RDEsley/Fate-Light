@@ -157,7 +157,7 @@ function CourtesySubmit({ description }: { description: string }) {
       title="Ciclo de R$ 0: registra o ciclo como cortesia e segue a agenda do serviço."
       type="submit"
     >
-      {pending ? "Confirmando…" : "Confirmar ciclo"}
+      {pending ? "Confirmando…" : "Confirmar"}
     </button>
   );
 }
