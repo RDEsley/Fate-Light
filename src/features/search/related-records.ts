@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/types/database.generated";
 
-import { maximumIdsInFilter, textSearchOrFilter } from "./list-query";
+import { foldedSearchPattern, maximumIdsInFilter, textSearchOrFilter } from "./list-query";
 
 export type RelatedRecords = {
   clientIds: string[];
@@ -31,7 +31,9 @@ export async function findRelatedRecords(
   query: string,
 ): Promise<RelatedRecords> {
   if (!query) return noRelatedRecords;
-  const [clients, entities] = await Promise.all([
+  // A busca sem acento vai em consultas à parte: se ela falhar, a busca pelo texto exato
+  // continua de pé, e a tela só avisa que o resultado pode estar incompleto.
+  const [clients, entities, foldedClients, foldedEntities] = await Promise.all([
     supabase
       .from("clients")
       .select("id")
@@ -44,13 +46,28 @@ export async function findRelatedRecords(
       .eq("workspace_id", workspaceId)
       .or(textSearchOrFilter(["display_name", "legal_name"], query))
       .limit(maximumIdsInFilter + 1),
+    supabase
+      .from("clients")
+      .select("id")
+      .eq("workspace_id", workspaceId)
+      .ilike("search_text", foldedSearchPattern(query))
+      .limit(maximumIdsInFilter + 1),
+    supabase
+      .from("client_entities")
+      .select("id")
+      .eq("workspace_id", workspaceId)
+      .ilike("search_text", foldedSearchPattern(query))
+      .limit(maximumIdsInFilter + 1),
   ]);
-  const clientIds = (clients.data ?? []).map((row) => row.id);
-  const entityIds = (entities.data ?? []).map((row) => row.id);
+  const ids = (...results: { data: { id: string }[] | null }[]) => [
+    ...new Set(results.flatMap((result) => (result.data ?? []).map((row) => row.id))),
+  ];
+  const clientIds = ids(clients, foldedClients);
+  const entityIds = ids(entities, foldedEntities);
   return {
     clientIds,
     entityIds,
-    failed: Boolean(clients.error || entities.error),
+    failed: Boolean(clients.error || entities.error || foldedClients.error || foldedEntities.error),
     truncated: clientIds.length > maximumIdsInFilter || entityIds.length > maximumIdsInFilter,
   };
 }

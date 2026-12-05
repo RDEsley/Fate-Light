@@ -34,6 +34,19 @@ export function digitSearchParts(columns: string[], query: string) {
   return columns.map((column) => `${column}.ilike.${pattern}`);
 }
 
+/**
+ * Texto em minúsculas e sem acentos, o mesmo que o banco grava em `search_text` (migration
+ * 20261205214935). Buscar "sergio" compara "sergio" com "sergio avila", e acha "Sérgio Ávila".
+ */
+export function foldSearchText(value: string) {
+  return value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("pt-BR").trim();
+}
+
+/** Padrão do `ilike` sobre `search_text` para o termo digitado, já sem acentos. */
+export function foldedSearchPattern(query: string) {
+  return `%${escapeIlikePattern(foldSearchText(query))}%`;
+}
+
 /** Cláusula `or` do PostgREST para colunas textuais da própria tabela. */
 export function textSearchOrFilter(columns: string[], query: string) {
   return textSearchParts(columns, query).join(",");

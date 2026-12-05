@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { escapeIlikePattern } from "@/features/search/list-query";
+import { escapeIlikePattern, foldSearchText } from "@/features/search/list-query";
 import type { Database } from "@/types/database.generated";
 
 /** O que o cadastro novo traz e pode coincidir com um registro que já existe. */
@@ -107,22 +107,49 @@ export async function findPossibleDuplicates(
   const clientFilter = candidateFilter(probe, ["name", "trade_name"]);
   const entityFilter = candidateFilter(probe, ["display_name", "legal_name"]);
   if (!clientFilter) return [];
-  const [clients, entities] = await Promise.all([
+  // Nome com outra acentuação ("Sergio" e "Sérgio") só aparece pela coluna `search_text`.
+  // A consulta é separada: sem ela, o aviso ainda funciona pelo nome exato e pelos contatos.
+  const foldedFilter = probe.names
+    .map(foldSearchText)
+    .filter((name) => name.length >= 2)
+    .map((name) => `search_text.ilike."%${escapeIlikePattern(name).replace(/[\\"]/g, "\\$&")}%"`)
+    .join(",");
+  const clientColumns = "id, name, trade_name, email, phone, website, tax_id";
+  const entityColumns =
+    "client_id, display_name, legal_name, email, phone, website, tax_id, clients(name)";
+  const none = { data: [], error: null };
+  const [clients, entities, foldedClients, foldedEntities] = await Promise.all([
     supabase
       .from("clients")
-      .select("id, name, trade_name, email, phone, website, tax_id")
+      .select(clientColumns)
       .eq("workspace_id", workspaceId)
       .or(clientFilter)
       .limit(20),
     supabase
       .from("client_entities")
-      .select("client_id, display_name, legal_name, email, phone, website, tax_id, clients(name)")
+      .select(entityColumns)
       .eq("workspace_id", workspaceId)
       .or(entityFilter)
       .limit(20),
+    foldedFilter
+      ? supabase
+          .from("clients")
+          .select(clientColumns)
+          .eq("workspace_id", workspaceId)
+          .or(foldedFilter)
+          .limit(20)
+      : none,
+    foldedFilter
+      ? supabase
+          .from("client_entities")
+          .select(entityColumns)
+          .eq("workspace_id", workspaceId)
+          .or(foldedFilter)
+          .limit(20)
+      : none,
   ]);
   const existing: ExistingRecord[] = [
-    ...(clients.data ?? []).map((client) => ({
+    ...[...(clients.data ?? []), ...(foldedClients.data ?? [])].map((client) => ({
       clientId: client.id,
       email: client.email,
       label: client.name,
@@ -131,7 +158,7 @@ export async function findPossibleDuplicates(
       taxId: client.tax_id,
       website: client.website,
     })),
-    ...(entities.data ?? []).map((entity) => ({
+    ...[...(entities.data ?? []), ...(foldedEntities.data ?? [])].map((entity) => ({
       clientId: entity.client_id,
       email: entity.email,
       label: `${entity.display_name} (empresa de ${entity.clients?.name ?? "outro cliente"})`,
