@@ -148,6 +148,25 @@ function moneyValue(input: unknown) {
   return Number.isFinite(parsed) ? Math.abs(parsed).toFixed(2) : "";
 }
 
+const negativeAmountMessage =
+  "Valor negativo não é aceito. Desconto ou crédito entra como valor menor, não com sinal.";
+const revenueColumns = ["Receita própria", "Receita propria", "Company Revenue"];
+const mediaColumns = ["Verba de mídia", "Verba de midia", "Media Budget"];
+const feeColumns = ["Adicional", "Additional Fee"];
+
+/**
+ * `moneyValue` guarda só o módulo, então o sinal é conferido aqui. Receita negativa lida como
+ * positiva cobraria do cliente o que na planilha era um crédito: o importador não pode tomar
+ * essa decisão calado.
+ */
+function hasNegativeAmount(row: SheetRow, headers: Map<string, number>, columns: string[][]) {
+  return columns.some((aliases) => {
+    const input = value(row, headers, aliases);
+    if (typeof input === "number") return input < 0;
+    return text(input).replace(/R\$/gi, "").replace(/\s/g, "").startsWith("-");
+  });
+}
+
 function booleanValue(input: unknown) {
   if (typeof input === "boolean") return input;
   return ["1", "sim", "s", "true", "yes", "y"].includes(key(input));
@@ -335,14 +354,12 @@ function parseCanonicalSheet(
       const nextDueDate = dateValue(
         value(row, headers, ["Próximo vencimento", "Proximo vencimento", "Next Due Date"]),
       );
-      const companyRevenue = moneyValue(
-        value(row, headers, ["Receita própria", "Receita propria", "Company Revenue"]),
-      );
-      const mediaBudget = moneyValue(
-        value(row, headers, ["Verba de mídia", "Verba de midia", "Media Budget"]),
-      );
-      const additionalFee = moneyValue(value(row, headers, ["Adicional", "Additional Fee"]));
+      const companyRevenue = moneyValue(value(row, headers, revenueColumns));
+      const mediaBudget = moneyValue(value(row, headers, mediaColumns));
+      const additionalFee = moneyValue(value(row, headers, feeColumns));
       if (!validateText(issues, sheet.sheet, sourceRow, "Serviço", name, 2, 120)) return;
+      if (hasNegativeAmount(row, headers, [revenueColumns, mediaColumns, feeColumns]))
+        issue(issues, sheet.sheet, sourceRow, negativeAmountMessage, "Valores");
       if (!startDate)
         issue(issues, sheet.sheet, sourceRow, "Data inicial inválida.", "Data inicial");
       if (nextDueDate && startDate && nextDueDate < startDate) {
@@ -380,17 +397,15 @@ function parseCanonicalSheet(
     if (["cobranca", "charge"].includes(type)) {
       const description = text(value(row, headers, ["Descrição", "Descricao", "Description"]));
       const dueDate = dateValue(value(row, headers, ["Vencimento", "Due Date"]));
-      const companyRevenue = moneyValue(
-        value(row, headers, ["Receita própria", "Receita propria", "Company Revenue"]),
-      );
-      const mediaBudget = moneyValue(
-        value(row, headers, ["Verba de mídia", "Verba de midia", "Media Budget"]),
-      );
-      const additionalFee = moneyValue(value(row, headers, ["Adicional", "Additional Fee"]));
+      const companyRevenue = moneyValue(value(row, headers, revenueColumns));
+      const mediaBudget = moneyValue(value(row, headers, mediaColumns));
+      const additionalFee = moneyValue(value(row, headers, feeColumns));
       const status = statusValue(value(row, headers, ["Status"]), "financial");
       const paidOn = dateValue(value(row, headers, ["Data de pagamento", "Paid At"]));
       if (!validateText(issues, sheet.sheet, sourceRow, "Descrição", description, 2, 200)) return;
       if (!dueDate) issue(issues, sheet.sheet, sourceRow, "Vencimento inválido.", "Vencimento");
+      if (hasNegativeAmount(row, headers, [revenueColumns, mediaColumns, feeColumns]))
+        issue(issues, sheet.sheet, sourceRow, negativeAmountMessage, "Valores");
       if (
         [companyRevenue, mediaBudget, additionalFee].some((amount) => !amount) ||
         Number(companyRevenue) + Number(mediaBudget) + Number(additionalFee) <= 0
@@ -437,6 +452,16 @@ function parseCanonicalSheet(
       if (!validateText(issues, sheet.sheet, sourceRow, "Descrição", description, 2, 200)) return;
       if (!amount || Number(amount) <= 0)
         issue(issues, sheet.sheet, sourceRow, "Valor da despesa inválido.", "Valor");
+      // Planilha financeira costuma trazer saída com sinal de menos; despesa é sempre saída.
+      else if (hasNegativeAmount(row, headers, [["Valor", "Amount"]]))
+        issue(
+          issues,
+          sheet.sheet,
+          sourceRow,
+          "Valor negativo lido como despesa positiva.",
+          "Valor",
+          "warning",
+        );
       if (!dueDate) issue(issues, sheet.sheet, sourceRow, "Vencimento inválido.", "Vencimento");
       if (status === "paid" && !paidOn)
         issue(

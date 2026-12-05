@@ -99,3 +99,36 @@ describe("avisos da importação apontam a linha da planilha", () => {
   });
 });
 
+describe("sinal dos valores na importação", () => {
+  it("recusa receita negativa em cobrança e serviço em vez de inverter o sinal", () => {
+    const result = normalizeWorkbook(
+      parseCsv(
+        [
+          "Tipo;Cliente;Serviço;Descrição;Vencimento;Data inicial;Receita própria;Verba de mídia",
+          "cobrança;Acme;;Estorno;06/09/2026;;-150,00;",
+          "serviço;Acme;Gestão;;;01/09/2026;R$ -80;",
+          "cobrança;Acme;;Mensal;06/09/2026;;150,00;-10",
+        ].join("\n"),
+      ),
+    );
+    expect(
+      result.issues.filter(({ message }) => /negativo/.test(message)).map(({ row }) => row),
+    ).toEqual([2, 3, 4]);
+    expect(result.issues.every(({ level }) => level === "error")).toBe(true);
+  });
+
+  it("aceita despesa com sinal de menos, mas avisa que leu como saída", () => {
+    const result = normalizeWorkbook(
+      parseCsv(
+        [
+          "Tipo;Cliente;Descrição;Vencimento;Categoria;Valor",
+          "despesa;;Software;06/09/2026;software;-120,50",
+        ].join("\n"),
+      ),
+    );
+    expect(result.payload.expenses[0]).toMatchObject({ amount: "120.50" });
+    expect(result.issues).toEqual([
+      expect.objectContaining({ field: "Valor", level: "warning", row: 2 }),
+    ]);
+  });
+});
