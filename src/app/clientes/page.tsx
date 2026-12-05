@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AccountShell } from "@/app/_components/account-shell";
+import { SearchTruncatedNote } from "@/app/_components/search-truncated-note";
 import { Icon } from "@/components/ui/icon";
 import { SearchClearField } from "@/components/ui/search-clear-field";
 import { partnershipFrom } from "@/features/clients/partnership";
@@ -19,6 +20,7 @@ import {
 } from "@/features/search/list-query";
 import { preloadAttentionItems } from "@/features/alerts/attention";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 import { ClientStatusMessage } from "./status-message";
 import { ClientSummaryCard } from "./client-summary-card";
@@ -73,6 +75,8 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
   if (query.state !== "all" && !showingArchived) {
     request = request.eq("commercial_status", query.state);
   }
+  let relatedFailed = false;
+  let relatedTruncated = false;
   if (query.q) {
     // A view só tem as colunas do próprio cliente. Empresa/marca (nome e razão social),
     // descrição e links ficam em outro lugar: sem isto, buscar a marca do cliente dava zero.
@@ -82,22 +86,30 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
         .select("client_id")
         .eq("workspace_id", workspaceId)
         .or(textSearchOrFilter(["display_name", "legal_name"], query.q))
-        .limit(maximumIdsInFilter),
+        .limit(maximumIdsInFilter + 1),
       supabase
         .from("clients")
         .select("id")
         .eq("workspace_id", workspaceId)
         .or(textSearchOrFilter(["details", "tax_id", "responsible_name"], query.q))
-        .limit(maximumIdsInFilter),
+        .limit(maximumIdsInFilter + 1),
       // Links são JSON: o filtro textual do PostgREST não alcança dentro deles. Só os clientes
-      // com algum link vêm, e o texto é conferido aqui.
-      supabase
-        .from("clients")
-        .select("id, links")
-        .eq("workspace_id", workspaceId)
-        .neq("links", "[]")
-        .limit(500),
+      // com algum link vêm, todos (em páginas), e o texto é conferido aqui.
+      fetchAllRows((from, to) =>
+        supabase
+          .from("clients")
+          .select("id, links")
+          .eq("workspace_id", workspaceId)
+          .neq("links", "[]")
+          .order("id")
+          .range(from, to),
+      ),
     ]);
+    // Consulta auxiliar que falha ou passa do teto deixa a lista incompleta: a tela avisa.
+    relatedFailed = Boolean(entities.error || described.error || linked.error);
+    relatedTruncated =
+      (entities.data?.length ?? 0) > maximumIdsInFilter ||
+      (described.data?.length ?? 0) > maximumIdsInFilter;
     const linkMatches = (linked.data ?? [])
       .filter(
         (row) => idsMatchingText(readClientLinks(row.links), query.q, ["label", "url"]).length,
@@ -111,7 +123,7 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
       ]),
     ];
     const parts = textSearchParts(["name", "trade_name", "email", "phone", "notes"], query.q);
-    appendIdInFilter(parts, "id", relatedIds);
+    relatedTruncated = appendIdInFilter(parts, "id", relatedIds) || relatedTruncated;
     request = request.or(parts.join(","));
   }
   // A contagem de empresas/marcas vem agregada da view: filtrar por uma lista de ids na URL
@@ -187,6 +199,9 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
             <Link href={filterHref(query.q, query.state, "all")}>Ver todos os clientes</Link>
           </span>
         </aside>
+      ) : null}
+      {relatedFailed || relatedTruncated ? (
+        <SearchTruncatedNote failed={relatedFailed} query={query.q} />
       ) : null}
       {error ? (
         <p className="border-line bg-surface rounded-2xl border p-6" role="alert">
