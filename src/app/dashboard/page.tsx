@@ -250,7 +250,7 @@ export default async function DashboardPage({
                 </h2>
                 <p className="text-muted mt-1 text-sm">
                   {attentionTotal
-                    ? `${lateTotal} atrasado(s) e ${weekTotal} nos próximos 7 dias. Em Alertas entram também lembretes, reajustes e o restante do seu horizonte de avisos.`
+                    ? `${lateTotal} atrasado(s) e ${weekTotal} a vencer (cobranças e despesas em 7 dias, domínios em 30). Em Alertas entram também lembretes, reajustes e o restante do seu horizonte de avisos.`
                     : "Tudo em dia. Aproveite para planejar o próximo passo."}
                 </p>
               </div>
