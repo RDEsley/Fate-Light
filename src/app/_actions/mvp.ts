@@ -2,6 +2,7 @@
 
 import type { Route } from "next";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 
 import { inspectFiscalDocument } from "@/features/documents/fiscal-document";
 import { databaseErrorMessage, formErrors } from "@/features/mvp/messages";
@@ -27,6 +28,7 @@ import {
 } from "@/features/mvp/schemas";
 import { readCommissionTerms } from "@/features/mvp/commission";
 import { isoDateInTimeZone } from "@/features/mvp/format";
+import { addBillingPeriod } from "@/features/mvp/recurrence";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { revalidateFinancialSurfaces } from "@/lib/cache/revalidate-financial-surfaces";
 import { storeFiscalDocument } from "@/lib/documents/store-fiscal-document";
@@ -975,6 +977,33 @@ export async function reactivateDomain(formData: FormData) {
   revalidatePath("/dominios");
   revalidatePath("/dashboard");
   statusRedirect("/dominios", "domain-reactivated");
+}
+
+/**
+ * Registra a renovação anual de um domínio em um clique, sem abrir o formulário. A data
+ * mostrada na tela vai junto e precisa ser a gravada: um segundo envio (duas abas, clique
+ * repetido) não encontra mais essa data e não empurra o vencimento mais um ano.
+ */
+export async function renewDomain(formData: FormData) {
+  const id = identifierSchema.safeParse(formData.get("id"));
+  const expiresOn = z.iso.date().safeParse(formData.get("expiresOn"));
+  if (!id.success || !expiresOn.success) statusRedirect("/dominios", "error");
+  const { supabase, workspaceId } = await requireWorkspaceContext();
+  const { data, error } = await supabase
+    .from("domains")
+    .update({ expires_on: addBillingPeriod(expiresOn.data, "annual") })
+    .eq("id", id.data)
+    .eq("workspace_id", workspaceId)
+    .eq("status", "active")
+    .eq("expires_on", expiresOn.data)
+    .select("id")
+    .maybeSingle();
+  if (error) statusRedirect("/dominios", "error");
+  revalidatePath("/dominios");
+  revalidatePath("/alertas");
+  revalidatePath("/dashboard");
+  if (!data) statusRedirect("/dominios", "domain-renew-stale");
+  statusRedirect(`/dominios?focus=${id.data}`, "domain-renewed");
 }
 
 export async function cancelDomain(formData: FormData) {
