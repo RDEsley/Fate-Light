@@ -1,29 +1,13 @@
 -- Ao renomear um serviço, a cobrança pendente do ciclo continuava com o nome antigo. A função
--- abaixo é a vigente (20261202012718) com um único bloco a mais, depois do UPDATE do serviço.
+-- abaixo é a vigente (20261203011904, que autoriza antes de travar a linha) com um único bloco
+-- a mais, depois do UPDATE do serviço.
 
-create or replace function public.update_client_service(
-  p_service_id uuid,
-  p_name text,
-  p_description text,
-  p_list_price numeric,
-  p_discount_type text,
-  p_discount_value numeric,
-  p_media_budget numeric,
-  p_additional_fee numeric,
-  p_additional_fee_is_revenue boolean,
-  p_billing_type text,
-  p_next_due_date date,
-  p_promotional_price numeric,
-  p_promotional_cycles integer,
-  p_adjustment_interval_months integer,
-  p_adjustment_rate numeric,
-  p_notes text
-)
-returns text
-language plpgsql
-security definer
-set search_path = ''
-as $$
+CREATE OR REPLACE FUNCTION public.update_client_service(p_service_id uuid, p_name text, p_description text, p_list_price numeric, p_discount_type text, p_discount_value numeric, p_media_budget numeric, p_additional_fee numeric, p_additional_fee_is_revenue boolean, p_billing_type text, p_next_due_date date, p_promotional_price numeric, p_promotional_cycles integer, p_adjustment_interval_months integer, p_adjustment_rate numeric, p_notes text)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $fn$
 declare
   v_service public.client_services%rowtype;
   v_company_revenue numeric(15,2);
@@ -38,6 +22,7 @@ begin
   into v_service
   from public.client_services as service
   where service.id = p_service_id
+    and (select private.is_active_workspace_owner(service.workspace_id))
   for update;
 
   if v_service.id is null then
@@ -222,4 +207,4 @@ begin
 
   return 'updated';
 end;
-$$;
+$fn$;
