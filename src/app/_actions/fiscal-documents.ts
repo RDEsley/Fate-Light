@@ -128,11 +128,9 @@ export async function deleteFiscalDocument(formData: FormData) {
     .single();
   if (error || !document) statusRedirect(back, `${prefix}-error`);
 
-  const { error: storageError } = await supabase.storage
-    .from(document.bucket)
-    .remove([document.object_path]);
-  if (storageError) statusRedirect(back, `${prefix}-error`);
-
+  // O registro sai primeiro. Na ordem inversa, uma falha ao apagar o registro deixava a tela
+  // oferecendo um anexo cujo arquivo já não existia; assim, o pior caso é um arquivo privado
+  // sem referência, que ninguém consegue abrir, e o aviso diz que a limpeza ficou pendente.
   const { error: metadataError } = await supabase
     .from("fiscal_documents")
     .delete()
@@ -140,6 +138,10 @@ export async function deleteFiscalDocument(formData: FormData) {
     .eq("workspace_id", workspaceId);
   if (metadataError) statusRedirect(back, `${prefix}-error`);
 
+  const { error: storageError } = await supabase.storage
+    .from(document.bucket)
+    .remove([document.object_path]);
+
   revalidateDocumentSurfaces(entityType.data, back);
-  statusRedirect(back, `${prefix}-deleted`);
+  statusRedirect(back, storageError ? `${prefix}-deleted-storage-pending` : `${prefix}-deleted`);
 }
