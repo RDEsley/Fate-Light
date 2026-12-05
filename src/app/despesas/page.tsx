@@ -21,11 +21,11 @@ import {
 } from "@/features/mvp/format";
 import {
   appendIdInFilter,
-  idsMatchingText,
   isPageBeyondEnd,
   textSearchParts,
   uuidParameter,
 } from "@/features/search/list-query";
+import { findRelatedRecords } from "@/features/search/related-records";
 import { preloadAttentionItems } from "@/features/alerts/attention";
 import { expenseCategoryLabels, expenseCategoryOptions } from "@/features/mvp/expense-categories";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
@@ -76,7 +76,9 @@ export default async function ExpensesPage({
   const page = Math.max(1, Number.parseInt(parameters.page ?? "1", 10) || 1);
   const firstRow = (page - 1) * pageSize;
 
-  // Listas de apoio (seletores e busca) inteiras: o PostgREST corta cada pedido em 1.000.
+  // A busca por cliente/empresa olha também os arquivados; as listas abaixo são dos seletores.
+  const relatedRequest = findRelatedRecords(context.supabase, context.workspaceId, query);
+  // Listas de apoio dos seletores, inteiras: o PostgREST corta cada pedido em 1.000.
   const [{ data: clients }, { data: entityRows }] = await Promise.all([
     fetchAllRows((from, to) =>
       context.supabase
@@ -91,7 +93,7 @@ export default async function ExpensesPage({
     fetchAllRows((from, to) =>
       context.supabase
         .from("client_entities")
-        .select("id, client_id, display_name, legal_name, entity_type")
+        .select("id, client_id, display_name, entity_type")
         .eq("workspace_id", context.workspaceId)
         .eq("status", "active")
         .is("archived_at", null)
@@ -102,20 +104,9 @@ export default async function ExpensesPage({
   ]);
 
   const searchParts = query ? textSearchParts(["description", "category", "notes"], query) : [];
-  let searchTruncated = false;
-  if (query) {
-    searchTruncated = appendIdInFilter(
-      searchParts,
-      "client_id",
-      idsMatchingText(clients, query, ["name", "trade_name"]),
-    );
-    searchTruncated =
-      appendIdInFilter(
-        searchParts,
-        "client_entity_id",
-        idsMatchingText(entityRows, query, ["display_name", "legal_name"]),
-      ) || searchTruncated;
-  }
+  const related = await relatedRequest;
+  appendIdInFilter(searchParts, "client_id", related.clientIds);
+  appendIdInFilter(searchParts, "client_entity_id", related.entityIds);
 
   // Em "Todas", duas consultas de propósito: o que falta pagar sobe pelo vencimento mais
   // próximo (as vencidas ficam no topo) e o que já foi pago desce pelo pagamento mais
@@ -225,7 +216,9 @@ export default async function ExpensesPage({
           </Link>
         </nav>
       </form>
-      {searchTruncated ? <SearchTruncatedNote query={query} /> : null}
+      {related.truncated || related.failed ? (
+        <SearchTruncatedNote failed={related.failed} query={query} />
+      ) : null}
       {dueWindow === "next7" ? (
         <aside className="helper-note mb-4" role="status">
           <Icon className="size-4" name="calendar" />
