@@ -91,7 +91,7 @@ export default async function ExpensesPage({
     fetchAllRows((from, to) =>
       context.supabase
         .from("client_entities")
-        .select("id, client_id, display_name, entity_type")
+        .select("id, client_id, display_name, legal_name, entity_type")
         .eq("workspace_id", context.workspaceId)
         .eq("status", "active")
         .is("archived_at", null)
@@ -113,7 +113,7 @@ export default async function ExpensesPage({
       appendIdInFilter(
         searchParts,
         "client_entity_id",
-        idsMatchingText(entityRows, query, ["display_name"]),
+        idsMatchingText(entityRows, query, ["display_name", "legal_name"]),
       ) || searchTruncated;
   }
 

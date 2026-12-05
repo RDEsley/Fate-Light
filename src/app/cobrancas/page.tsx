@@ -16,7 +16,6 @@ import { isoDateInTimeZone, isoDateOfInstant } from "@/features/mvp/format";
 import {
   appendIdInFilter,
   maximumIdsInFilter,
-  escapeIlikePattern,
   isPageBeyondEnd,
   textSearchOrFilter,
   textSearchParts,
@@ -78,7 +77,8 @@ export default async function ChargesPage({
             .from("client_entities")
             .select("id")
             .eq("workspace_id", context.workspaceId)
-            .ilike("display_name", `%${escapeIlikePattern(query)}%`)
+            // Razão social também identifica a empresa/marca, como na busca de clientes.
+            .or(textSearchOrFilter(["display_name", "legal_name"], query))
             .limit(maximumIdsInFilter + 1),
         ]).then(([clients, entities]) => ({
           clientIds: (clients.data ?? []).map((row) => row.id),
