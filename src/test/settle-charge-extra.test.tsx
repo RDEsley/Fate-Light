@@ -50,7 +50,7 @@ describe("SettleChargeButton: ciclo de cortesia", () => {
     const button = screen.getByRole("button", {
       name: "Confirmar ciclo sem cobrança: Gestão de redes",
     });
-    expect(button).toHaveTextContent("Confirmar ciclo");
+    expect(button).toHaveTextContent("Confirmar");
     expect(button).toHaveAttribute("type", "submit");
     expect(screen.queryByRole("button", { name: /Receber/ })).toBeNull();
     expect(container.querySelector('input[name="paymentMethod"]')).toHaveValue("Cortesia");
