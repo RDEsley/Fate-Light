@@ -24,6 +24,10 @@ const statusMessages: Record<string, { message: string; tone: "error" | "success
   created: { message: "Alerta criado. Ele já está no seu radar.", tone: "success" },
   deleted: { message: "Alerta excluído.", tone: "success" },
   error: { message: "Não foi possível salvar o alerta. Tente novamente.", tone: "error" },
+  "charge-already-settled": {
+    message: "Esta cobrança já estava recebida. Nada foi alterado.",
+    tone: "warning",
+  },
   "expense-already-settled": {
     message: "Esta despesa já estava paga. Nenhuma nova ocorrência foi criada.",
     tone: "warning",
