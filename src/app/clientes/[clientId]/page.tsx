@@ -188,7 +188,12 @@ export default async function ClientDetailsPage({
       .order("due_on")
       .limit(20),
   ]);
-  if (error || servicesError || catalogError || !client) notFound();
+  // Falha de consulta não é "cliente inexistente": virar 404 escondeu que a coluna nova ainda
+  // não estava no banco. O erro sobe para error.tsx, que mostra a mensagem genérica.
+  if (error || servicesError || catalogError) {
+    throw new Error("Não foi possível carregar a ficha do cliente.");
+  }
+  if (!client) notFound();
 
   const statusInfo = clientStatusInfo(client.archived_at ? "archived" : client.commercial_status);
   const archived = Boolean(client.archived_at);

@@ -91,7 +91,9 @@ export default async function EditClientPage({ params, searchParams }: EditClien
       .not("client_entity_id", "is", null),
   ]);
 
-  if (error || !client) notFound();
+  // Falha de consulta sobe para error.tsx; só o cliente que não existe é 404.
+  if (error) throw new Error("Não foi possível carregar o cliente para edição.");
+  if (!client) notFound();
   if (client.archived_at) redirect(`/clientes/${client.id}`);
 
   const priorRevenueEntries = (priorRevenueCharges ?? []).map((charge) => ({
