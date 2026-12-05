@@ -17,6 +17,7 @@ import {
   uuidParameter,
 } from "@/features/search/list-query";
 import { preloadAttentionItems } from "@/features/alerts/attention";
+import { findRelatedRecords } from "@/features/search/related-records";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
@@ -64,6 +65,9 @@ export default async function HistoryPage({
   const page = Math.max(1, Number.parseInt(parameters.page ?? "1", 10) || 1);
   const firstRow = (page - 1) * pageSize;
 
+  // Clientes citados pela busca, arquivados inclusive: o histórico de quem saiu da operação
+  // continua existindo e precisa ser encontrado pelo nome.
+  const relatedRequest = findRelatedRecords(context.supabase, context.workspaceId, query);
   // Lista de apoio inteira: o PostgREST corta cada pedido em 1.000.
   const { data: clients } = await fetchAllRows((from, to) =>
     context.supabase
@@ -84,22 +88,10 @@ export default async function HistoryPage({
     .eq("workspace_id", context.workspaceId)
     .order("occurred_at", { ascending: false })
     .range(firstRow, firstRow + pageSize - 1);
-  let searchTruncated = false;
+  const related = await relatedRequest;
   if (query) {
     const parts = textSearchParts(["summary", "action"], query);
-    searchTruncated = appendIdInFilter(
-      parts,
-      "client_id",
-      (clients ?? [])
-        .filter((client) => {
-          const needle = query.toLocaleLowerCase("pt-BR");
-          return (
-            client.name.toLocaleLowerCase("pt-BR").includes(needle) ||
-            (client.trade_name ?? "").toLocaleLowerCase("pt-BR").includes(needle)
-          );
-        })
-        .map((client) => client.id),
-    );
+    appendIdInFilter(parts, "client_id", related.clientIds);
     eventsRequest = eventsRequest.or(parts.join(","));
   }
   if (entityType !== "all") eventsRequest = eventsRequest.eq("entity_type", entityType);
@@ -172,7 +164,9 @@ export default async function HistoryPage({
               Filtrar
             </button>
           </form>
-          {searchTruncated ? <SearchTruncatedNote query={query} /> : null}
+          {related.truncated || related.failed ? (
+            <SearchTruncatedNote failed={related.failed} query={query} />
+          ) : null}
 
           {error ? (
             <p className="panel-card" role="alert">
