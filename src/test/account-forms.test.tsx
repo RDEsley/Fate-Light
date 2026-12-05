@@ -126,10 +126,9 @@ describe("account forms", () => {
 
     expect(screen.getByDisplayValue("BRL")).toBeDisabled();
     expect(screen.getByRole("button", { name: /salvar configurações/i })).toBeVisible();
-    // A escolha da antecedência foi para o perfil; aqui os valores só seguem ocultos
-    // para a RPC de configuração, que recebe todos os campos de uma vez.
+    // A antecedência é do perfil; a action a relê do banco, então nada dela vai no formulário.
     expect(screen.queryByRole("checkbox", { name: /30 dias/i })).not.toBeInTheDocument();
-    expect(document.querySelectorAll('input[type="hidden"][name="alertOffsets"]')).toHaveLength(2);
+    expect(document.querySelectorAll('input[name="alertOffsets"]')).toHaveLength(0);
   });
 
   it("permite desligar separadamente as animações da experiência", () => {

@@ -18,10 +18,6 @@ const workspaceSchema = z.object({
   addressLine1: optionalText(2, 160),
   addressLine2: optionalText(1, 160),
   addressRegion: optionalText(2, 100),
-  alertOffsets: z
-    .array(z.coerce.number().int().min(0).max(365))
-    .min(1)
-    .transform((values) => [...new Set(values)].sort((left, right) => left - right)),
   countryCode: z.literal("BR"),
   dateFormat: z.literal("DD/MM/YYYY"),
   legalName: z.string().trim().min(2).max(160),
@@ -31,10 +27,6 @@ const workspaceSchema = z.object({
   tradeName: optionalText(2, 160),
   workspaceName: z.string().trim().min(2).max(120),
 });
-
-function strings(formData: FormData, key: string) {
-  return formData.getAll(key).filter((value): value is string => typeof value === "string");
-}
 
 export async function updateWorkspaceConfiguration(
   _previousState: ActionState,
@@ -47,7 +39,6 @@ export async function updateWorkspaceConfiguration(
     addressLine1: formData.get("addressLine1"),
     addressLine2: formData.get("addressLine2"),
     addressRegion: formData.get("addressRegion"),
-    alertOffsets: strings(formData, "alertOffsets"),
     countryCode: formData.get("countryCode"),
     dateFormat: formData.get("dateFormat"),
     legalName: formData.get("legalName"),
@@ -76,6 +67,19 @@ export async function updateWorkspaceConfiguration(
     return { status: "error", message: "Sua sessão expirou. Entre novamente." };
   }
 
+  // A antecedência dos alertas é editada no Perfil, mas a RPC recebe tudo de uma vez. Ela é
+  // lida do banco agora, e não de campos ocultos do formulário: uma aba aberta antes de mudar
+  // o Perfil devolvia o valor antigo e desfazia a mudança sem aviso.
+  const { workspaceId } = await requireWorkspaceContext();
+  const { data: settings, error: settingsError } = await supabase
+    .from("workspace_settings")
+    .select("default_alert_offsets")
+    .eq("workspace_id", workspaceId)
+    .single();
+  if (settingsError || !settings) {
+    return rejectSubmission(formData, "Não foi possível atualizar a empresa.");
+  }
+
   const { error } = await supabase.rpc("update_current_workspace_configuration", {
     p_accounting_basis: parsed.data.accountingBasis,
     p_address_city: parsed.data.addressCity ?? "",
@@ -85,7 +89,7 @@ export async function updateWorkspaceConfiguration(
     p_address_region: parsed.data.addressRegion ?? "",
     p_country_code: parsed.data.countryCode,
     p_date_format: parsed.data.dateFormat,
-    p_default_alert_offsets: parsed.data.alertOffsets,
+    p_default_alert_offsets: settings.default_alert_offsets,
     p_legal_name: parsed.data.legalName,
     p_postal_code: parsed.data.postalCode ?? "",
     p_tax_id: normalizedTaxId,
