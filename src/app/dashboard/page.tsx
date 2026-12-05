@@ -13,7 +13,7 @@ import {
   parseCustomRange,
   type DashboardPeriod,
 } from "@/features/mvp/format";
-import { preloadAttentionItems } from "@/features/alerts/attention";
+import { getAttentionItems, preloadAttentionItems } from "@/features/alerts/attention";
 import { persistedToCents } from "@/features/mvp/money";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
@@ -168,13 +168,12 @@ export default async function DashboardPage({
   const dueSoonExpensesCount = Number(summary?.due_soon_expenses ?? 0);
   const expiredDomainsCount = Number(summary?.expired_domains ?? 0);
   const upcomingDomainsCount = Number(summary?.upcoming_domains ?? 0);
-  const attentionTotal =
-    overdueCount +
-    dueSoonCount +
-    overdueExpensesCount +
-    dueSoonExpensesCount +
-    expiredDomainsCount +
-    upcomingDomainsCount;
+  // O número do topo é o mesmo da tela Alertas (e do sino): antes o painel somava só
+  // vencidos e os próximos 7 dias, sem lembretes nem reajustes, e os dois números divergiam.
+  // A busca já foi disparada por preloadAttentionItems; aqui só reaproveita o resultado.
+  const attentionTotal = (await getAttentionItems(context)).total;
+  const lateTotal = overdueCount + overdueExpensesCount + expiredDomainsCount;
+  const weekTotal = dueSoonCount + dueSoonExpensesCount + upcomingDomainsCount;
   const hasError = Boolean(
     summaryError ||
     openSummaryError ||
@@ -246,12 +245,12 @@ export default async function DashboardPage({
                 <p className="text-xs font-black tracking-[.12em] uppercase">Precisa de atenção</p>
                 <h2 className="mt-1 text-xl font-black" id="attention-title">
                   {attentionTotal
-                    ? `${attentionTotal} ${attentionTotal === 1 ? "item" : "itens"} no seu radar`
+                    ? `${attentionTotal} ${attentionTotal === 1 ? "alerta aberto" : "alertas abertos"}`
                     : "Nenhuma urgência agora"}
                 </h2>
                 <p className="text-muted mt-1 text-sm">
                   {attentionTotal
-                    ? `${overdueCount + overdueExpensesCount + expiredDomainsCount} atrasado(s) e ${dueSoonCount + dueSoonExpensesCount + upcomingDomainsCount} próximo(s).`
+                    ? `${lateTotal} atrasado(s) e ${weekTotal} nos próximos 7 dias. Em Alertas entram também lembretes, reajustes e o restante do seu horizonte de avisos.`
                     : "Tudo em dia. Aproveite para planejar o próximo passo."}
                 </p>
               </div>
