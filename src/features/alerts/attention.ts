@@ -246,6 +246,8 @@ export const getAttentionItems = cache(async function getAttentionItems(
   });
   return {
     items,
+    /** Lembretes avulsos e reajustes: não vencem como cobrança, então não são "atraso". */
+    reminders: (manualCount ?? 0) + (adjustmentCount ?? 0),
     total:
       Math.max(0, (chargeCount ?? 0) - hiddenPausedCharges) +
       (expenseCount ?? 0) +

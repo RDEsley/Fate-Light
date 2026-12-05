@@ -14,6 +14,7 @@ import {
   type DashboardPeriod,
 } from "@/features/mvp/format";
 import { getAttentionItems, preloadAttentionItems } from "@/features/alerts/attention";
+import { attentionBreakdown, describeAttentionBreakdown } from "@/features/alerts/breakdown";
 import { persistedToCents } from "@/features/mvp/money";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
@@ -56,7 +57,14 @@ export default async function DashboardPage({
   // silêncio assim que o workspace crescia. Cada consulta abaixo pede só o que a página
   // realmente lê, e o horizonte das pendentes vai até o maior entre o fim do período e a
   // janela de 7 dias — os dois recortes que os cards mostram.
-  const chargeColumns = "id, description, due_date, clients(name), client_entities(display_name)";
+  // Serviço pausado suspende os alertas das cobranças dele (ADR-0015), como os contadores do
+  // resumo. O filtro pela tabela relacionada roda aqui, então a busca traz uma folga.
+  const chargeListFetch = 12;
+  const alertingCharges = <Row extends { client_services: { status: string } | null }>(
+    rows: Row[] | null,
+  ) => (rows ?? []).filter((row) => row.client_services?.status !== "paused").slice(0, 4);
+  const chargeColumns =
+    "id, description, due_date, clients(name), client_entities(display_name), client_services(status)";
   const expenseColumns =
     "id, description, amount, due_date, clients(name), client_entities(display_name)";
   const summaryRequest = (periodStart: string) =>
@@ -95,7 +103,7 @@ export default async function DashboardPage({
       .gt("gross_total", 0)
       .lt("due_date", today)
       .order("due_date")
-      .limit(4),
+      .limit(chargeListFetch),
     context.supabase
       .from("charges")
       .select(chargeColumns)
@@ -105,7 +113,7 @@ export default async function DashboardPage({
       .gte("due_date", today)
       .lte("due_date", nextWeek)
       .order("due_date")
-      .limit(4),
+      .limit(chargeListFetch),
     context.supabase
       .from("expenses")
       .select(expenseColumns)
@@ -156,8 +164,8 @@ export default async function DashboardPage({
   const mediaPeriod = Number(summary?.media_period ?? 0);
   const expensesPaid = Number(summary?.expenses_paid ?? 0);
   const result = ownReceived - expensesPaid;
-  const overdue = overdueRows ?? [];
-  const dueSoon = dueSoonRows ?? [];
+  const overdue = alertingCharges(overdueRows);
+  const dueSoon = alertingCharges(dueSoonRows);
   const overdueExpenses = overdueExpenseRows ?? [];
   const dueSoonExpenses = dueSoonExpenseRows ?? [];
   const expiredDomains = expiredDomainRows ?? [];
@@ -171,9 +179,15 @@ export default async function DashboardPage({
   // O número do topo é o mesmo da tela Alertas (e do sino): antes o painel somava só
   // vencidos e os próximos 7 dias, sem lembretes nem reajustes, e os dois números divergiam.
   // A busca já foi disparada por preloadAttentionItems; aqui só reaproveita o resultado.
-  const attentionTotal = (await getAttentionItems(context)).total;
-  const lateTotal = overdueCount + overdueExpensesCount + expiredDomainsCount;
-  const weekTotal = dueSoonCount + dueSoonExpensesCount + upcomingDomainsCount;
+  const attention = await getAttentionItems(context);
+  const attentionTotal = attention.total;
+  // A divisão sai da mesma lista de Alertas: as partes sempre somam o total do título.
+  const attentionParts = attentionBreakdown(attention, today);
+  const attentionSummary = `${describeAttentionBreakdown(attentionParts)}.${
+    attentionParts.other
+      ? " Outros avisos são lembretes, reajustes e ciclos de R$ 0 a confirmar."
+      : ""
+  }`;
   const hasError = Boolean(
     summaryError ||
     openSummaryError ||
@@ -250,7 +264,7 @@ export default async function DashboardPage({
                 </h2>
                 <p className="text-muted mt-1 text-sm">
                   {attentionTotal
-                    ? `${lateTotal} atrasado(s) e ${weekTotal} a vencer (cobranças e despesas em 7 dias, domínios em 30). Em Alertas entram também lembretes, reajustes e o restante do seu horizonte de avisos.`
+                    ? attentionSummary
                     : "Tudo em dia. Aproveite para planejar o próximo passo."}
                 </p>
               </div>
