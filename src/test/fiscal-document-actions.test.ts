@@ -184,5 +184,34 @@ describe("fiscal document actions", () => {
     expect(documentMocks.bucket.remove).toHaveBeenCalledWith(["workspace/fiscal/nota.pdf"]);
     expect(documentMocks.chain.delete).toHaveBeenCalled();
     expect(documentMocks.revalidatePath).toHaveBeenCalledWith("/despesas");
+    // O registro sai antes do arquivo: nunca sobra na tela um anexo sem arquivo.
+    expect(documentMocks.chain.delete.mock.invocationCallOrder[0]).toBeLessThan(
+      documentMocks.bucket.remove.mock.invocationCallOrder[0] ?? 0,
+    );
+  });
+
+  it("se o registro não sai, o arquivo continua lá", async () => {
+    documentMocks.chain.single.mockResolvedValue({
+      data: { bucket: "workspace-documents", object_path: "workspace/fiscal/nota.pdf" },
+      error: null,
+    });
+    documentMocks.chain.delete.mockReturnValue({
+      eq: () => ({ eq: async () => ({ error: { message: "rls" } }) }),
+    });
+    await expect(deleteFiscalDocument(documentForm("expense"))).rejects.toThrow(
+      "REDIRECT:/despesas?status=invoice-error",
+    );
+    expect(documentMocks.bucket.remove).not.toHaveBeenCalled();
+  });
+
+  it("avisa quando só a limpeza do arquivo falha", async () => {
+    documentMocks.chain.single.mockResolvedValue({
+      data: { bucket: "workspace-documents", object_path: "workspace/fiscal/nota.pdf" },
+      error: null,
+    });
+    documentMocks.bucket.remove.mockResolvedValue({ error: { message: "storage" } });
+    await expect(deleteFiscalDocument(documentForm("expense"))).rejects.toThrow(
+      "REDIRECT:/despesas?status=invoice-deleted-storage-pending",
+    );
   });
 });
