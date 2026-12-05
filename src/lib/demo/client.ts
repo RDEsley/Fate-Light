@@ -366,6 +366,15 @@ function financialSummary(data: DemoDataset, parameters: Row) {
   const pendingCharges = data.charges.filter((charge) => charge.status === "pending");
   const pendingExpenses = data.expenses.filter((expense) => expense.status === "pending");
   const activeDomains = data.domains.filter((domain) => domain.status === "active");
+  // Serviço pausado suspende os alertas das cobranças dele (ADR-0015), como na RPC.
+  const pausedServices = new Set(
+    data.client_services.filter((service) => service.status === "paused").map(({ id }) => id),
+  );
+  const alerting = pendingCharges.filter(
+    (charge) =>
+      (charge.gross_total ?? 0) > 0 &&
+      !(charge.client_service_id && pausedServices.has(charge.client_service_id)),
+  );
   const ownRevenue = (charge: DemoDataset["charges"][number]) =>
     charge.company_revenue + (charge.additional_fee_is_revenue ? charge.additional_fee : 0);
 
@@ -377,9 +386,7 @@ function financialSummary(data: DemoDataset, parameters: Row) {
       (client) => client.commercial_status === "active" && !client.archived_at,
     ).length,
     // Ciclo de R$ 0 não conta como vencido nem a vencer, como na RPC.
-    due_soon_charges: pendingCharges.filter(
-      (charge) => (charge.gross_total ?? 0) > 0 && between(charge.due_date, today, nextWeek),
-    ).length,
+    due_soon_charges: alerting.filter((charge) => between(charge.due_date, today, nextWeek)).length,
     due_soon_expenses: pendingExpenses.filter((expense) =>
       between(expense.due_date, today, nextWeek),
     ).length,
@@ -401,9 +408,7 @@ function financialSummary(data: DemoDataset, parameters: Row) {
             charge.media_budget + (charge.additional_fee_is_revenue ? 0 : charge.additional_fee),
         ),
     ),
-    overdue_charges: pendingCharges.filter(
-      (charge) => (charge.gross_total ?? 0) > 0 && charge.due_date < today,
-    ).length,
+    overdue_charges: alerting.filter((charge) => charge.due_date < today).length,
     overdue_expenses: pendingExpenses.filter((expense) => expense.due_date < today).length,
     own_pending: sum(
       pendingCharges.filter((charge) => between(charge.due_date, start, dueEnd)).map(ownRevenue),
