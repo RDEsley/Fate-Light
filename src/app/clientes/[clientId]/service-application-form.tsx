@@ -35,6 +35,8 @@ export type ClientServiceValues = {
   adjustmentIntervalMonths: number | null;
   adjustmentRate: number | null;
   billingType: BillingFrequency;
+  /** Item do catálogo de que o serviço partiu; `null` quando é personalizado. */
+  catalogServiceId?: string | null;
   description: string | null;
   discountType: "fixed" | "none" | "percentage";
   discountValue: number;
@@ -283,7 +285,25 @@ export function ServiceApplicationForm({
           />
         )}
         {editing ? (
-          <input name="serviceId" type="hidden" value="" />
+          // Trocar o vínculo só muda a referência ao catálogo: nome, valor e cobranças
+          // continuam como estão, sem recriar o serviço.
+          <SelectField
+            className="sm:col-span-2 xl:col-span-4"
+            defaultValue={service?.catalogServiceId ?? ""}
+            hint="Liga este serviço a um item do catálogo, ou o desliga. Nome, valor e cobranças não mudam."
+            label="Vínculo com o catálogo"
+            name="serviceId"
+            optional
+            options={[
+              { description: "Sem item do catálogo", label: "Serviço personalizado", value: "" },
+              ...catalog.map((item) => ({
+                description: formatCurrency(item.defaultPrice),
+                label: item.name,
+                value: item.id,
+              })),
+            ]}
+            placeholder="Serviço personalizado"
+          />
         ) : (
           <SelectField
             className={hasEntities ? "xl:col-span-4" : "xl:col-span-5"}
@@ -311,7 +331,7 @@ export function ServiceApplicationForm({
         <TextField
           className={
             editing
-              ? "sm:col-span-2 xl:col-span-12"
+              ? "sm:col-span-2 xl:col-span-8"
               : hasEntities
                 ? "xl:col-span-4"
                 : "xl:col-span-7"
