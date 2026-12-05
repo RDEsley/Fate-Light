@@ -91,6 +91,8 @@ export default async function DashboardPage({
       .select(chargeColumns)
       .eq("workspace_id", context.workspaceId)
       .eq("status", "pending")
+      // Ciclo de R$ 0 não é dívida: fica fora das listas, como nos contadores do resumo.
+      .gt("gross_total", 0)
       .lt("due_date", today)
       .order("due_date")
       .limit(4),
@@ -99,6 +101,7 @@ export default async function DashboardPage({
       .select(chargeColumns)
       .eq("workspace_id", context.workspaceId)
       .eq("status", "pending")
+      .gt("gross_total", 0)
       .gte("due_date", today)
       .lte("due_date", nextWeek)
       .order("due_date")
