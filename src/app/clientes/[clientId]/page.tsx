@@ -112,7 +112,7 @@ export default async function ClientDetailsPage({
     context.supabase
       .from("client_services")
       .select(
-        "id, name, description, list_price, discount_type, discount_value, company_revenue, media_budget, additional_fee, additional_fee_is_revenue, billing_type, installment_count, promotional_price, promotional_cycles, promotional_cycles_used, start_date, next_due_date, adjustment_interval_months, adjustment_rate, next_adjustment_date, ended_at, status, notes, client_entity_id",
+        "id, name, description, list_price, discount_type, discount_value, company_revenue, media_budget, additional_fee, additional_fee_is_revenue, billing_type, installment_count, promotional_price, promotional_cycles, promotional_cycles_used, start_date, next_due_date, adjustment_interval_months, adjustment_rate, next_adjustment_date, ended_at, status, notes, client_entity_id, service_id",
       )
       .eq("client_id", clientId.data)
       .eq("workspace_id", context.workspaceId)
@@ -697,6 +697,7 @@ export default async function ClientDetailsPage({
                   adjustmentRate:
                     service.adjustment_rate === null ? null : Number(service.adjustment_rate),
                   billingType: service.billing_type as BillingFrequency,
+                  catalogServiceId: service.service_id,
                   description: service.description,
                   discountType: service.discount_type as "fixed" | "none" | "percentage",
                   discountValue: Number(service.discount_value),
