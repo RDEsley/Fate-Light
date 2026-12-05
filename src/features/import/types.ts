@@ -1,3 +1,6 @@
+/** Aba e linha da planilha, contadas como o Excel mostra (o cabeçalho é a linha 1). */
+export type ImportRowOrigin = { row: number; sheet: string };
+
 export type ImportIssue = {
   field?: string;
   level: "error" | "warning";
