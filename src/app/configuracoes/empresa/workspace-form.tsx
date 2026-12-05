@@ -208,12 +208,6 @@ export function WorkspaceForm({ settings, workspace }: WorkspaceFormProps) {
             options={accountingBasisOptions}
           />
         </div>
-        {/* A antecedência dos alertas vive no perfil, junto das outras preferências de uso.
-            Os campos ocultos preservam o valor salvo porque a RPC de configuração recebe
-            todos os campos de uma vez. */}
-        {settings.default_alert_offsets.map((days) => (
-          <input key={days} name="alertOffsets" type="hidden" value={days} />
-        ))}
       </section>
 
       <FormActions className="form-actions--page">
