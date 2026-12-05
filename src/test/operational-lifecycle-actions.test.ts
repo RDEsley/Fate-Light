@@ -7,6 +7,7 @@ const lifecycleMocks = vi.hoisted(() => {
     eq: vi.fn(),
     insert: vi.fn(),
     select: vi.fn(),
+    maybeSingle: vi.fn(),
     single: vi.fn(),
     update: vi.fn(),
   };
@@ -36,6 +37,7 @@ import {
   deleteClientService,
   deleteOperationalRecord,
   reactivateDomain,
+  renewDomain,
   restoreServiceCycle,
   setClientServiceState,
 } from "@/app/_actions/mvp";
@@ -366,5 +368,31 @@ describe("operational lifecycle actions", () => {
     const invalid = new FormData();
     invalid.set("id", "não-é-uuid");
     await expect(reactivateDomain(invalid)).rejects.toThrow("REDIRECT:/dominios?status=error");
+  });
+
+  it("renova o domínio por um ano a partir do vencimento mostrado na tela", async () => {
+    lifecycleMocks.chain.maybeSingle.mockResolvedValue({ data: { id: recordId }, error: null });
+    const formData = new FormData();
+    formData.set("id", recordId);
+    formData.set("expiresOn", "2028-02-29");
+
+    await expect(renewDomain(formData)).rejects.toThrow(
+      `REDIRECT:/dominios?focus=${recordId}&status=domain-renewed`,
+    );
+    // 29/02 de ano bissexto vira o último dia de fevereiro do ano seguinte.
+    expect(lifecycleMocks.chain.update).toHaveBeenCalledWith({ expires_on: "2029-02-28" });
+    expect(lifecycleMocks.chain.eq).toHaveBeenCalledWith("expires_on", "2028-02-29");
+    expect(lifecycleMocks.chain.eq).toHaveBeenCalledWith("status", "active");
+  });
+
+  it("não renova duas vezes quando o vencimento já mudou", async () => {
+    lifecycleMocks.chain.maybeSingle.mockResolvedValue({ data: null, error: null });
+    const formData = new FormData();
+    formData.set("id", recordId);
+    formData.set("expiresOn", "2027-03-10");
+
+    await expect(renewDomain(formData)).rejects.toThrow(
+      "REDIRECT:/dominios?status=domain-renew-stale",
+    );
   });
 });

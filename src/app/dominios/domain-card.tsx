@@ -3,12 +3,19 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { cancelDomain, deleteDomain, reactivateDomain, updateDomain } from "@/app/_actions/mvp";
+import {
+  cancelDomain,
+  deleteDomain,
+  reactivateDomain,
+  renewDomain,
+  updateDomain,
+} from "@/app/_actions/mvp";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { ClientEntityOption, ClientOption } from "@/components/ui/form-controls";
 import { Icon } from "@/components/ui/icon";
 import { RecordCell, RecordRow, type RecordTone } from "@/components/ui/record-row";
 import { expiryLabel, formatCurrency, formatDatePtBr, looksLikeHost } from "@/features/mvp/format";
+import { addBillingPeriod } from "@/features/mvp/recurrence";
 
 import { DomainForm, type DomainValues } from "./domain-form";
 
@@ -162,6 +169,22 @@ export function DomainCard({
         <button className="service-action" onClick={() => setEditing(true)} type="button">
           <Icon className="size-4" name="edit" /> Editar
         </button>
+        {!cancelled ? (
+          <form action={renewDomain}>
+            <input name="id" type="hidden" value={domain.id} />
+            <input name="expiresOn" type="hidden" value={domain.expiresOn} />
+            <ConfirmDialog
+              className="service-action"
+              confirmLabel="Registrar renovação"
+              confirmation={`O vencimento passa de ${formatDatePtBr(domain.expiresOn)} para ${formatDatePtBr(addBillingPeriod(domain.expiresOn, "annual"))} e os alertas acompanham a nova data.`}
+              icon="refresh"
+              label="Renovado por 1 ano"
+              title={`Registrar a renovação de ${domain.domain}`}
+              tone="default"
+              triggerIcon="refresh"
+            />
+          </form>
+        ) : null}
         {!cancelled ? (
           <form action={cancelDomain}>
             <input name="id" type="hidden" value={domain.id} />
