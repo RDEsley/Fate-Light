@@ -1,6 +1,7 @@
 import { vi } from "vitest";
 
 const clientActionMocks = vi.hoisted(() => ({
+  duplicates: vi.fn(async () => [] as unknown[]),
   eq: vi.fn(),
   from: vi.fn(),
   insert: vi.fn(),
@@ -14,6 +15,10 @@ const clientActionMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: clientActionMocks.revalidatePath }));
+vi.mock("@/features/clients/duplicates", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/clients/duplicates")>()),
+  findPossibleDuplicates: clientActionMocks.duplicates,
+}));
 vi.mock("next/navigation", () => ({
   redirect: clientActionMocks.redirect,
 }));
@@ -45,6 +50,7 @@ function validClientForm() {
 describe("client actions", () => {
   beforeEach(() => {
     Object.values(clientActionMocks).forEach((mock) => mock.mockReset());
+    clientActionMocks.duplicates.mockResolvedValue([]);
     clientActionMocks.redirect.mockImplementation((path: string) => {
       throw new Error(`REDIRECT:${path}`);
     });
@@ -234,5 +240,20 @@ describe("client actions", () => {
     expect(clientActionMocks.rpc).toHaveBeenCalledWith("delete_client_record", {
       p_client_id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
     });
+  });
+
+  it("avisa sobre cadastro parecido antes de criar e cria depois da confirmação", async () => {
+    const match = { clientId: "client-old", label: "Cliente Seguro", reasons: ["mesmo e-mail"] };
+    clientActionMocks.duplicates.mockResolvedValueOnce([match]);
+    const warned = await createClient(initialActionState, validClientForm());
+    expect(warned).toMatchObject({ duplicates: [match], status: "error" });
+    expect(clientActionMocks.insert).not.toHaveBeenCalled();
+
+    const confirmed = validClientForm();
+    confirmed.set("allowDuplicate", "on");
+    clientActionMocks.duplicates.mockClear();
+    await expect(createClient(initialActionState, confirmed)).rejects.toThrow("REDIRECT:");
+    expect(clientActionMocks.duplicates).not.toHaveBeenCalled();
+    expect(clientActionMocks.insert).toHaveBeenCalled();
   });
 });

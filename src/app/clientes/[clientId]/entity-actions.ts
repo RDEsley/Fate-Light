@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { duplicateMessage, findPossibleDuplicates } from "@/features/clients/duplicates";
 import {
   consolidateClientSchema,
   consolidationReasonMessages,
@@ -66,6 +67,25 @@ export async function createClientEntity(
   }
 
   const { supabase, workspaceId } = await requireWorkspaceContext();
+  // Empresa igual em outro cliente costuma ser cadastro em dobro; na mesma ficha o banco já
+  // recusa o nome repetido, então o próprio cliente fica fora da comparação.
+  if (formData.get("allowDuplicate") !== "on") {
+    const duplicates = await findPossibleDuplicates(
+      supabase,
+      workspaceId,
+      {
+        email: values.data.email,
+        names: [values.data.display_name, values.data.legal_name ?? ""],
+        phone: values.data.phone,
+        taxId: values.data.tax_id,
+        website: values.data.website,
+      },
+      clientId.data,
+    );
+    if (duplicates.length) {
+      return { ...rejectSubmission(formData, duplicateMessage(duplicates)), duplicates };
+    }
+  }
   // A FK composta (workspace_id, client_id) já barra cliente de outro workspace; o insert
   // fixa o workspace da sessão para que nem um clientId adivinhado abra outra conta.
   const { error } = await supabase.from("client_entities").insert({
