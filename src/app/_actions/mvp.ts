@@ -501,7 +501,21 @@ export async function markChargePaid(formData: FormData) {
         }
       : {}),
   });
-  if (error) statusRedirect(returnTo, "error");
+  if (error) {
+    // Segunda aba ou clique repetido: a cobrança já foi recebida, e dizer só "erro" fazia
+    // parecer que o pagamento não tinha entrado.
+    const { data: current } = await supabase
+      .from("charges")
+      .select("status")
+      .eq("id", values.data.id)
+      .eq("workspace_id", workspaceId)
+      .maybeSingle();
+    if (current?.status === "paid") {
+      revalidateFinancialSurfaces({ includeCharges: true });
+      statusRedirect(returnTo, "charge-already-settled");
+    }
+    statusRedirect(returnTo, "error");
+  }
 
   // A cobrança já está paga aqui. Se o envio do comprovante falhar, o pagamento fica e o
   // aviso diz que dá para anexar de novo na própria cobrança.

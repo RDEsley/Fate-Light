@@ -42,6 +42,7 @@ const messages: Record<string, string> = {
   "invoice-unavailable": "Anexe a nota fiscal somente depois de marcar a conta como paga.",
   "invoice-uploaded": "Nota fiscal anexada e protegida no armazenamento privado.",
   "paid-proof": "Cobrança recebida e comprovante anexado.",
+  "charge-already-settled": "Esta cobrança já estava recebida. Nada foi alterado.",
   "paid-extra":
     "Pagamento registrado com o valor adicional, lançado à parte e vinculado à cobrança.",
   "extra-invalid": "Revise o valor adicional e a descrição. Nada foi recebido.",
@@ -100,7 +101,11 @@ export function ClientStatusMessage({ status }: { status?: string }) {
       tone={
         isError
           ? "error"
-          : proofOnlyFailed || status?.includes("blocked") || status === "alert-not-open"
+          : proofOnlyFailed ||
+              status?.includes("blocked") ||
+              status?.includes("already-settled") ||
+              status?.includes("storage-pending") ||
+              status === "alert-not-open"
             ? "warning"
             : "success"
       }

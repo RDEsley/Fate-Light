@@ -23,6 +23,7 @@ const messages: Record<string, string> = {
     "Registro excluído, mas um anexo privado ficou pendente de limpeza. Os totais já estão corretos.",
   "expense-next-scheduled":
     "Despesa marcada como paga e próxima ocorrência mensal criada automaticamente.",
+  "charge-already-settled": "Esta cobrança já estava recebida. Nada foi alterado.",
   "expense-already-settled": "Esta despesa já estava paga. Nenhuma nova ocorrência foi criada.",
   "expense-updated": "Despesa atualizada.",
   "expense-not-recurring": "Esta despesa não faz parte de uma série mensal.",
@@ -92,6 +93,8 @@ export function MvpStatusMessage({ status }: { status?: string }) {
           status?.includes("unavailable")
         ? "error"
         : status?.includes("blocked") ||
+            status?.includes("already-settled") ||
+            status?.includes("stale") ||
             status?.includes("storage-pending") ||
             status === "reconciled-partial"
           ? "warning"
