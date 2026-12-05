@@ -10,6 +10,7 @@ import { SelectField } from "@/components/ui/select-field";
 import { clientEntityTypeOptions } from "@/features/clients/entity-schemas";
 import { initialActionState, submittedValues } from "@/lib/forms/action-state";
 
+import { DuplicateWarning } from "../duplicate-warning";
 import { createClientEntity, updateClientEntity } from "./entity-actions";
 
 export type ClientEntityValues = {
@@ -129,6 +130,8 @@ export function ClientEntityForm({
           />
         </div>
       </FormMore>
+
+      {editing ? null : <DuplicateWarning duplicates={state.duplicates} subject="empresa" />}
 
       <FormActions>
         {onCancel ? (

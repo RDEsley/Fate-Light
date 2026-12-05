@@ -17,6 +17,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
+vi.mock("@/features/clients/duplicates", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/clients/duplicates")>()),
+  findPossibleDuplicates: vi.fn(async () => []),
+}));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/lib/auth/workspace-context", () => ({
   requireWorkspaceContext: vi.fn(async () => ({

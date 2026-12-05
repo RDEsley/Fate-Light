@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { duplicateMessage, findPossibleDuplicates } from "@/features/clients/duplicates";
 import { parseNewClientEntities } from "@/features/clients/entity-schemas";
 import {
   parseClientForm,
@@ -102,6 +103,22 @@ export async function createClient(_state: ActionState, formData: FormData): Pro
     return rejectSubmission(formData, message, fieldErrors);
   }
   const { supabase, workspaceId } = await requireWorkspaceContext();
+  if (formData.get("allowDuplicate") !== "on") {
+    const duplicates = await findPossibleDuplicates(supabase, workspaceId, {
+      email: values.data.email,
+      names: [
+        values.data.name,
+        values.data.trade_name ?? "",
+        ...entities.data.map((entity) => entity.display_name),
+      ],
+      phone: values.data.phone,
+      taxId: values.data.tax_id,
+      website: values.data.website,
+    });
+    if (duplicates.length) {
+      return { ...rejectSubmission(formData, duplicateMessage(duplicates)), duplicates };
+    }
+  }
   const { data, error } = await supabase
     .from("clients")
     .insert({ ...values.data, workspace_id: workspaceId })
