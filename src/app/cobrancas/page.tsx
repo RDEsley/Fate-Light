@@ -6,12 +6,14 @@ import { Fragment } from "react";
 import { AccountShell } from "@/app/_components/account-shell";
 import { SearchTruncatedNote } from "@/app/_components/search-truncated-note";
 import { MvpStatusMessage } from "@/app/_components/mvp-status-message";
+import { DueSummaryStrip } from "@/components/ui/due-summary-strip";
 import { Icon } from "@/components/ui/icon";
 import { RecordGroup, RecordList } from "@/components/ui/record-row";
 import { SearchClearField } from "@/components/ui/search-clear-field";
 import { newestResolvedFirst } from "@/features/charges/resolution-order";
 import { clientEntityTypeLabel } from "@/features/clients/entity-schemas";
 import { toFiscalDocumentKind } from "@/features/documents/fiscal-document";
+import { paidSinceForMonth, summarizeDue } from "@/features/mvp/due-summary";
 import { isoDateInTimeZone, isoDateOfInstant } from "@/features/mvp/format";
 import {
   appendIdInFilter,
@@ -22,6 +24,7 @@ import {
 import { findRelatedRecords } from "@/features/search/related-records";
 import { preloadAttentionItems } from "@/features/alerts/attention";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 import { ChargeRow, chargeListColumns, chargeListLabels } from "./charge-row";
 import { FocusCharge } from "./focus-charge";
@@ -122,23 +125,48 @@ export default async function ChargesPage({
           hidden: null,
         }));
 
-  const [{ data: charges, error, count, hidden }, { data: entityRows }] = await Promise.all([
-    chargesRequest,
-    // Empresas ativas de todos os clientes: a edição da cobrança oferece a troca.
-    context.supabase
-      .from("client_entities")
-      .select("id, client_id, display_name, entity_type")
+  const today = isoDateInTimeZone(context.workspaceTimezone);
+  // Totais do topo: todas as pendentes e as pagas do mês, sem o corte de 200 da lista. Seguem
+  // o filtro de cliente/empresa, não a busca de texto.
+  const summaryRows = (status: "paid" | "pending") => (from: number, to: number) => {
+    let request = context.supabase
+      .from("charges")
+      .select("id, gross_total, due_date, paid_at")
       .eq("workspace_id", context.workspaceId)
-      .is("archived_at", null)
-      .order("display_name"),
-  ]);
+      .eq("status", status);
+    if (status === "paid") request = request.gte("paid_at", paidSinceForMonth(today));
+    if (filteredClientId) request = request.eq("client_id", filteredClientId);
+    if (filteredEntityId) request = request.eq("client_entity_id", filteredEntityId);
+    return request.order("id").range(from, to);
+  };
+  const [{ data: charges, error, count, hidden }, { data: entityRows }, pendingTotals, paidTotals] =
+    await Promise.all([
+      chargesRequest,
+      // Empresas ativas de todos os clientes: a edição da cobrança oferece a troca.
+      context.supabase
+        .from("client_entities")
+        .select("id, client_id, display_name, entity_type")
+        .eq("workspace_id", context.workspaceId)
+        .is("archived_at", null)
+        .order("display_name"),
+      fetchAllRows(summaryRows("pending")),
+      fetchAllRows(summaryRows("paid")),
+    ]);
+  const summary =
+    pendingTotals.error || paidTotals.error
+      ? null
+      : summarizeDue(
+          pendingTotals.data.map((row) => ({ amount: row.gross_total, due_date: row.due_date })),
+          paidTotals.data.map((row) => ({ amount: row.gross_total, paid_at: row.paid_at })),
+          today,
+          context.workspaceTimezone,
+        );
   const entityOptions = (entityRows ?? []).map((entity) => ({
     clientId: entity.client_id,
     id: entity.id,
     name: entity.display_name,
     typeLabel: clientEntityTypeLabel(entity.entity_type),
   }));
-  const today = isoDateInTimeZone(context.workspaceTimezone);
   const totalPages = state === "all" ? 1 : Math.max(1, Math.ceil((count ?? 0) / pageSize));
   const chargeHref = (targetPage: number, targetState = state) => {
     const next = new URLSearchParams();
@@ -160,6 +188,8 @@ export default async function ChargesPage({
     >
       <MvpStatusMessage status={parameters.status} />
       <FocusCharge chargeId={parameters.focus} />
+
+      {summary ? <DueSummaryStrip paidLabel="Recebido no mês" summary={summary} /> : null}
 
       <div className="page-toolbar">
         <Link className="button button--secondary button--small" href="/cobrancas/conciliar">
