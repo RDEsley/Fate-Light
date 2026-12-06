@@ -3,6 +3,7 @@ import {
   computeExcessCommission,
   percentToHundredths,
   proratedThresholdCents,
+  computePercentCommission,
   readCommissionTerms,
 } from "@/features/mvp/commission";
 import { MONEY_MAX_CENTS } from "@/features/mvp/money";
@@ -11,10 +12,11 @@ describe("termos de comissão lembrados no cliente", () => {
   it("lê limite e percentual no formato dos campos", () => {
     expect(readCommissionTerms("10000.00", "2.5")).toEqual({ rate: 2.5, threshold: 10000 });
     expect(readCommissionTerms("0", "100")).toEqual({ rate: 100, threshold: 0 });
+    // Sem limite, a comissão vale sobre o valor inteiro.
+    expect(readCommissionTerms("", "5")).toEqual({ rate: 5, threshold: 0 });
   });
 
   it("ignora termos incompletos ou fora do intervalo em vez de arredondar", () => {
-    expect(readCommissionTerms("", "2")).toBeNull();
     expect(readCommissionTerms("1000.00", "")).toBeNull();
     expect(readCommissionTerms("1000.00", "0")).toBeNull();
     expect(readCommissionTerms("1000.00", "100.01")).toBeNull();
@@ -128,5 +130,18 @@ describe("comissão sobre excedente", () => {
     expect(percentToHundredths("")).toBe(0);
     expect(percentToHundredths("abc")).toBe(0);
     expect(percentToHundredths("1.234")).toBe(0);
+  });
+});
+
+describe("comissão por percentual", () => {
+  it("calcula o percentual sobre o valor informado, em qualquer faixa", () => {
+    expect(computePercentCommission(1_000_000, 500)).toBe(50_000);
+    expect(computePercentCommission(12_345, 250)).toBe(309);
+  });
+
+  it("não oferece valor sem base ou com percentual inválido", () => {
+    expect(computePercentCommission(null, 500)).toBeNull();
+    expect(computePercentCommission(0, 500)).toBeNull();
+    expect(computePercentCommission(1_000_000, 0)).toBeNull();
   });
 });

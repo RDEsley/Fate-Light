@@ -77,7 +77,7 @@ export function ChargeForm({
   // Depois de uma recusa vale o que foi enviado; antes, os termos lembrados no cliente.
   const thresholdDefault = sent.text(
     "commissionThreshold",
-    savedCommission ? String(savedCommission.threshold) : "",
+    savedCommission && savedCommission.threshold > 0 ? String(savedCommission.threshold) : "",
   );
   const rateDefault = sent.text(
     "commissionRate",
@@ -104,24 +104,34 @@ export function ChargeForm({
   const rateHundredths = percentToHundredths(rate);
   const coveredDaysValue = Number(coveredDays) || null;
   const monthDaysValue = Number(monthDays) || null;
-  const daysProblem = commissionDaysProblem(coveredDaysValue, monthDaysValue);
+  const daysProblem =
+    thresholdCents !== null && thresholdCents > 0
+      ? commissionDaysProblem(coveredDaysValue, monthDaysValue)
+      : null;
+  // O limite é opcional: em branco, a comissão vale sobre o valor inteiro. Os dias só
+  // contam quando há limite, porque é ele que fica proporcional.
+  const hasThreshold = thresholdCents !== null && thresholdCents > 0;
   const commissionResult =
-    baseCents !== null && thresholdCents !== null && rateHundredths > 0
+    baseCents !== null && rateHundredths > 0
       ? computeExcessCommission({
           baseCents,
-          coveredDays: coveredDaysValue,
-          monthDays: monthDaysValue,
+          coveredDays: hasThreshold ? coveredDaysValue : null,
+          monthDays: hasThreshold ? monthDaysValue : null,
           rateHundredths,
-          thresholdCents,
+          thresholdCents: hasThreshold ? thresholdCents : 0,
         })
       : null;
   const useCommission = () => {
     if (!commissionResult || commissionResult.commissionCents === 0) return;
     setFilled((current) => ({
       cents: commissionResult.commissionCents,
-      description: `Comissão ${formatPercent(rateHundredths / 100)} sobre o excedente de ${formatCurrency(
-        commissionResult.thresholdCents / 100,
-      )}`,
+      description: hasThreshold
+        ? `Comissão ${formatPercent(rateHundredths / 100)} sobre o excedente de ${formatCurrency(
+            commissionResult.thresholdCents / 100,
+          )}`
+        : `Comissão de ${formatPercent(rateHundredths / 100)} sobre ${formatCurrency(
+            (baseCents ?? 0) / 100,
+          )}`,
       key: (current?.key ?? 0) + 1,
       state,
     }));
@@ -194,26 +204,20 @@ export function ChargeForm({
 
       <ToggleCard
         checked={commission}
-        description="Para contratos com % sobre o que passar de um limite mensal. Informe o faturamento do mês e o sistema calcula a receita."
+        description="Informe o valor de referência e o percentual: o sistema calcula a comissão. Serve para qualquer valor."
         name="commissionCalculator"
         onCheckedChange={setCommission}
-        title="Calcular comissão sobre excedente"
+        title="Calcular comissão por percentual"
       >
         {commission ? (
           <div className="grid gap-3">
             <div className="form-grid sm:grid-cols-2 lg:grid-cols-3">
               <MoneyField
                 defaultValue={sent.text("commissionBase")}
-                hint="Quanto o cliente faturou no período de referência."
-                label="Faturamento do mês"
+                hint="O valor sobre o qual a comissão é calculada, como as vendas ou a verba do mês."
+                label="Valor de referência"
                 name="commissionBase"
                 onCentsChange={setBaseCents}
-              />
-              <MoneyField
-                defaultValue={thresholdDefault}
-                label="Limite mensal"
-                name="commissionThreshold"
-                onCentsChange={setThresholdCents}
               />
               <PercentField
                 defaultValue={rateDefault}
@@ -221,34 +225,46 @@ export function ChargeForm({
                 name="commissionRate"
                 onCanonicalChange={setRate}
               />
-              <IntegerField
-                defaultValue={sent.text("commissionCoveredDays")}
-                hint="Só no primeiro período, quando ele não cobre o mês inteiro. O limite fica proporcional."
-                label="Dias cobertos"
-                max={31}
-                min={1}
-                name="commissionCoveredDays"
-                onValueChange={setCoveredDays}
+              <MoneyField
+                defaultValue={thresholdDefault}
+                hint="Só se o contrato paga comissão apenas sobre o que passar de um valor. Em branco, vale o valor inteiro."
+                label="Descontar um limite"
+                name="commissionThreshold"
+                onCentsChange={setThresholdCents}
                 optional
               />
-              <IntegerField
-                defaultValue={sent.text("commissionMonthDays")}
-                label="Dias do mês"
-                max={31}
-                min={28}
-                name="commissionMonthDays"
-                onValueChange={setMonthDays}
-                optional
-              />
+              {hasThreshold ? (
+                <>
+                  <IntegerField
+                    defaultValue={sent.text("commissionCoveredDays")}
+                    hint="Só no primeiro período, quando ele não cobre o mês inteiro. O limite fica proporcional."
+                    label="Dias cobertos"
+                    max={31}
+                    min={1}
+                    name="commissionCoveredDays"
+                    onValueChange={setCoveredDays}
+                    optional
+                  />
+                  <IntegerField
+                    defaultValue={sent.text("commissionMonthDays")}
+                    label="Dias do mês"
+                    max={31}
+                    min={28}
+                    name="commissionMonthDays"
+                    onValueChange={setMonthDays}
+                    optional
+                  />
+                </>
+              ) : null}
             </div>
             <CheckboxField
               defaultChecked={state.status === "idle" || sent.checkbox("commissionRemember")}
               name="commissionRemember"
             >
-              Lembrar limite e percentual para este cliente
+              Lembrar percentual e limite para este cliente
               <span className="text-muted block text-xs">
                 {savedCommission
-                  ? "Limite e percentual vieram do cadastro do cliente. Mudou o contrato? Altere aqui e salve."
+                  ? "Percentual e limite vieram do cadastro do cliente. Mudou o contrato? Altere aqui e salve."
                   : "No próximo mês a calculadora já abre com eles preenchidos."}
               </span>
             </CheckboxField>
@@ -279,12 +295,14 @@ export function ChargeForm({
                 <div className="min-w-0">
                   <span className="price-summary__label">
                     <Icon className="size-4" name="receipt" />
-                    {commissionResult.commissionCents > 0 ? "Comissão do período" : "Sem excedente"}
+                    {commissionResult.commissionCents > 0 ? "Comissão" : "Sem comissão"}
                   </span>
                   <span className="price-summary__note">
-                    {commissionResult.commissionCents > 0
-                      ? `${formatCurrency(commissionResult.excessCents / 100)} acima do limite de ${formatCurrency(commissionResult.thresholdCents / 100)}`
-                      : `O faturamento não passou de ${formatCurrency(commissionResult.thresholdCents / 100)}: não há comissão a cobrar.`}
+                    {!hasThreshold
+                      ? `${formatPercent(rateHundredths / 100)} de ${formatCurrency((baseCents ?? 0) / 100)}`
+                      : commissionResult.commissionCents > 0
+                        ? `${formatCurrency(commissionResult.excessCents / 100)} acima do limite de ${formatCurrency(commissionResult.thresholdCents / 100)}`
+                        : `O valor não passou de ${formatCurrency(commissionResult.thresholdCents / 100)}: não há comissão a cobrar.`}
                   </span>
                 </div>
                 {commissionResult.commissionCents > 0 ? (
