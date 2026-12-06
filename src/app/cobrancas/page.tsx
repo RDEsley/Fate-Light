@@ -16,6 +16,7 @@ import { clientEntityTypeLabel } from "@/features/clients/entity-schemas";
 import { toFiscalDocumentKind } from "@/features/documents/fiscal-document";
 import { paidSinceForMonth, summarizeDue } from "@/features/mvp/due-summary";
 import { addDays, isoDateInTimeZone, isoDateOfInstant } from "@/features/mvp/format";
+import { ownRevenue } from "@/features/mvp/schemas";
 import {
   appendIdInFilter,
   isPageBeyondEnd,
@@ -149,7 +150,9 @@ export default async function ChargesPage({
   const summaryRows = (status: "paid" | "pending") => (from: number, to: number) => {
     let request = context.supabase
       .from("charges")
-      .select("id, gross_total, due_date, paid_at")
+      .select(
+        "id, gross_total, company_revenue, additional_fee, additional_fee_is_revenue, due_date, paid_at",
+      )
       .eq("workspace_id", context.workspaceId)
       .eq("status", status);
     if (status === "paid") request = request.gte("paid_at", paidSinceForMonth(today));
@@ -190,8 +193,16 @@ export default async function ChargesPage({
     pendingTotals.error || paidTotals.error
       ? null
       : summarizeDue(
-          pendingTotals.data.map((row) => ({ amount: row.gross_total, due_date: row.due_date })),
-          paidTotals.data.map((row) => ({ amount: row.gross_total, paid_at: row.paid_at })),
+          pendingTotals.data.map((row) => ({
+            amount: row.gross_total,
+            due_date: row.due_date,
+            revenue: ownRevenue(row),
+          })),
+          paidTotals.data.map((row) => ({
+            amount: row.gross_total,
+            paid_at: row.paid_at,
+            revenue: ownRevenue(row),
+          })),
           today,
           context.workspaceTimezone,
         );
