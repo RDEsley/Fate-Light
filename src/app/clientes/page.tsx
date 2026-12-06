@@ -58,13 +58,19 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
   const firstRow = (query.page - 1) * pageSize;
   const showingArchived = query.state === "archived";
   const showingEntities = query.view === "entities";
+  const showingOverdue = query.view === "overdue";
   // A ordenação combina situação e dinheiro: ativos primeiro, e dentro de cada situação
   // quem mais rendeu na frente, com o cliente mais antigo desempatando. Ordenar e paginar
   // sobre a view garante que isso valha para a lista inteira, não só para a página aberta.
+  // Em "Em atraso" a pergunta é outra — de quem cobrar primeiro —, então o valor vencido manda.
   let request = supabase
     .from("client_directory")
     .select("*", { count: "exact" })
-    .eq("workspace_id", workspaceId)
+    .eq("workspace_id", workspaceId);
+  if (showingOverdue) {
+    request = request.gt("overdue_charges", 0).order("overdue_amount", { ascending: false });
+  }
+  request = request
     .order("status_rank")
     .order("lifetime_revenue", { ascending: false })
     .order("first_service_start", { nullsFirst: false })
@@ -208,7 +214,7 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
         <button className="button button--primary" type="submit">
           Filtrar
         </button>
-        {showingEntities ? <input name="view" type="hidden" value="entities" /> : null}
+        {query.view !== "all" ? <input name="view" type="hidden" value={query.view} /> : null}
         <div className="client-filter-pills sm:col-span-2">
           {stateFilters.map(([value, label]) => (
             <Link
@@ -225,6 +231,12 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
           >
             Com empresas/marcas
           </Link>
+          <Link
+            aria-current={showingOverdue ? "page" : undefined}
+            href={filterHref(query.q, query.state, showingOverdue ? "all" : "overdue")}
+          >
+            Em atraso
+          </Link>
         </div>
       </form>
       {showingEntities ? (
@@ -232,6 +244,15 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
           <Icon className="size-4" name="building" />
           <span>
             Mostrando apenas clientes que já têm empresa ou marca cadastrada.{" "}
+            <Link href={filterHref(query.q, query.state, "all")}>Ver todos os clientes</Link>
+          </span>
+        </aside>
+      ) : null}
+      {showingOverdue ? (
+        <aside className="helper-note mb-4" role="status">
+          <Icon className="size-4" name="alert" />
+          <span>
+            Clientes com cobrança vencida, de quem deve mais para quem deve menos.{" "}
             <Link href={filterHref(query.q, query.state, "all")}>Ver todos os clientes</Link>
           </span>
         </aside>
@@ -262,6 +283,7 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
                 links={client.links}
                 name={clientName}
                 notes={client.notes}
+                overdueAmount={Number(client.overdue_amount ?? 0)}
                 overdueCharges={client.overdue_charges ?? 0}
                 partnership={partnershipFrom(client.first_paid_at, workspaceTimezone)}
                 phone={client.phone}
@@ -279,7 +301,9 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
           <p className="text-muted mt-2">
             {showingArchived
               ? "Nenhum cliente arquivado por aqui."
-              : "Ajuste a busca ou crie o primeiro cliente."}
+              : showingOverdue
+                ? "Nenhum cliente com cobrança vencida."
+                : "Ajuste a busca ou crie o primeiro cliente."}
           </p>
         </section>
       )}
