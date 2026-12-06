@@ -59,6 +59,9 @@ export function ToastNotification({
   // Um portal para a pilha de avisos resolve isso de vez, não importa o que anime ao
   // redor. Só pode existir depois da hidratação, porque o portal precisa do DOM real.
   const mounted = useMounted();
+  // Erro não some sozinho: a mensagem costuma dizer o que corrigir, e no celular 6,5 s nem
+  // sempre bastam para ler (WCAG 2.2.1). Ele fica até a pessoa fechar ou ser substituído.
+  const persistent = tone === "error";
   const remaining = useRef(duration);
   const startedAt = useRef(0);
   const timer = useRef<number | undefined>(undefined);
@@ -80,9 +83,10 @@ export function ToastNotification({
   }, []);
 
   const startTimer = useCallback(() => {
+    if (persistent) return;
     startedAt.current = performance.now();
     timer.current = window.setTimeout(leave, remaining.current);
-  }, [leave]);
+  }, [leave, persistent]);
 
   useEffect(() => {
     startTimer();
@@ -94,8 +98,10 @@ export function ToastNotification({
 
   if (!visible || !mounted) return null;
 
+  // Pausa com o ponteiro em cima, com o foco dentro (teclado e leitor de tela) e com o toque,
+  // que no celular não gera hover. Retoma quando o ponteiro ou o foco saem.
   const pause = () => {
-    if (paused || leaving) return;
+    if (persistent || paused || leaving) return;
     window.clearTimeout(timer.current);
     remaining.current = Math.max(0, remaining.current - (performance.now() - startedAt.current));
     setPaused(true);
@@ -113,8 +119,13 @@ export function ToastNotification({
       data-leaving={leaving ? "true" : undefined}
       data-paused={paused}
       data-tone={tone}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) resume();
+      }}
+      onFocus={pause}
       onMouseEnter={pause}
       onMouseLeave={resume}
+      onTouchStart={pause}
       role={tone === "error" ? "alert" : "status"}
     >
       {tone === "success" ? (
@@ -139,7 +150,9 @@ export function ToastNotification({
       <button aria-label="Fechar notificação" onClick={leave} type="button">
         <Icon className="size-4" name="x" />
       </button>
-      <span className="status-toast__progress" style={{ animationDuration: `${duration}ms` }} />
+      {persistent ? null : (
+        <span className="status-toast__progress" style={{ animationDuration: `${duration}ms` }} />
+      )}
     </div>,
     document.getElementById("toast-viewport") ??
       document.getElementById("portal-root") ??

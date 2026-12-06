@@ -28,6 +28,37 @@ describe("toast notification", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
+  it("mantém o aviso de erro até ser fechado", () => {
+    render(<ToastNotification message="O comprovante não foi anexado." tone="error" />);
+
+    act(() => vi.advanceTimersByTime(60_000));
+    expect(screen.getByRole("alert")).not.toHaveAttribute("data-leaving");
+    fireEvent.click(screen.getByRole("button", { name: "Fechar notificação" }));
+    act(() => vi.advanceTimersByTime(exitAnimation));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("pausa com o foco dentro e com o toque, não só com o mouse", () => {
+    render(<ToastNotification message="Serviço aplicado" />);
+    const toast = screen.getByRole("status");
+
+    fireEvent.focus(screen.getByRole("button", { name: "Fechar notificação" }));
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(toast).not.toHaveAttribute("data-leaving");
+    fireEvent.blur(screen.getByRole("button", { name: "Fechar notificação" }));
+    act(() => vi.advanceTimersByTime(6_500));
+    expect(toast).toHaveAttribute("data-leaving", "true");
+  });
+
+  it("pausa ao tocar no aviso", () => {
+    render(<ToastNotification message="Cobrança criada" />);
+    const toast = screen.getByRole("status");
+
+    fireEvent.touchStart(toast);
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(toast).not.toHaveAttribute("data-leaving");
+  });
+
   it("fecha pelo botão depois da animação de saída", () => {
     const onDismiss = vi.fn();
     render(<ToastNotification message="Revise os campos" onDismiss={onDismiss} tone="error" />);
