@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 
 import { archiveExpenseCategory } from "@/app/_actions/mvp";
+import { scrollPopoverIntoView } from "@/components/ui/disclosure-auto-scroll";
 import { classNames, Field } from "@/components/ui/field";
 import { useFieldFeedback } from "@/components/ui/form-context";
 import { Icon } from "@/components/ui/icon";
@@ -48,7 +49,13 @@ export function ExpenseCategoryField({
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const feedback = useFieldFeedback(name, error);
-  const [options, setOptions] = useState(initialOptions);
+  // Guarda só o que foi removido aqui: as opções vêm sempre das props, então a categoria criada
+  // ao salvar uma despesa aparece assim que a página revalida, sem recarregar.
+  const [removedIds, setRemovedIds] = useState<string[]>([]);
+  const options = useMemo(
+    () => initialOptions.filter((option) => !option.id || !removedIds.includes(option.id)),
+    [initialOptions, removedIds],
+  );
   const [text, setText] = useState(() => expenseCategoryLabel(defaultValue));
   const [open, setOpen] = useState(false);
   const [filtering, setFiltering] = useState(false);
@@ -65,6 +72,19 @@ export function ExpenseCategoryField({
       document.removeEventListener("focusin", closeWhenOutside);
     };
   }, []);
+
+  // Dentro do modal de edição a lista passava da borda do painel: rola até ela caber à vista.
+  useEffect(() => {
+    if (!open) return;
+    const popover = rootRef.current?.querySelector<HTMLElement>(".client-combobox__popover");
+    if (!popover) return;
+    // O painel do modal rola sozinho e corta a lista; a janela pode nem precisar rolar.
+    if (popover.closest(".modal-panel")) {
+      requestAnimationFrame(() => popover.scrollIntoView({ block: "nearest" }));
+      return;
+    }
+    scrollPopoverIntoView(popover);
+  }, [open]);
 
   const typed = text.replace(/\s+/g, " ").trim();
   const folded = foldExpenseCategory(typed);
@@ -99,7 +119,7 @@ export function ExpenseCategoryField({
         });
         return;
       }
-      setOptions((current) => current.filter((item) => item.id !== id));
+      setRemovedIds((current) => [...current, id]);
       if (foldExpenseCategory(text) === foldExpenseCategory(option.label)) setText("");
       pushToast({
         message: `“${option.label}” saiu da lista. Despesas que já a usam não mudam.`,
