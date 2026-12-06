@@ -2153,6 +2153,10 @@ export type Database = {
           remaining: number
         }[]
       }
+      correct_charge_payment_date: {
+        Args: { p_charge_id: string; p_paid_on: string }
+        Returns: undefined
+      }
       create_assistant_reminders: {
         Args: {
           p_charge_ids: string[]

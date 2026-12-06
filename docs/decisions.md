@@ -199,6 +199,7 @@ Consolidada em 2026-09-08:
 | ADR-0028 | Continuidade da agenda, liquidado imutável e envios seguros | Aceita | [ADR](adr/0028-billing-continuity-and-settled-records.md) |
 | ADR-0029 | Lembrete que vira despesa | Revisada (conversão retirada da interface) | [ADR](adr/0029-reminder-to-expense.md) |
 | ADR-0030 | Valor adicional recebido junto de um pagamento | Aceita | [ADR](adr/0030-extra-received-on-settlement.md) |
+| ADR-0031 | Correção da data de pagamento de cobrança paga | Aceita | [ADR](adr/0031-correct-paid-charge-payment-date.md) |
 
 ## Outras decisões consolidadas
 
