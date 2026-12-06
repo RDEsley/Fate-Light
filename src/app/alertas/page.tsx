@@ -10,7 +10,7 @@ import { getAttentionItems } from "@/features/alerts/attention";
 import { toAlertRows } from "@/features/alerts/board";
 import { isoDateInTimeZone } from "@/features/mvp/format";
 import { clientEntityTypeLabel } from "@/features/clients/entity-schemas";
-import { expenseCategoryOptions } from "@/features/mvp/expense-categories";
+import { loadExpenseCategoryOptions } from "@/features/mvp/load-expense-categories";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
@@ -97,7 +97,7 @@ export default async function AlertsPage({
 }) {
   const { client: clientParam, focus, status } = await searchParams;
   const context = await requireWorkspaceContext();
-  const [attention, { data: clients }, { data: entityRows }] = await Promise.all([
+  const [attention, { data: clients }, { data: entityRows }, categoryOptions] = await Promise.all([
     getAttentionItems(context),
     fetchAllRows((from, to) =>
       context.supabase
@@ -121,6 +121,7 @@ export default async function AlertsPage({
         .order("id")
         .range(from, to),
     ),
+    loadExpenseCategoryOptions(context),
   ]);
   const entityOptions = entityRows.map((entity) => ({
     clientId: entity.client_id,
@@ -166,7 +167,7 @@ export default async function AlertsPage({
         title="Criar"
       >
         <AlertCreator
-          categoryOptions={expenseCategoryOptions}
+          categoryOptions={categoryOptions}
           clients={clientOptions}
           defaultClientId={presetClientId}
           entities={entityOptions}

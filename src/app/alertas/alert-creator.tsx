@@ -1,5 +1,6 @@
 "use client";
 
+import type { ExpenseCategoryOption } from "@/features/mvp/expense-categories";
 import { useState } from "react";
 
 import { ChargeClientPicker } from "@/app/cobrancas/charge-client-picker";
@@ -30,7 +31,7 @@ export function AlertCreator({
   entities,
   today,
 }: {
-  categoryOptions: { label: string; value: string }[];
+  categoryOptions: ExpenseCategoryOption[];
   clients: ClientOption[];
   defaultClientId?: string;
   entities: ClientEntityOption[];

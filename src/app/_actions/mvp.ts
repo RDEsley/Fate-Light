@@ -27,6 +27,7 @@ import {
   settlementExtraSchema,
 } from "@/features/mvp/schemas";
 import { readCommissionTerms } from "@/features/mvp/commission";
+import { isDefaultExpenseCategory } from "@/features/mvp/expense-categories";
 import { isoDateInTimeZone } from "@/features/mvp/format";
 import { addBillingPeriod } from "@/features/mvp/recurrence";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
@@ -751,6 +752,65 @@ export async function cancelCharge(formData: FormData) {
   );
 }
 
+type ActionSupabase = Awaited<ReturnType<typeof requireWorkspaceContext>>["supabase"];
+
+/**
+ * Nome próprio de categoria (ADR-0034): reaproveita a opção salva com a mesma grafia, sem
+ * diferenciar maiúsculas, para "coworking" e "Coworking" não virarem duas categorias. A opção
+ * nova só entra na lista depois que a despesa foi salva, por `rememberExpenseCategory`.
+ */
+async function resolveExpenseCategory(
+  supabase: ActionSupabase,
+  workspaceId: string,
+  category: string,
+): Promise<{ category: string; isNew: boolean }> {
+  if (isDefaultExpenseCategory(category)) return { category, isNew: false };
+  const pattern = category.replace(/[\\%_]/g, (match) => `\\${match}`);
+  const { data } = await supabase
+    .from("expense_categories")
+    .select("name")
+    .eq("workspace_id", workspaceId)
+    .eq("active", true)
+    .is("archived_at", null)
+    .ilike("name", pattern)
+    .limit(1)
+    .maybeSingle();
+  return data ? { category: data.name, isNew: false } : { category, isNew: true };
+}
+
+/** Falhar aqui não desfaz a despesa: a categoria já está nela, só não vira opção da lista. */
+async function rememberExpenseCategory(
+  supabase: ActionSupabase,
+  workspaceId: string,
+  resolved: { category: string; isNew: boolean },
+) {
+  if (!resolved.isNew) return;
+  await supabase
+    .from("expense_categories")
+    .insert({ name: resolved.category, workspace_id: workspaceId });
+}
+
+/** Tira uma categoria criada pelo usuário da lista; as despesas que a usam continuam iguais. */
+export async function archiveExpenseCategory(
+  rawId: string,
+): Promise<{ message?: string; ok: boolean }> {
+  const id = identifierSchema.safeParse(rawId);
+  if (!id.success) return { message: "Categoria inválida.", ok: false };
+  const { supabase, workspaceId } = await requireWorkspaceContext();
+  const { data, error } = await supabase
+    .from("expense_categories")
+    .update({ active: false, archived_at: new Date().toISOString() })
+    .eq("id", id.data)
+    .eq("workspace_id", workspaceId)
+    .select("id")
+    .maybeSingle();
+  if (error) return { message: databaseErrorMessage(error), ok: false };
+  if (!data) return { message: "Esta categoria não está mais na lista.", ok: false };
+  revalidatePath("/despesas");
+  revalidatePath("/alertas");
+  return { ok: true };
+}
+
 export async function createExpense(_state: ActionState, formData: FormData): Promise<ActionState> {
   const values = expenseSchema.safeParse({
     amount: formData.get("amount"),
@@ -784,11 +844,12 @@ export async function createExpense(_state: ActionState, formData: FormData): Pr
       clientEntityId: foreignEntityMessage,
     });
   }
+  const category = await resolveExpenseCategory(supabase, workspaceId, values.data.category);
 
   if (values.data.enableRecurrence && values.data.expenseType === "fixed") {
     const { error } = await supabase.rpc("create_expense_with_recurrence", {
       p_amount: values.data.amount,
-      p_category: values.data.category,
+      p_category: category.category,
       p_client_entity_id: entity.id ?? undefined,
       p_client_id: clientId ?? undefined,
       p_description: values.data.description,
@@ -802,7 +863,7 @@ export async function createExpense(_state: ActionState, formData: FormData): Pr
   } else {
     const { error } = await supabase.from("expenses").insert({
       amount: values.data.amount,
-      category: values.data.category,
+      category: category.category,
       client_entity_id: entity.id,
       client_id: clientId,
       description: values.data.description,
@@ -821,6 +882,7 @@ export async function createExpense(_state: ActionState, formData: FormData): Pr
     if (error) return rejectSubmission(formData, databaseErrorMessage(error));
   }
 
+  await rememberExpenseCategory(supabase, workspaceId, category);
   revalidateFinancialSurfaces({ clientId, includeExpenses: true });
   statusRedirect("/despesas", "created");
 }
@@ -840,11 +902,12 @@ export async function updateExpense(_state: ActionState, formData: FormData): Pr
     return rejectSubmission(formData, message, fieldErrors);
   }
   const { supabase, workspaceId } = await requireWorkspaceContext();
+  const category = await resolveExpenseCategory(supabase, workspaceId, values.data.category);
   const { data, error } = await supabase
     .from("expenses")
     .update({
       amount: values.data.amount,
-      category: values.data.category,
+      category: category.category,
       description: values.data.description,
       due_date: values.data.dueDate,
       notes: optional(values.data.notes),
@@ -861,6 +924,7 @@ export async function updateExpense(_state: ActionState, formData: FormData): Pr
       "Esta despesa não está mais a pagar. Recarregue a página para ver a situação atual.",
     );
   }
+  await rememberExpenseCategory(supabase, workspaceId, category);
   revalidateFinancialSurfaces({ clientId: data.client_id, includeExpenses: true });
   statusRedirect(`/despesas?focus=${data.id}`, "expense-updated");
 }
