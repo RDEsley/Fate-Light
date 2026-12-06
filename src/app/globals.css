@@ -2442,6 +2442,42 @@ summary::-webkit-details-marker {
   white-space: pre-wrap;
 }
 
+.client-notes__title {
+  margin-bottom: 0.35rem;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Atalhos da ficha do cliente: a página é longa e cada seção ganha um salto direto. */
+.section-jump {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+  gap: 0.35rem;
+}
+
+.section-jump a {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  padding: 0.3rem 0.8rem;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.section-jump a:hover {
+  border-color: var(--violet);
+  color: var(--violet);
+}
+
+main section[id] {
+  scroll-margin-top: 5.5rem;
+}
+
 /* Empresas, marcas e projetos sob um cliente (ADR-0020). */
 .entity-chip {
   display: inline-flex;
