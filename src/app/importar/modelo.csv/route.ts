@@ -1,3 +1,5 @@
+import { csvDocument, csvResponse } from "@/features/export/csv";
+
 const headers = [
   "Tipo",
   "Cliente",
@@ -134,18 +136,7 @@ const examples = [
   ],
 ];
 
-function csvCell(value: string) {
-  return `"${value.replaceAll('"', '""')}"`;
-}
-
 /** Ponto e vírgula: com vírgula, o Excel em português abre o modelo numa coluna só. */
 export function GET() {
-  const lines = [headers, ...examples.map((row) => headers.map((_, index) => row[index] ?? ""))];
-  const content = `\uFEFF${lines.map((row) => row.map(csvCell).join(";")).join("\r\n")}`;
-  return new Response(content, {
-    headers: {
-      "Content-Disposition": 'attachment; filename="modelo-importacao-fate-light.csv"',
-      "Content-Type": "text/csv; charset=utf-8",
-    },
-  });
+  return csvResponse(csvDocument(headers, examples), "modelo-importacao-fate-light.csv");
 }

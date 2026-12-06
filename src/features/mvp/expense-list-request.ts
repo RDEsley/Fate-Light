@@ -1,0 +1,87 @@
+import type { requireWorkspaceContext } from "@/lib/auth/workspace-context";
+import type { ListPeriod } from "@/features/search/list-period";
+import { appendIdInFilter, textSearchParts } from "@/features/search/list-query";
+
+type WorkspaceContext = Awaited<ReturnType<typeof requireWorkspaceContext>>;
+
+export const expenseSelectColumns =
+  "id, description, notes, category, amount, due_date, status, paid_at, payment_method, expense_type, recurrence_active, recurrence_frequency, recurrence_group_id, clients(name), client_entities(display_name), fiscal_documents(id, kind, created_at, mime_type, size_bytes)";
+
+export type ExpenseState = "all" | "paid" | "pending";
+export type ExpenseDueWindow = "all" | "next7" | "overdue";
+
+export function parseExpenseState(value: string | null | undefined): ExpenseState {
+  return value === "pending" || value === "paid" ? value : "all";
+}
+
+// `due=next7` é o destino do card "Despesas nos próximos 7 dias" do dashboard: mesmo recorte que
+// a RPC do painel conta, para o número e a lista nunca se contradizerem. `due=overdue` é o mesmo
+// recorte de "Vencidas" em Cobranças: pendente com vencimento passado.
+export function parseExpenseDueWindow(value: string | null | undefined): ExpenseDueWindow {
+  return value === "next7" || value === "overdue" ? value : "all";
+}
+
+export type ExpenseListFilters = {
+  clientId: string | null;
+  dueWindow: ExpenseDueWindow;
+  entityId: string | null;
+  /** Instantes UTC do período, usados para as pagas (dia do pagamento no fuso do workspace). */
+  instants: { gte: string | null; lt: string | null } | null;
+  nextWeek: string;
+  period: ListPeriod | null;
+  /** Filtro `or` já montado da busca de texto, ou `null` sem busca. */
+  search: string | null;
+  today: string;
+};
+
+/** Busca de texto nas colunas da despesa e nos clientes e empresas com nome parecido. */
+export function expenseSearchFilter(
+  query: string,
+  related: { clientIds: string[]; entityIds: string[] },
+) {
+  if (!query) return null;
+  const parts = textSearchParts(["description", "category", "notes"], query);
+  appendIdInFilter(parts, "client_id", related.clientIds);
+  appendIdInFilter(parts, "client_entity_id", related.entityIds);
+  return parts.join(",");
+}
+
+/**
+ * Consulta das despesas com os recortes da tela. A lista paginada e a exportação partem daqui,
+ * para o arquivo baixado ter exatamente o que a tela mostra. `status` nulo é "todas".
+ *
+ * Período: a pagar pelo vencimento, paga pelo dia do pagamento no fuso do workspace.
+ */
+export function expenseListRequest(
+  context: Pick<WorkspaceContext, "supabase" | "workspaceId">,
+  filters: ExpenseListFilters,
+  status: "paid" | "pending" | null,
+) {
+  let request = context.supabase
+    .from("expenses")
+    .select(expenseSelectColumns, { count: "exact" })
+    .eq("workspace_id", context.workspaceId)
+    .order(status === "paid" ? "paid_at" : "due_date", {
+      ascending: status !== "paid",
+      nullsFirst: false,
+    });
+  if (status) request = request.eq("status", status);
+  if (filters.clientId) request = request.eq("client_id", filters.clientId);
+  if (filters.entityId) request = request.eq("client_entity_id", filters.entityId);
+  if (filters.search) request = request.or(filters.search);
+  if (filters.dueWindow === "next7") {
+    request = request.gte("due_date", filters.today).lte("due_date", filters.nextWeek);
+  }
+  if (filters.dueWindow === "overdue") {
+    request = request.lt("due_date", filters.today);
+    if (!status) request = request.eq("status", "pending");
+  }
+  if (filters.period && status === "paid" && filters.instants) {
+    if (filters.instants.gte) request = request.gte("paid_at", filters.instants.gte);
+    if (filters.instants.lt) request = request.lt("paid_at", filters.instants.lt);
+  } else if (filters.period) {
+    if (filters.period.start) request = request.gte("due_date", filters.period.start);
+    if (filters.period.end) request = request.lte("due_date", filters.period.end);
+  }
+  return request;
+}
