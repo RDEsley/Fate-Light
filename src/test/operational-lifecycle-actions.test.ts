@@ -5,7 +5,6 @@ vi.mock("server-only", () => ({}));
 const lifecycleMocks = vi.hoisted(() => {
   const chain = {
     eq: vi.fn(),
-    ilike: vi.fn(),
     insert: vi.fn(),
     is: vi.fn(),
     limit: vi.fn(),
@@ -63,7 +62,6 @@ describe("operational lifecycle actions", () => {
     lifecycleMocks.from.mockReturnValue(lifecycleMocks.chain);
     lifecycleMocks.chain.update.mockReturnValue(lifecycleMocks.chain);
     lifecycleMocks.chain.eq.mockReturnValue(lifecycleMocks.chain);
-    lifecycleMocks.chain.ilike.mockReturnValue(lifecycleMocks.chain);
     lifecycleMocks.chain.is.mockReturnValue(lifecycleMocks.chain);
     lifecycleMocks.chain.limit.mockReturnValue(lifecycleMocks.chain);
     lifecycleMocks.chain.select.mockReturnValue(lifecycleMocks.chain);
@@ -286,7 +284,7 @@ describe("operational lifecycle actions", () => {
     });
 
     it("guarda o nome novo com a primeira letra maiúscula e o salva como opção", async () => {
-      lifecycleMocks.chain.maybeSingle.mockResolvedValue({ data: null, error: null });
+      lifecycleMocks.chain.limit.mockResolvedValue({ data: [{ name: "Cowork*" }], error: null });
 
       await expect(createExpense(initialActionState, expenseForm("  coworking "))).rejects.toThrow(
         "REDIRECT:/despesas?status=created",
@@ -298,14 +296,11 @@ describe("operational lifecycle actions", () => {
         name: "Coworking",
         workspace_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       });
-      expect(lifecycleMocks.chain.ilike).toHaveBeenCalledWith("name", "Coworking");
+      expect(lifecycleMocks.from).toHaveBeenCalledWith("expense_categories");
     });
 
     it("reaproveita a opção salva com outra grafia em vez de criar outra", async () => {
-      lifecycleMocks.chain.maybeSingle.mockResolvedValue({
-        data: { name: "Coworking" },
-        error: null,
-      });
+      lifecycleMocks.chain.limit.mockResolvedValue({ data: [{ name: "Coworking" }], error: null });
 
       await expect(createExpense(initialActionState, expenseForm("COWORKING"))).rejects.toThrow(
         "REDIRECT:/despesas?status=created",
@@ -323,7 +318,6 @@ describe("operational lifecycle actions", () => {
 
       const payloads = lifecycleMocks.chain.insert.mock.calls.map(([payload]) => payload);
       expect(payloads).toEqual([expect.objectContaining({ category: "hosting" })]);
-      expect(lifecycleMocks.chain.ilike).not.toHaveBeenCalled();
       expect(lifecycleMocks.from).not.toHaveBeenCalledWith("expense_categories");
     });
 
