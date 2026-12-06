@@ -115,6 +115,60 @@ describe("client actions", () => {
     );
   });
 
+  it("cria o lembrete da observação em Alertas, ligado ao cliente", async () => {
+    clientActionMocks.insert
+      .mockReturnValueOnce({ select: clientActionMocks.select })
+      .mockReturnValueOnce(Promise.resolve({ error: null }));
+    const formData = validClientForm();
+    formData.set("notes", "Aguardando contrato assinado");
+    formData.set("notesReminderOn", "2099-01-15");
+
+    await expect(createClient(initialActionState, formData)).rejects.toThrow(
+      "REDIRECT:/clientes/client-id?status=created-with-reminder",
+    );
+    expect(clientActionMocks.from).toHaveBeenCalledWith("manual_alerts");
+    expect(clientActionMocks.insert).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        client_id: "client-id",
+        due_on: "2099-01-15",
+        notes: "Aguardando contrato assinado",
+        title: "Rever observação: Cliente Seguro",
+        workspace_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      }),
+    );
+  });
+
+  it("recusa lembrete sem observação e no passado, sem gravar o cliente", async () => {
+    const withoutNotes = validClientForm();
+    withoutNotes.set("notesReminderOn", "2099-01-15");
+    const missing = await createClient(initialActionState, withoutNotes);
+    expect(missing.fieldErrors?.notesReminderOn).toBe(
+      "Escreva a observação de atenção para criar o lembrete.",
+    );
+
+    const past = validClientForm();
+    past.set("notes", "Atrasa com frequência");
+    past.set("notesReminderOn", "2000-01-01");
+    const pastState = await createClient(initialActionState, past);
+    expect(pastState.fieldErrors?.notesReminderOn).toBe(
+      "O lembrete precisa ser para hoje ou uma data futura.",
+    );
+    expect(clientActionMocks.insert).not.toHaveBeenCalled();
+  });
+
+  it("avisa na ficha quando o lembrete da observação não foi criado", async () => {
+    clientActionMocks.insert
+      .mockReturnValueOnce({ select: clientActionMocks.select })
+      .mockReturnValueOnce(Promise.resolve({ error: { message: "insert denied" } }));
+    const formData = validClientForm();
+    formData.set("notes", "Aguardando contrato assinado");
+    formData.set("notesReminderOn", "2099-01-15");
+
+    await expect(createClient(initialActionState, formData)).rejects.toThrow(
+      "REDIRECT:/clientes/client-id?status=notes-reminder-error",
+    );
+  });
+
   it("cria as empresas e marcas informadas junto com o cliente", async () => {
     clientActionMocks.insert
       .mockReturnValueOnce({ select: clientActionMocks.select })

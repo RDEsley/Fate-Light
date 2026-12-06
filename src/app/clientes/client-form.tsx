@@ -372,6 +372,13 @@ export function ClientForm({ action, cancelHref, clientId, submitLabel, values }
             optional
             placeholder="Ex.: atrasa com frequência, aguardando contrato assinado…"
           />
+          <DateField
+            defaultValue={sent.text("notesReminderOn")}
+            hint="Cria um lembrete em Alertas nesta data, ligado a este cliente. O campo volta vazio depois de salvar; os lembretes criados ficam na ficha."
+            label="Lembrar desta observação em"
+            name="notesReminderOn"
+            optional
+          />
           <FormMore
             description="Use somente se este cliente já pagava você antes de começar a usar o sistema."
             icon="history"

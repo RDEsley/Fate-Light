@@ -8,11 +8,18 @@ import { z } from "zod";
 import { duplicateMessage, findPossibleDuplicates } from "@/features/clients/duplicates";
 import { parseNewClientEntities } from "@/features/clients/entity-schemas";
 import {
+  notesReminderField,
+  notesReminderRow,
+  parseNotesReminder,
+  type NotesReminder,
+} from "@/features/clients/notes-reminder";
+import {
   parseClientForm,
   parsePriorRevenue,
   validateClientLinks,
 } from "@/features/clients/schemas";
 import { clientStatusValues } from "@/features/clients/status";
+import { isoDateInTimeZone } from "@/features/mvp/format";
 import { formErrors } from "@/features/mvp/messages";
 import { rejectSubmission, type ActionState } from "@/lib/forms/action-state";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
@@ -78,6 +85,31 @@ async function recordPriorRevenue(
   return "recorded";
 }
 
+/**
+ * Cria o lembrete pedido ao lado das observações. Como o resto dos complementos, falhar
+ * aqui não desfaz o cliente já salvo: vira aviso na ficha.
+ */
+async function recordNotesReminder(
+  supabase: Awaited<ReturnType<typeof requireWorkspaceContext>>["supabase"],
+  workspaceId: string,
+  client: { id: string; name: string },
+  reminder: NotesReminder | null,
+): Promise<"failed" | "recorded" | "skipped"> {
+  if (!reminder) return "skipped";
+  const { error } = await supabase
+    .from("manual_alerts")
+    .insert(notesReminderRow(reminder, client, workspaceId));
+  if (error) return "failed";
+  revalidatePath("/alertas");
+  return "recorded";
+}
+
+/** Status final quando o cadastro deu certo: cita o lembrete criado ou o que falhou nele. */
+function withReminderStatus(status: "created" | "updated", reminder: string) {
+  if (reminder === "failed") return "notes-reminder-error";
+  return reminder === "recorded" ? `${status}-with-reminder` : status;
+}
+
 /** Link pela metade ou inválido volta marcado, em vez de sumir calado ao salvar. */
 function rejectInvalidLinks(formData: FormData): ActionState | null {
   const linkErrors = validateClientLinks(formData);
@@ -102,7 +134,15 @@ export async function createClient(_state: ActionState, formData: FormData): Pro
     const { fieldErrors, message } = formErrors(prior.error, priorRevenueLabels);
     return rejectSubmission(formData, message, fieldErrors);
   }
-  const { supabase, workspaceId } = await requireWorkspaceContext();
+  const { supabase, workspaceId, workspaceTimezone } = await requireWorkspaceContext();
+  const reminder = parseNotesReminder(
+    formData,
+    values.data.notes,
+    isoDateInTimeZone(workspaceTimezone),
+  );
+  if (!reminder.success) {
+    return rejectSubmission(formData, reminder.error, { [notesReminderField]: reminder.error });
+  }
   if (formData.get("allowDuplicate") !== "on") {
     const duplicates = await findPossibleDuplicates(supabase, workspaceId, {
       email: values.data.email,
@@ -141,6 +181,12 @@ export async function createClient(_state: ActionState, formData: FormData): Pro
     entitiesFailed = Boolean(entitiesError);
   }
   const priorResult = await recordPriorRevenue(supabase, workspaceId, data.id, prior.data);
+  const reminderResult = await recordNotesReminder(
+    supabase,
+    workspaceId,
+    { id: data.id, name: values.data.name },
+    reminder.data,
+  );
   revalidatePath("/clientes");
   revalidatePath("/dashboard");
   // Os dois complementos podem falhar juntos; o aviso precisa citar os dois.
@@ -153,7 +199,7 @@ export async function createClient(_state: ActionState, formData: FormData): Pro
         ? "entities-error"
         : priorFailed
           ? "prior-revenue-error"
-          : "created",
+          : withReminderStatus("created", reminderResult),
   );
 }
 
@@ -172,7 +218,15 @@ export async function updateClient(_state: ActionState, formData: FormData): Pro
     const { fieldErrors, message } = formErrors(prior.error, priorRevenueLabels);
     return rejectSubmission(formData, message, fieldErrors);
   }
-  const { supabase, workspaceId } = await requireWorkspaceContext();
+  const { supabase, workspaceId, workspaceTimezone } = await requireWorkspaceContext();
+  const reminder = parseNotesReminder(
+    formData,
+    values.data.notes,
+    isoDateInTimeZone(workspaceTimezone),
+  );
+  if (!reminder.success) {
+    return rejectSubmission(formData, reminder.error, { [notesReminderField]: reminder.error });
+  }
   const { data, error } = await supabase
     .from("clients")
     .update(values.data)
@@ -185,12 +239,20 @@ export async function updateClient(_state: ActionState, formData: FormData): Pro
     return rejectSubmission(formData, "Não foi possível salvar o cliente. Tente de novo.");
   }
   const priorResult = await recordPriorRevenue(supabase, workspaceId, clientId.data, prior.data);
+  const reminderResult = await recordNotesReminder(
+    supabase,
+    workspaceId,
+    { id: clientId.data, name: values.data.name },
+    reminder.data,
+  );
   revalidatePath("/clientes");
   revalidatePath(`/clientes/${clientId.data}`);
   revalidatePath("/dashboard");
   statusRedirect(
     `/clientes/${clientId.data}`,
-    priorResult === "failed" ? "prior-revenue-error" : "updated",
+    priorResult === "failed"
+      ? "prior-revenue-error"
+      : withReminderStatus("updated", reminderResult),
   );
 }
 

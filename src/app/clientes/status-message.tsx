@@ -15,6 +15,9 @@ const messages: Record<string, string> = {
   "contact-error": "Não foi possível salvar o contato.",
   "contact-updated": "Contato atualizado.",
   created: "Cliente criado com segurança.",
+  "created-with-reminder": "Cliente criado. O lembrete da observação já está em Alertas.",
+  "notes-reminder-error":
+    "Cliente salvo, mas o lembrete da observação não foi criado. Crie-o em Alertas.",
   "entities-error":
     "Cliente criado, mas as empresas e marcas não puderam ser salvas. Cadastre-as em Editar cliente.",
   "entities-prior-revenue-error":
@@ -90,13 +93,16 @@ const messages: Record<string, string> = {
   "service-updated": "Serviço atualizado. Cobranças pendentes acompanharam o novo valor.",
   "status-updated": "Situação comercial atualizada.",
   updated: "Cliente atualizado.",
+  "updated-with-reminder": "Cliente atualizado. O lembrete da observação já está em Alertas.",
 };
 
 export function ClientStatusMessage({ status }: { status?: string }) {
   const message = status ? messages[status] : undefined;
   // A ação principal valeu e só a parte secundária falhou (anexo, entrada): aviso, não erro.
   const proofOnlyFailed =
-    status === "paid-proof-error" || status === "service-created-entry-failed";
+    status === "paid-proof-error" ||
+    status === "service-created-entry-failed" ||
+    status === "notes-reminder-error";
   const isError =
     !proofOnlyFailed &&
     (status?.includes("error") ||
