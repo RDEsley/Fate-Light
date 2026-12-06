@@ -1667,6 +1667,19 @@ summary::-webkit-details-marker {
   position: relative;
 }
 
+/* Recorte de datas das listas: o seletor e, quando há recorte, a regra e o "Limpar". */
+.list-period-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+
+.list-period-bar a {
+  color: var(--brand-strong);
+  font-weight: 800;
+}
+
 .period-picker__trigger {
   display: flex;
   align-items: center;

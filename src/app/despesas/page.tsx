@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Fragment } from "react";
 
 import { AccountShell } from "@/app/_components/account-shell";
+import { ListPeriodBar } from "@/app/_components/list-period-bar";
 import { SearchTruncatedNote } from "@/app/_components/search-truncated-note";
 import { MvpStatusMessage } from "@/app/_components/mvp-status-message";
 import { DueSummaryStrip } from "@/components/ui/due-summary-strip";
@@ -31,6 +32,7 @@ import { preloadAttentionItems } from "@/features/alerts/attention";
 import { paidSinceForMonth, summarizeDue } from "@/features/mvp/due-summary";
 import { expenseCategoryLabel } from "@/features/mvp/expense-categories";
 import { loadExpenseCategoryOptions } from "@/features/mvp/load-expense-categories";
+import { parseListPeriod, periodInstants } from "@/features/search/list-period";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
@@ -57,10 +59,12 @@ export default async function ExpensesPage({
     due?: string;
     entity?: string;
     focus?: string;
+    from?: string;
     page?: string;
     q?: string;
     state?: string;
     status?: string;
+    to?: string;
   }>;
 }) {
   const [parameters, context] = await Promise.all([searchParams, requireWorkspaceContext()]);
@@ -78,6 +82,9 @@ export default async function ExpensesPage({
   const filteredEntityId = uuidParameter(parameters.entity);
   const page = Math.max(1, Number.parseInt(parameters.page ?? "1", 10) || 1);
   const firstRow = (page - 1) * pageSize;
+  // Recorte de datas: a pagar pelo vencimento, paga pelo dia do pagamento no fuso do workspace.
+  const period = parseListPeriod(parameters.from, parameters.to);
+  const instants = period ? periodInstants(period, context.workspaceTimezone) : null;
 
   // A busca por cliente/empresa olha também os arquivados; as listas abaixo são dos seletores.
   const relatedRequest = findRelatedRecords(context.supabase, context.workspaceId, query);
@@ -163,6 +170,13 @@ export default async function ExpensesPage({
       request = request.lt("due_date", today);
       if (!status) request = request.eq("status", "pending");
     }
+    if (period && status === "paid" && instants) {
+      if (instants.gte) request = request.gte("paid_at", instants.gte);
+      if (instants.lt) request = request.lt("paid_at", instants.lt);
+    } else if (period) {
+      if (period.start) request = request.gte("due_date", period.start);
+      if (period.end) request = request.lte("due_date", period.end);
+    }
     return paginated
       ? request.range(firstRow, firstRow + pageSize - 1)
       : request.limit(status === "pending" ? pendingLimit : paidLimit);
@@ -190,8 +204,15 @@ export default async function ExpensesPage({
         hidden: 0,
       })));
   const totalPages = grouped ? 1 : Math.max(1, Math.ceil((count ?? 0) / pageSize));
-  const expenseHref = (targetPage: number, targetState = state, targetDue = dueWindow) => {
+  const expenseHref = (
+    targetPage: number,
+    targetState = state,
+    targetDue = dueWindow,
+    keepPeriod = true,
+  ) => {
     const next = new URLSearchParams();
+    if (keepPeriod && period?.start) next.set("from", period.start);
+    if (keepPeriod && period?.end) next.set("to", period.end);
     if (query) next.set("q", query);
     if (targetState !== "all") next.set("state", targetState);
     if (targetDue !== "all") next.set("due", targetDue);
@@ -227,6 +248,8 @@ export default async function ExpensesPage({
         </label>
         {state !== "all" ? <input name="state" type="hidden" value={state} /> : null}
         {dueWindow !== "all" ? <input name="due" type="hidden" value={dueWindow} /> : null}
+        {period?.start ? <input name="from" type="hidden" value={period.start} /> : null}
+        {period?.end ? <input name="to" type="hidden" value={period.end} /> : null}
         {filteredClientId ? <input name="clientId" type="hidden" value={filteredClientId} /> : null}
         {filteredEntityId ? <input name="entity" type="hidden" value={filteredEntityId} /> : null}
         <button className="button button--primary" type="submit">
@@ -256,6 +279,15 @@ export default async function ExpensesPage({
             Próximos 7 dias
           </Link>
         </nav>
+        <div className="sm:col-span-2">
+          <ListPeriodBar
+            baseHref={expenseHref(1, state, dueWindow, false)}
+            clearHref={expenseHref(1, state, dueWindow, false)}
+            note="A pagar pelo vencimento, pagas pelo dia do pagamento."
+            period={period}
+            today={today}
+          />
+        </div>
       </form>
       {related.truncated || related.failed ? (
         <SearchTruncatedNote failed={related.failed} query={query} />

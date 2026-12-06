@@ -148,6 +148,10 @@ export default async function DashboardPage({
     (row) => row.bucket === "overdue" || row.bucket === "week",
   );
   const hasError = Boolean(summaryError || openSummaryError || trendError);
+  // Os cartões abrem a lista no mesmo recorte que somaram. "Todo o período" não tem início, e o
+  // pendente é "aberto até o fim do período", sem início também.
+  const periodQuery = period === "all" ? "" : `&from=${start}&to=${end}`;
+  const pendingQuery = period === "all" ? "" : `&to=${dueEnd}`;
   const firstName = context.fullName.trim().split(/\s+/)[0] || context.fullName;
 
   return (
@@ -206,7 +210,7 @@ export default async function DashboardPage({
           data-animate="stagger"
         >
           <KpiCard
-            href="/cobrancas?state=paid"
+            href={`/cobrancas?state=paid${periodQuery}` as Route}
             icon="arrow-up"
             label="Receita própria recebida"
             tone="positive"
@@ -214,7 +218,7 @@ export default async function DashboardPage({
             helper="Caixa · pagamentos confirmados"
           />
           <KpiCard
-            href="/cobrancas?state=pending"
+            href={`/cobrancas?state=pending${pendingQuery}` as Route}
             icon="receipt"
             label="Receita própria pendente"
             tone="warning"
@@ -226,7 +230,7 @@ export default async function DashboardPage({
             }
           />
           <KpiCard
-            href="/despesas?state=paid"
+            href={`/despesas?state=paid${periodQuery}` as Route}
             icon="arrow-down"
             label="Despesas pagas"
             tone="negative"
