@@ -228,6 +228,30 @@ describe("empresas e marcas do cliente", () => {
     expect(payload.client_service_id).toBeNull();
   });
 
+  it("cria a cobrança sem data prevista quando a opção vem marcada", async () => {
+    mocks.from.mockImplementation(() => insertChain());
+
+    await expect(
+      createCharge(initialActionState, chargeForm({ dueDate: "", noDueDate: "on" })),
+    ).rejects.toThrow(/REDIRECT:/);
+
+    const [payload] = mocks.insert.mock.calls[0];
+    expect(payload).toMatchObject({ due_date: null, paid_at: null, status: "pending" });
+  });
+
+  it("recusa já paga sem data: é o vencimento que vira a data do pagamento", async () => {
+    mocks.from.mockImplementation(() => insertChain());
+
+    const state = await createCharge(
+      initialActionState,
+      chargeForm({ alreadyPaid: "on", dueDate: "", noDueDate: "on", paymentMethod: "Pix" }),
+    );
+
+    expect(state.status).toBe("error");
+    expect(state.fieldErrors).toHaveProperty("dueDate");
+    expect(mocks.insert).not.toHaveBeenCalled();
+  });
+
   it("chama a RPC de consolidação com a frase CONSOLIDAR", async () => {
     mocks.rpc.mockResolvedValue({
       data: {

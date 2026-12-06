@@ -17,7 +17,7 @@ type Amount = number | string | null | undefined;
  * `paid_at` é instante UTC: o mês é o do fuso do workspace, não o da string ISO.
  */
 export function summarizeDue(
-  pending: { amount: Amount; due_date: string }[],
+  pending: { amount: Amount; due_date: string | null }[],
   paid: { amount: Amount; paid_at: string | null }[],
   today: string,
   timeZone: string,
@@ -25,7 +25,8 @@ export function summarizeDue(
   const overdue = { cents: 0, count: 0 };
   const upcoming = { cents: 0, count: 0 };
   for (const row of pending) {
-    const bucket = row.due_date < today ? overdue : upcoming;
+    // Sem data prevista (ADR-0032) não venceu: soma no que está a receber.
+    const bucket = row.due_date !== null && row.due_date < today ? overdue : upcoming;
     bucket.count += 1;
     bucket.cents += persistedToCents(row.amount) ?? 0;
   }

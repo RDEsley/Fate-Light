@@ -13,6 +13,11 @@ const messages: Record<string, string> = {
   "delete-blocked": "Este registro possui histórico confirmado ou ainda precisa ser encerrado.",
   "delete-error": "Não foi possível excluir este registro.",
   error: "Não foi possível concluir a operação.",
+  "installments-deleted": "Parcelas pendentes excluídas. As já pagas continuam no histórico.",
+  "installments-deleted-service":
+    "Parcelas excluídas. Como nenhuma tinha sido paga, o serviço também saiu da ficha.",
+  "installments-documents-attached":
+    "Uma das parcelas pendentes tem anexo. Remova o anexo antes de excluir as parcelas.",
   invalid: "Revise os campos informados.",
   "delay-recorded": "Motivo do atraso registrado no histórico.",
   paid: "Pagamento registrado. Se era um ciclo de serviço recorrente, o próximo já está agendado.",

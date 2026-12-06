@@ -16,7 +16,8 @@ export type ReconcilableCharge = {
   clientId: string;
   clientName: string;
   description: string;
-  dueDate: string;
+  /** Nulo: sem data prevista (ADR-0032). Qualquer data do extrato serve para ela. */
+  dueDate: string | null;
   id: string;
   /** Nome, razão social e empresas/marcas do cliente. */
   payerNames: string[];
@@ -165,11 +166,12 @@ export function matchStatement(
         .filter(
           (charge) =>
             charge.amountCents === entry.amountCents &&
-            daysBetween(charge.dueDate, entry.postedOn) >= -earliestDaysBeforeDue,
+            (charge.dueDate === null ||
+              daysBetween(charge.dueDate, entry.postedOn) >= -earliestDaysBeforeDue),
         )
         .map((charge) => ({
           chargeId: charge.id,
-          daysFromDue: daysBetween(charge.dueDate, entry.postedOn),
+          daysFromDue: charge.dueDate ? daysBetween(charge.dueDate, entry.postedOn) : 0,
           nameScore: scoreOf(charge.payerNames, charge.taxId),
         }))
         // Melhor nome primeiro; empate vai para o vencimento mais antigo, como na baixa em lote.

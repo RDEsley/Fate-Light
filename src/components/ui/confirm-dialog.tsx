@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
 import { blockedForGuest } from "../guest-guard";
+import { ChoiceChips } from "./choice-chips";
 import { FieldError } from "./field-error";
 import { Icon, type IconName } from "./icon";
 import { Modal, type ModalTone } from "./modal";
@@ -14,9 +15,18 @@ import { Modal, type ModalTone } from "./modal";
  * `holdSeconds` mantém o botão travado por alguns segundos: em exclusão irreversível o
  * tempo de leitura é parte da proteção, não enfeite.
  */
+export type ConfirmChoice = {
+  label: string;
+  /** Nome do campo enviado ao formulário com a opção escolhida. */
+  name: string;
+  /** A primeira é a escolhida ao abrir. */
+  options: { confirmLabel?: string; label: string; value: string }[];
+};
+
 export function ConfirmDialog({
   cancelLabel = "Voltar",
   children,
+  choice,
   className,
   confirmLabel,
   confirmation,
@@ -32,6 +42,11 @@ export function ConfirmDialog({
 }: {
   cancelLabel?: string;
   children?: ReactNode;
+  /**
+   * Escolha feita dentro do diálogo, como "só esta parcela" ou "todas". O diálogo fica fora do
+   * formulário, então a opção vai num campo oculto ao lado do gatilho, como a frase digitada.
+   */
+  choice?: ConfirmChoice;
   className?: string;
   confirmLabel?: string;
   confirmation: string;
@@ -58,6 +73,8 @@ export function ConfirmDialog({
   const [sawPending, setSawPending] = useState(false);
   const [typed, setTyped] = useState("");
   const [remaining, setRemaining] = useState(holdSeconds);
+  const [chosen, setChosen] = useState(choice?.options[0]?.value ?? "");
+  const chosenOption = choice?.options.find((option) => option.value === chosen);
 
   // Action que termina na própria tela (sem navegar) precisa devolver o controle: sem
   // isto o diálogo ficava aberto em "Confirmando…" para sempre depois da resposta.
@@ -91,6 +108,7 @@ export function ConfirmDialog({
     // Visitante não confirma nada: o aviso vem antes de pedir frase ou espera.
     if (blockedForGuest()) return;
     setRemaining(holdSeconds);
+    setChosen(choice?.options[0]?.value ?? "");
     setOpen(true);
   };
 
@@ -121,6 +139,7 @@ export function ConfirmDialog({
   return (
     <>
       {phraseFieldName ? <input name={phraseFieldName} type="hidden" value={typed.trim()} /> : null}
+      {choice ? <input name={choice.name} type="hidden" value={chosen} /> : null}
       <button
         aria-label={triggerLabel}
         className={className}
@@ -155,12 +174,21 @@ export function ConfirmDialog({
                 ? "Confirmando…"
                 : remaining > 0
                   ? `Aguarde ${remaining}s…`
-                  : (confirmLabel ?? label)}
+                  : (chosenOption?.confirmLabel ?? confirmLabel ?? label)}
             </button>
           </>
         }
       >
         {children}
+        {choice && open ? (
+          <ChoiceChips
+            defaultValue={chosen}
+            label={choice.label}
+            name={`${choice.name}-choice`}
+            onValueChange={setChosen}
+            options={choice.options}
+          />
+        ) : null}
         {requiredPhrase ? (
           <label className="field">
             <span className="field__label">

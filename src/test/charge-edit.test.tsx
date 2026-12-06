@@ -99,6 +99,20 @@ describe("updateCharge", () => {
     expect(mocks.revalidatePath).toHaveBeenCalledWith(`/clientes/${clientId}`);
   });
 
+  it("grava sem data prevista quando a opção vem marcada, ignorando a data", async () => {
+    await expect(
+      updateCharge(initialActionState, editForm({ dueDate: "", noDueDate: "on" })),
+    ).rejects.toThrow("REDIRECT:");
+    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ due_date: null }));
+  });
+
+  it("sem a opção, a data continua obrigatória", async () => {
+    const state = await updateCharge(initialActionState, editForm({ dueDate: "" }));
+    expect(state.status).toBe("error");
+    expect(state.fieldErrors).toHaveProperty("dueDate");
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
   it("não mexe na empresa/marca quando o formulário não oferece a troca", async () => {
     await expect(updateCharge(initialActionState, editForm())).rejects.toThrow("REDIRECT:");
     expect(mocks.update).toHaveBeenCalledWith(
@@ -315,6 +329,44 @@ describe("EditChargeButton", () => {
     fireEvent.click(screen.getByRole("button", { name: "Editar Gestão de tráfego" }));
     const archived = screen.getByRole("button", { name: "Salvar alterações" }).closest("form")!;
     expect(archived.querySelector('[name="clientEntityId"]')).toBeNull();
+  });
+
+  it("avulsa pode ficar sem data: a opção desliga o vencimento e não envia data", () => {
+    render(
+      <EditChargeButton charge={{ ...charge, clientServiceId: null }} returnTo="/cobrancas" />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Editar Gestão de tráfego" }));
+    const dialog = within(screen.getByRole("dialog"));
+    const form = dialog.getByRole("button", { name: "Salvar alterações" }).closest("form")!;
+
+    fireEvent.click(dialog.getByRole("checkbox", { name: /sem data prevista/i }));
+
+    expect(dialog.getByLabelText(/vencimento/i)).toBeDisabled();
+    expect(form.querySelector('input[name="dueDate"]')).toBeNull();
+    expect(form.querySelector('input[name="noDueDate"]')).toBeChecked();
+  });
+
+  it("cobrança sem data abre com a opção marcada", () => {
+    render(
+      <EditChargeButton
+        charge={{ ...charge, clientServiceId: null, dueDate: null }}
+        returnTo="/cobrancas"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Editar Gestão de tráfego" }));
+    const dialog = within(screen.getByRole("dialog"));
+
+    expect(dialog.getByRole("checkbox", { name: /sem data prevista/i })).toBeChecked();
+    expect(dialog.getByLabelText(/vencimento/i)).toBeDisabled();
+  });
+
+  it("ciclo de serviço recorrente não oferece ficar sem data", () => {
+    render(<EditChargeButton charge={{ ...charge, recurring: true }} returnTo="/cobrancas" />);
+    fireEvent.click(screen.getByRole("button", { name: "Editar Gestão de tráfego" }));
+
+    expect(
+      within(screen.getByRole("dialog")).queryByRole("checkbox", { name: /sem data prevista/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("não fala de agenda em cobrança avulsa", () => {

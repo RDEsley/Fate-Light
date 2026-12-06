@@ -10,6 +10,11 @@ const messages: Record<string, string> = {
     "Cliente consolidado. Serviços, cobranças, despesas e domínios agora vivem sob a nova empresa/marca.",
   "client-data-transferred":
     "Dados transferidos. Serviços, cobranças, despesas, domínios, contatos e empresas/marcas agora estão no cliente de destino.",
+  "installments-deleted": "Parcelas pendentes excluídas. As já pagas continuam no histórico.",
+  "installments-deleted-service":
+    "Parcelas excluídas. Como nenhuma tinha sido paga, o serviço também saiu da ficha.",
+  "installments-documents-attached":
+    "Uma das parcelas pendentes tem anexo. Remova o anexo antes de excluir as parcelas.",
   "contact-archived": "Contato removido da ficha. O histórico de alterações continua guardado.",
   "contact-created": "Contato adicionado.",
   "contact-error": "Não foi possível salvar o contato.",
@@ -95,6 +100,9 @@ const messages: Record<string, string> = {
   "service-paused": "Serviço pausado. Sem novas cobranças nem alertas até você retomar.",
   "service-resumed":
     "Serviço retomado. Sem cobrança pendente, a do próximo ciclo a partir de hoje já foi criada.",
+  "service-charges-restored":
+    "Parcelas recriadas a partir do próximo vencimento do serviço. Receba ou ajuste cada uma abaixo.",
+  "service-charges-blocked": "Este serviço já tem cobrança pendente ou paga. Nada foi recriado.",
   "service-cycle-restored":
     "Cobrança do próximo ciclo criada. Ajuste a data na cobrança se precisar.",
   "service-cycle-present": "Este serviço já tem uma cobrança pendente.",

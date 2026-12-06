@@ -6,7 +6,7 @@ import { updateCharge } from "@/app/_actions/mvp";
 import { SubmitButton } from "@/app/_components/submit-button";
 import { TextField } from "@/components/ui/field";
 import { Form } from "@/components/ui/form";
-import { DateField, EntitySelect, type ClientEntityOption } from "@/components/ui/form-controls";
+import { EntitySelect, type ClientEntityOption } from "@/components/ui/form-controls";
 import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/modal";
 import { MoneyField } from "@/components/ui/money-field";
@@ -14,6 +14,8 @@ import { SelectField } from "@/components/ui/select-field";
 import { additionalNatureOptions } from "@/features/mvp/additional-fee";
 import { persistedToCents } from "@/features/mvp/money";
 import { initialActionState, submittedValues } from "@/lib/forms/action-state";
+
+import { ChargeDueDateField } from "./charge-due-date-field";
 
 export type EditableCharge = {
   additionalFee: number | string;
@@ -25,7 +27,10 @@ export type EditableCharge = {
   clientServiceId?: string | null;
   companyRevenue: number | string;
   description: string;
-  dueDate: string;
+  /** Nulo: sem data prevista (ADR-0032). */
+  dueDate: string | null;
+  /** Ciclo de serviço recorrente não pode ficar sem data. */
+  recurring?: boolean;
   id: string;
   mediaBudget: number | string;
   notes?: string | null;
@@ -148,11 +153,12 @@ function EditChargeForm({
             entities={clientEntities}
           />
         ) : null}
-        <DateField
-          defaultValue={sent.text("dueDate", charge.dueDate)}
-          label="Vencimento"
-          name="dueDate"
-          required
+        <ChargeDueDateField
+          allowUndated={!charge.recurring}
+          defaultUndated={
+            state.status === "idle" ? charge.dueDate === null : sent.checkbox("noDueDate")
+          }
+          defaultValue={sent.text("dueDate", charge.dueDate ?? "")}
         />
         <MoneyField
           defaultValue={sent.text("companyRevenue", String(charge.companyRevenue))}

@@ -386,7 +386,7 @@ export function buildDemoDataset(today: string) {
       ...audit,
       additional_fee: 0,
       additional_fee_is_revenue: true,
-      billing_day: Number(values.due_date.slice(8, 10)),
+      billing_day: values.due_date ? Number(values.due_date.slice(8, 10)) : null,
       cancel_reason: null,
       cancel_reason_code: null,
       cancelled_at: null,
@@ -563,6 +563,14 @@ export function buildDemoDataset(today: string) {
       company_revenue: 780,
       description: "Manutenção do site da oficina",
       due_date: day(-36),
+    }),
+    // Última parcela só sai quando o cliente aprovar o site: sem data prevista (ADR-0032).
+    charge(20, {
+      client_id: client(3),
+      client_service_id: service(5),
+      company_revenue: 1200,
+      description: "Site institucional — parcela 4 de 4",
+      due_date: null,
     }),
     // Extra recebido junto de um pagamento (ADR-0030): lançamento à parte, ligado à origem.
     charge(19, {
@@ -872,6 +880,7 @@ export function buildDemoDataset(today: string) {
           item.client_id === entry.id &&
           item.status === "pending" &&
           (item.gross_total ?? 0) > 0 &&
+          item.due_date !== null &&
           item.due_date < today &&
           !(item.client_service_id && pausedServices.has(item.client_service_id)),
       ).length,

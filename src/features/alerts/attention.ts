@@ -4,7 +4,12 @@ import type { Route } from "next";
 import { cache } from "react";
 
 import { alertHorizon } from "@/features/alerts/offsets";
-import { addDays, formatDatePtBr, isoDateInTimeZone } from "@/features/mvp/format";
+import {
+  addDays,
+  formatDatePtBr,
+  isoDateInTimeZone,
+  isoDateOfInstant,
+} from "@/features/mvp/format";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
 export type AttentionItem = {
@@ -14,7 +19,10 @@ export type AttentionItem = {
   clientId?: string | null;
   /** Lembrete criado pelo assistente para acompanhar uma cobrança: não vira despesa. */
   chargeLinked?: boolean;
-  /** Data do vencimento em ISO. Quem agrupa por prazo lê daqui, nunca do texto de `meta`. */
+  /**
+   * Data do vencimento em ISO. Quem agrupa por prazo lê daqui, nunca do texto de `meta`. Na
+   * cobrança sem data prevista é o dia em que ela foi aberta, e `undated` vem marcado.
+   */
   date: string;
   href: Route;
   id: string;
@@ -34,6 +42,8 @@ export type AttentionItem = {
   /** O registro em si, sem o prefixo de situação que `title` carrega. */
   subject: string;
   title: string;
+  /** Cobrança sem data prevista (ADR-0032): pendente até ser paga, sem prazo para vencer. */
+  undated?: boolean;
 };
 
 /** "Cliente · Empresa" quando há entidade; só o cliente quando o lançamento é geral. */
@@ -89,6 +99,7 @@ export const getAttentionItems = cache(async function getAttentionItems(
     { count: domainCount, data: domains },
     { count: adjustmentCount, data: adjustments },
     { count: manualCount, data: manualAlerts },
+    { count: undatedCount, data: undatedCharges },
   ] = await Promise.all([
     context.supabase
       .from("charges")
@@ -135,14 +146,32 @@ export const getAttentionItems = cache(async function getAttentionItems(
       .order("next_adjustment_date")
       .limit(50),
     manualRequest,
+    // Sem data prevista não entra no horizonte: fica à vista até ser paga ou ganhar data.
+    context.supabase
+      .from("charges")
+      .select(
+        "id, description, created_at, gross_total, clients(name), client_entities(display_name), client_services(status)",
+        { count: "exact" },
+      )
+      .eq("workspace_id", context.workspaceId)
+      .eq("status", "pending")
+      .is("due_date", null)
+      .order("created_at")
+      .limit(50),
   ]);
 
   // Serviço pausado suspende os alertas das cobranças dele (ADR-0015): foi o usuário que pediu.
   // A cobrança continua em Cobranças; só sai do radar até a retomada.
-  const visibleCharges = (charges ?? []).filter(
-    (charge) => charge.client_services?.status !== "paused",
+  const visibleCharges = (charges ?? []).flatMap((charge) =>
+    charge.client_services?.status !== "paused" && charge.due_date
+      ? [{ ...charge, due_date: charge.due_date }]
+      : [],
   );
   const hiddenPausedCharges = (charges?.length ?? 0) - visibleCharges.length;
+  const visibleUndated = (undatedCharges ?? []).filter(
+    (charge) => charge.client_services?.status !== "paused",
+  );
+  const hiddenPausedUndated = (undatedCharges?.length ?? 0) - visibleUndated.length;
 
   const items: AttentionItem[] = [
     ...(manualAlerts ?? []).map((alert) => ({
@@ -178,6 +207,20 @@ export const getAttentionItems = cache(async function getAttentionItems(
           : charge.due_date === today
             ? `Cobrança vence hoje: ${charge.description}`
             : `Cobrança próxima: ${charge.description}`,
+    })),
+    ...visibleUndated.map((charge) => ({
+      amount: charge.gross_total,
+      date: isoDateOfInstant(charge.created_at, context.workspaceTimezone),
+      href: `/cobrancas?focus=${charge.id}` as Route,
+      id: `charge-${charge.id}`,
+      recordId: charge.id,
+      meta: `${ownerLabel(charge.clients?.name, charge.client_entities?.display_name)} · sem data prevista`,
+      owner: ownerLabel(charge.clients?.name, charge.client_entities?.display_name),
+      severity: "warning" as const,
+      source: "charge" as const,
+      subject: charge.description,
+      title: `Cobrança sem data: ${charge.description}`,
+      undated: true,
     })),
     ...(expenses ?? []).map((expense) => ({
       amount: expense.amount,
@@ -248,8 +291,11 @@ export const getAttentionItems = cache(async function getAttentionItems(
     items,
     /** Lembretes avulsos e reajustes: não vencem como cobrança, então não são "atraso". */
     reminders: (manualCount ?? 0) + (adjustmentCount ?? 0),
+    /** Cobranças sem data prevista: pendentes, mas sem prazo, então também não são "atraso". */
+    undated: Math.max(0, (undatedCount ?? 0) - hiddenPausedUndated),
     total:
       Math.max(0, (chargeCount ?? 0) - hiddenPausedCharges) +
+      Math.max(0, (undatedCount ?? 0) - hiddenPausedUndated) +
       (expenseCount ?? 0) +
       (domainCount ?? 0) +
       (adjustmentCount ?? 0) +

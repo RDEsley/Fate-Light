@@ -186,6 +186,25 @@ export async function restoreServiceCycle(formData: FormData) {
 }
 
 /**
+ * Venda única ativa que ficou sem cobrança nenhuma volta a ter as parcelas (ADR-0033). Sem isto
+ * ela seguia "Ativa" na ficha sem aparecer em Cobranças nem em Alertas.
+ */
+export async function restoreSingleServiceCharges(formData: FormData) {
+  const clientId = identifierSchema.safeParse(formData.get("clientId"));
+  const id = identifierSchema.safeParse(formData.get("id"));
+  if (!clientId.success || !id.success) statusRedirect("/clientes", "service-error");
+  const path = `/clientes/${clientId.data}`;
+  const { supabase } = await requireWorkspaceContext();
+  const { data, error } = await supabase.rpc("restore_single_service_charges", {
+    p_service_id: id.data,
+  });
+  if (error || !data || data === "not_found") statusRedirect(path, "service-error");
+  if (data === "blocked") statusRedirect(path, "service-charges-blocked");
+  revalidateFinancialSurfaces({ clientId: clientId.data, includeCharges: true });
+  statusRedirect(path, "service-charges-restored");
+}
+
+/**
  * Remove o serviço e suas cobranças. Sem `force`, qualquer pagamento confirmado bloqueia;
  * com `force`, o dono já assumiu na interface que a receita sai do histórico (ADR-0016).
  */
@@ -206,6 +225,31 @@ export async function deleteClientService(formData: FormData) {
   statusRedirect(path, "deleted");
 }
 
+/**
+ * Parcelas pendentes de uma venda parcelada saem juntas (ADR-0033); as pagas ficam no histórico
+ * e, se nada foi pago, o serviço sai também. Sempre termina em redirecionamento.
+ */
+async function deletePendingInstallments(
+  supabase: Awaited<ReturnType<typeof requireWorkspaceContext>>["supabase"],
+  chargeId: string,
+  clientId: string,
+  path: string,
+): Promise<never> {
+  const { data, error } = await supabase.rpc("delete_pending_installments", {
+    p_charge_id: chargeId,
+  });
+  const result = data && typeof data === "object" && !Array.isArray(data) ? data : {};
+  const status = typeof result.status === "string" ? result.status : null;
+  if (error || status === null || status === "not_found") statusRedirect(path, "delete-error");
+  if (status === "blocked") statusRedirect(path, "delete-blocked");
+  if (status === "documents_attached") statusRedirect(path, "installments-documents-attached");
+  revalidateFinancialSurfaces({ clientId: clientId || null, includeCharges: true });
+  statusRedirect(
+    path,
+    result.service_removed === true ? "installments-deleted-service" : "installments-deleted",
+  );
+}
+
 export async function deleteOperationalRecord(formData: FormData) {
   const values = operationalDeletionSchema.safeParse({
     clientId: formData.get("clientId") ?? "",
@@ -214,10 +258,6 @@ export async function deleteOperationalRecord(formData: FormData) {
   });
   if (!values.success) statusRedirect("/dashboard", "error");
   const { supabase } = await requireWorkspaceContext();
-  const { data, error } = await supabase.rpc("delete_workspace_record", {
-    p_record_id: values.data.id,
-    p_record_type: values.data.recordType,
-  });
   const path =
     values.data.recordType === "service"
       ? `/clientes/${values.data.clientId}`
@@ -228,6 +268,13 @@ export async function deleteOperationalRecord(formData: FormData) {
         : values.data.recordType === "expense"
           ? "/despesas"
           : "/dominios";
+  if (values.data.recordType === "charge" && formData.get("scope") === "installments") {
+    await deletePendingInstallments(supabase, values.data.id, values.data.clientId, path);
+  }
+  const { data, error } = await supabase.rpc("delete_workspace_record", {
+    p_record_id: values.data.id,
+    p_record_type: values.data.recordType,
+  });
   if (error || data === "not_found") statusRedirect(path, "delete-error");
   if (data === "blocked") statusRedirect(path, "delete-blocked");
   if (values.data.recordType === "charge") {
@@ -320,6 +367,11 @@ async function rememberCommissionTerms(
     .eq("workspace_id", workspaceId);
 }
 
+/** "Sem data prevista" marcado vira vencimento nulo (ADR-0032); o campo de data é ignorado. */
+function chargeDueDate(formData: FormData) {
+  return formData.get("noDueDate") === "on" ? null : formData.get("dueDate");
+}
+
 export async function createCharge(_state: ActionState, formData: FormData): Promise<ActionState> {
   const values = chargeSchema.safeParse({
     additionalFee: formData.get("additionalFee"),
@@ -329,7 +381,7 @@ export async function createCharge(_state: ActionState, formData: FormData): Pro
     clientId: formData.get("clientId"),
     companyRevenue: formData.get("companyRevenue"),
     description: formData.get("description"),
-    dueDate: formData.get("dueDate"),
+    dueDate: chargeDueDate(formData),
     mediaBudget: formData.get("mediaBudget"),
     notes: formData.get("notes"),
     paymentMethod: formData.get("paymentMethod"),
@@ -345,7 +397,8 @@ export async function createCharge(_state: ActionState, formData: FormData): Pro
   const { supabase, workspaceId, workspaceTimezone } = await requireWorkspaceContext();
   // "Já paga" usa o vencimento como data do pagamento: no futuro, o painel contaria dinheiro
   // que ainda não entrou. O banco repete a regra.
-  if (values.data.alreadyPaid && !acceptedPaidOn(values.data.dueDate, workspaceTimezone)) {
+  const paidOn = values.data.alreadyPaid ? values.data.dueDate : null;
+  if (paidOn !== null && !acceptedPaidOn(paidOn, workspaceTimezone)) {
     return rejectSubmission(formData, futurePaymentMessage, { dueDate: futurePaymentMessage });
   }
   const entity = await resolveClientEntity(
@@ -360,7 +413,7 @@ export async function createCharge(_state: ActionState, formData: FormData): Pro
     });
   }
   // Registrar uma cobrança passada já quitada evita ter que inventar histórico depois.
-  const settled = values.data.alreadyPaid;
+  const settled = paidOn !== null;
   // Cobrança manual nunca vincula serviço: client_service_id nulo evita que
   // settle_charge_and_schedule_next trate o lançamento como ciclo da agenda.
   const { data, error } = await supabase
@@ -376,7 +429,7 @@ export async function createCharge(_state: ActionState, formData: FormData): Pro
       due_date: values.data.dueDate,
       media_budget: values.data.mediaBudget,
       notes: optional(values.data.notes),
-      paid_at: settled ? new Date(`${values.data.dueDate}T12:00:00.000Z`).toISOString() : null,
+      paid_at: paidOn ? new Date(`${paidOn}T12:00:00.000Z`).toISOString() : null,
       payment_method: settled ? values.data.paymentMethod : null,
       status: settled ? "paid" : "pending",
       workspace_id: workspaceId,
@@ -404,7 +457,7 @@ export async function updateCharge(_state: ActionState, formData: FormData): Pro
     additionalFeeIsRevenue: formData.get("additionalFeeNature") ?? "",
     companyRevenue: formData.get("companyRevenue"),
     description: formData.get("description"),
-    dueDate: formData.get("dueDate"),
+    dueDate: chargeDueDate(formData),
     id: formData.get("id"),
     mediaBudget: formData.get("mediaBudget"),
     notes: formData.get("notes"),

@@ -3,7 +3,7 @@ import type { AttentionItem } from "./attention";
 export type AttentionBreakdown = { late: number; other: number; upcoming: number };
 
 type AttentionSnapshot = {
-  items: Pick<AttentionItem, "amount" | "date" | "source">[];
+  items: Pick<AttentionItem, "amount" | "date" | "source" | "undated">[];
   reminders: number;
   total: number;
 };
@@ -14,8 +14,8 @@ function isCourtesyCharge(item: AttentionSnapshot["items"][number]) {
 }
 
 /**
- * Divide o total de Alertas em atrasados, a vencer e o resto (lembretes, reajustes e ciclos
- * a confirmar). Sai da mesma lista da tela Alertas, então as três partes sempre somam o total
+ * Divide o total de Alertas em atrasados, a vencer e o resto (lembretes, reajustes, ciclos
+ * a confirmar e cobranças sem data prevista). Sai da mesma lista da tela Alertas, então as três partes sempre somam o total
  * que o painel mostra; antes o painel usava janelas próprias e podia passar do total.
  *
  * A lista traz até 50 registros por tipo, os mais antigos primeiro. Quando um tipo passa
@@ -26,7 +26,8 @@ export function attentionBreakdown(snapshot: AttentionSnapshot, today: string) {
   let courtesy = 0;
   for (const item of snapshot.items) {
     if (item.source === "manual" || item.source === "adjustment") continue;
-    if (isCourtesyCharge(item)) courtesy += 1;
+    // Sem data prevista não atrasa nem vence: conta como "outro aviso".
+    if (item.undated || isCourtesyCharge(item)) courtesy += 1;
     else if (item.date < today) late += 1;
   }
   const other = snapshot.reminders + courtesy;

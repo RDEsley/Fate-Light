@@ -193,6 +193,46 @@ describe("charge row", () => {
     expect(document.getElementById(`charge-${charge.id}`)).toHaveAttribute("data-tone", "danger");
   });
 
+  it("cobrança sem data fica pendente, sem atraso, e mostra desde quando está aberta", () => {
+    render(
+      <ChargeRow
+        charge={{ ...charge, createdAt: "2026-09-02", dueDate: null }}
+        returnTo="/cobrancas"
+        today={today}
+      />,
+    );
+
+    expect(screen.getByText("Sem data")).toBeInTheDocument();
+    // Abertura é contexto, não atraso: a nota não usa o vermelho de vencida.
+    expect(screen.getByText("desde 02/09/2026")).toHaveClass("record-cell__note--muted");
+    expect(screen.getByText("Pendente")).toBeInTheDocument();
+    expect(screen.queryByText("Vencida")).toBeNull();
+  });
+
+  it("parcela pendente deixa escolher entre excluir só ela ou todas as pendentes", () => {
+    render(
+      <ChargeRow
+        charge={{
+          ...charge,
+          clientServiceId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          service: { billingType: "single", installmentCount: 4 },
+        }}
+        returnTo="/cobrancas"
+        today={today}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: charge.description }));
+    const trigger = screen.getByRole("button", { name: "Excluir" });
+    const form = trigger.closest("form")!;
+    fireEvent.click(trigger);
+
+    const dialog = within(screen.getByRole("dialog"));
+    expect(form.querySelector('input[name="scope"]')).toHaveValue("one");
+    fireEvent.click(dialog.getByRole("radio", { name: "Todas as parcelas pendentes" }));
+    expect(form.querySelector('input[name="scope"]')).toHaveValue("installments");
+    expect(dialog.getByRole("button", { name: "Excluir parcelas pendentes" })).toBeInTheDocument();
+  });
+
   it("confirma a forma de pagamento antes de dar baixa", () => {
     render(<ChargeRow charge={charge} returnTo="/cobrancas?state=pending" today={today} />);
 
