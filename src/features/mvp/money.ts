@@ -81,10 +81,13 @@ export function persistedToCents(value: number | string | null | undefined): num
   if (!/^-?\d+(\.\d{1,2})?$/.test(normalized)) {
     return parseMoneyInputToCents(value);
   }
+  const negative = normalized.startsWith("-");
   const [whole, fraction = ""] = normalized.replace("-", "").split(".");
   const cents = Number.parseInt(`${whole}${fraction.padEnd(2, "0").slice(0, 2)}`, 10);
   if (!Number.isFinite(cents)) return null;
-  return Math.min(cents, MONEY_MAX_CENTS);
+  // O sinal sai antes do parse e volta aqui: "-5.00" e -5 precisam dar o mesmo -500.
+  const capped = Math.min(cents, MONEY_MAX_CENTS);
+  return negative && capped !== 0 ? -capped : capped;
 }
 
 export function appendDigit(cents: number | null, digit: string): number | null {

@@ -85,7 +85,10 @@ export default async function DashboardPage({
   const trend = months.map((month, index) => trendPoint(month, monthResults[index]?.data ?? null));
   const trendError = monthResults.some((result) => result.error);
 
-  const ownReceived = Number(summary?.own_received ?? 0);
+  // Tudo em centavos inteiros (ADR-0005): o resultado é uma subtração de reais, e ponto
+  // flutuante deixava resíduo — o mesmo cuidado que o pendente "de antes" já tinha.
+  const ownReceivedCents = persistedToCents(summary?.own_received ?? 0) ?? 0;
+  const ownReceived = ownReceivedCents / 100;
   const ownPending = Number(openSummary?.own_pending ?? 0);
   // Diferença em centavos inteiros: subtrair reais em ponto flutuante deixava resíduo.
   const carriedPending =
@@ -95,8 +98,9 @@ export default async function DashboardPage({
         (persistedToCents(summary?.own_pending ?? 0) ?? 0),
     ) / 100;
   const mediaPeriodCents = persistedToCents(summary?.media_period ?? 0) ?? 0;
-  const expensesPaid = Number(summary?.expenses_paid ?? 0);
-  const result = ownReceived - expensesPaid;
+  const expensesPaidCents = persistedToCents(summary?.expenses_paid ?? 0) ?? 0;
+  const expensesPaid = expensesPaidCents / 100;
+  const result = (ownReceivedCents - expensesPaidCents) / 100;
   // O número do topo é o mesmo da tela Alertas (e do sino): antes o painel somava só
   // vencidos e os próximos 7 dias, sem lembretes nem reajustes, e os dois números divergiam.
   // A busca já foi disparada por preloadAttentionItems; aqui só reaproveita o resultado.
