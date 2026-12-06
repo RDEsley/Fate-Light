@@ -37,6 +37,7 @@ import { ClientStatusMessage } from "../status-message";
 import { ChargeForm } from "./charge-form";
 import { ClientChargeHistory } from "./client-charge-history";
 import { ClientContactsSection } from "./contacts-section";
+import { ClientContractsSection } from "./contracts-section";
 import { ClientWhatsAppCard } from "./whatsapp-card";
 import { ConsolidateClientPanel } from "./consolidate-client-panel";
 import { TransferClientPanel } from "./transfer-client-panel";
@@ -102,6 +103,7 @@ export default async function ClientDetailsPage({
     { data: otherClients },
     { data: clientAlerts },
     { data: contactRows },
+    { data: contractRows, error: contractsError },
   ] = await Promise.all([
     context.supabase
       .from("clients")
@@ -198,6 +200,17 @@ export default async function ClientDetailsPage({
       .is("archived_at", null)
       .order("created_at")
       .limit(50),
+    // Contratos ativos; o caminho do anexo não sai do servidor, só se há anexo.
+    context.supabase
+      .from("client_contracts")
+      .select(
+        "id, title, starts_on, ends_on, minimum_term, termination_fee, auto_renews, notes, document_path",
+      )
+      .eq("client_id", clientId.data)
+      .eq("workspace_id", context.workspaceId)
+      .is("archived_at", null)
+      .order("starts_on", { ascending: false })
+      .limit(20),
   ]);
   // Falha de consulta não é "cliente inexistente": virar 404 escondeu que a coluna nova ainda
   // não estava no banco. O erro sobe para error.tsx, que mostra a mensagem genérica.
@@ -563,6 +576,24 @@ export default async function ClientDetailsPage({
           phone: contact.phone,
         }))}
         readOnly={archived}
+      />
+
+      <ClientContractsSection
+        clientId={client.id}
+        contracts={(contractRows ?? []).map((contract) => ({
+          autoRenews: contract.auto_renews,
+          endsOn: contract.ends_on,
+          hasDocument: Boolean(contract.document_path),
+          id: contract.id,
+          minimumTerm: contract.minimum_term,
+          notes: contract.notes,
+          startsOn: contract.starts_on,
+          terminationFee: contract.termination_fee,
+          title: contract.title,
+        }))}
+        readOnly={archived}
+        today={today}
+        unavailable={Boolean(contractsError)}
       />
 
       {client.notes ? (

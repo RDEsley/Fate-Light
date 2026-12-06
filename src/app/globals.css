@@ -2471,6 +2471,12 @@ summary::-webkit-details-marker {
   color: var(--muted);
 }
 
+.entity-chip--warning {
+  border-color: color-mix(in srgb, var(--warning) 28%, transparent);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
 .entity-grid {
   display: grid;
   gap: 0.75rem;
