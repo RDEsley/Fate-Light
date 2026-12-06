@@ -765,17 +765,18 @@ async function resolveExpenseCategory(
   category: string,
 ): Promise<{ category: string; isNew: boolean }> {
   if (isDefaultExpenseCategory(category)) return { category, isNew: false };
-  const pattern = category.replace(/[\\%_]/g, (match) => `\\${match}`);
+  // Compara aqui, e não com `ilike`: no PostgREST o `*` também é curinga, e "C*" casaria com
+  // qualquer categoria começada por C. A regra é a mesma do índice único: só maiúsculas.
   const { data } = await supabase
     .from("expense_categories")
     .select("name")
     .eq("workspace_id", workspaceId)
     .eq("active", true)
     .is("archived_at", null)
-    .ilike("name", pattern)
-    .limit(1)
-    .maybeSingle();
-  return data ? { category: data.name, isNew: false } : { category, isNew: true };
+    .limit(500);
+  const wanted = category.toLocaleLowerCase("pt-BR");
+  const saved = (data ?? []).find((row) => row.name.toLocaleLowerCase("pt-BR") === wanted);
+  return saved ? { category: saved.name, isNew: false } : { category, isNew: true };
 }
 
 /** Falhar aqui não desfaz a despesa: a categoria já está nela, só não vira opção da lista. */
