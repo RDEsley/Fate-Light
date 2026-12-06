@@ -2014,6 +2014,7 @@ export type Database = {
           links: Json | null
           name: string | null
           notes: string | null
+          overdue_amount: number | null
           overdue_charges: number | null
           phone: string | null
           status_rank: number | null
