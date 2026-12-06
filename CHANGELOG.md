@@ -5,6 +5,36 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-06
+
+### Added
+
+- Painel: previsão de caixa do restante do mês e dos dois seguintes, com entra, sai e saldo, a
+  parte ainda não lançada e o que ficou fora (atrasos e cobranças sem data). É cálculo de
+  leitura, não lançamento (ADR-0035).
+- Painel: a agenda de atenção mostra quanto está atrasado a receber, quanto vence na semana e
+  quanto há a pagar, e reserva lugar para o que vence na semana mesmo com muitos atrasos.
+- Cobranças e Despesas: filtro por período (de/até); pendentes pelo vencimento, pagas pelo dia do
+  pagamento. Os cartões do painel abrem as listas no mesmo período que somaram.
+- Cobranças e Despesas: "Exportar CSV" com os mesmos filtros da tela, pronto para o Excel em
+  português (ponto e vírgula, datas DD/MM/AAAA e valores com vírgula).
+- Clientes: o cartão mostra o valor em atraso e leva às vencidas do cliente; o filtro "Em atraso"
+  lista de quem deve mais para quem deve menos.
+
+### Changed
+
+- "Nova despesa" e "Acompanhar domínio" do painel chegam com o formulário aberto.
+- Depois de aplicar um serviço, a ficha abre nas cobranças pendentes.
+- Avisos de erro ficam na tela até serem fechados; os demais pausam também com foco ou toque.
+- O resumo de Cobranças mostra, embaixo do bruto, a receita própria, a mesma do painel.
+
+### Fixed
+
+- Clientes: cobrança que vence hoje não aparece mais como vencida entre 21h e meia-noite, e o
+  ganho do cartão soma o adicional que é receita, como a ficha e o painel. Requer a migration
+  `20261206225505_client_directory_workspace_today_and_overdue_amount`.
+- Conversão de valores mantém o sinal negativo, e o resultado do painel é calculado em centavos.
+
 ## [0.51.1] - 2026-12-06
 
 ### Fixed
