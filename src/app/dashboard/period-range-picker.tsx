@@ -14,18 +14,23 @@ function pad(value: number, size = 2) {
 }
 
 /**
- * Seletor de intervalo do dashboard: o primeiro clique marca o início, o segundo o fim, e
- * só "Aplicar" muda a URL. Assim uma escolha pela metade nunca recarrega os totais.
+ * Seletor de intervalo do dashboard e das listas: o primeiro clique marca o início, o segundo
+ * o fim, e só "Aplicar" muda a URL. Assim uma escolha pela metade nunca recarrega os totais.
  */
 export function PeriodRangePicker({
+  baseHref = "/dashboard?period=custom",
   end,
   label,
   start,
+  title = "Período analisado",
   today,
 }: {
+  /** Endereço que recebe `from` e `to`, já com os outros filtros da tela. */
+  baseHref?: string;
   end: string;
   label: string;
   start: string;
+  title?: string;
   today: string;
 }) {
   const router = useRouter();
@@ -103,7 +108,8 @@ export function PeriodRangePicker({
   const apply = () => {
     if (!to) return;
     setOpen(false);
-    router.push(`/dashboard?period=custom&from=${from}&to=${to}` as Route);
+    const separator = baseHref.includes("?") ? "&" : "?";
+    router.push(`${baseHref}${separator}from=${from}&to=${to}` as Route);
   };
 
   return (
@@ -121,9 +127,7 @@ export function PeriodRangePicker({
           <Icon name="calendar" />
         </span>
         <span className="text-left">
-          <span className="block text-xs font-black tracking-wide uppercase">
-            Período analisado
-          </span>
+          <span className="block text-xs font-black tracking-wide uppercase">{title}</span>
           <span className="text-muted flex items-center gap-1 text-xs">
             {label}
             <Icon className="size-3" name="arrow-down" />

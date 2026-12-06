@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Fragment } from "react";
 
 import { AccountShell } from "@/app/_components/account-shell";
+import { ListPeriodBar } from "@/app/_components/list-period-bar";
 import { SearchTruncatedNote } from "@/app/_components/search-truncated-note";
 import { MvpStatusMessage } from "@/app/_components/mvp-status-message";
 import { DueSummaryStrip } from "@/components/ui/due-summary-strip";
@@ -23,6 +24,7 @@ import {
   textSearchParts,
   uuidParameter,
 } from "@/features/search/list-query";
+import { parseListPeriod, periodInstants } from "@/features/search/list-period";
 import { findRelatedRecords } from "@/features/search/related-records";
 import { preloadAttentionItems } from "@/features/alerts/attention";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
@@ -55,10 +57,12 @@ export default async function ChargesPage({
     clientId?: string;
     entity?: string;
     focus?: string;
+    from?: string;
     page?: string;
     q?: string;
     state?: string;
     status?: string;
+    to?: string;
   }>;
 }) {
   const [parameters, context] = await Promise.all([searchParams, requireWorkspaceContext()]);
@@ -72,6 +76,10 @@ export default async function ChargesPage({
   const nextWeek = addDays(today, 7);
   const page = Math.max(1, Number.parseInt(parameters.page ?? "1", 10) || 1);
   const firstRow = (page - 1) * pageSize;
+  // Recorte de datas: pendente pelo vencimento, paga pelo dia do pagamento e cancelada pelo dia
+  // do cancelamento, no fuso do workspace. É o destino dos cartões do painel.
+  const period = parseListPeriod(parameters.from, parameters.to);
+  const instants = period ? periodInstants(period, context.workspaceTimezone) : null;
   const chargeColumns =
     "id, client_id, client_entity_id, client_service_id, description, notes, due_date, created_at, company_revenue, media_budget, additional_fee, additional_fee_is_revenue, gross_total, status, paid_at, cancelled_at, payment_method, delay_reason, delay_reason_code, delay_recorded_at, cancel_reason, cancel_reason_code, clients(name), client_entities(display_name), client_services(billing_type, installment_count), fiscal_documents(id, kind, created_at, mime_type, size_bytes)";
 
@@ -103,6 +111,15 @@ export default async function ChargesPage({
     if (window === "overdue") request = request.lt("due_date", today);
     if (window === "next7") request = request.gte("due_date", today).lte("due_date", nextWeek);
     if (window === "undated") request = request.is("due_date", null);
+    if (period && status === "pending") {
+      if (period.start) request = request.gte("due_date", period.start);
+      if (period.end) request = request.lte("due_date", period.end);
+    }
+    if (instants && status !== "pending") {
+      const column = status === "paid" ? "paid_at" : "cancelled_at";
+      if (instants.gte) request = request.gte(column, instants.gte);
+      if (instants.lt) request = request.lt(column, instants.lt);
+    }
     request = paginated
       ? request.range(firstRow, firstRow + pageSize - 1)
       : request.limit(status === "pending" ? 200 : 100);
@@ -213,12 +230,14 @@ export default async function ChargesPage({
     typeLabel: clientEntityTypeLabel(entity.entity_type),
   }));
   const totalPages = state === "all" ? 1 : Math.max(1, Math.ceil((count ?? 0) / pageSize));
-  const chargeHref = (targetPage: number, targetState = state) => {
+  const chargeHref = (targetPage: number, targetState = state, keepPeriod = true) => {
     const next = new URLSearchParams();
     if (query) next.set("q", query);
     if (targetState !== "all") next.set("state", targetState);
     if (filteredClientId) next.set("clientId", filteredClientId);
     if (filteredEntityId) next.set("entity", filteredEntityId);
+    if (keepPeriod && period?.start) next.set("from", period.start);
+    if (keepPeriod && period?.end) next.set("to", period.end);
     if (targetPage > 1) next.set("page", String(targetPage));
     const suffix = next.toString();
     return `/cobrancas${suffix ? `?${suffix}` : ""}` as never;
@@ -259,6 +278,8 @@ export default async function ChargesPage({
         {filteredClientId ? <input name="clientId" type="hidden" value={filteredClientId} /> : null}
         {filteredEntityId ? <input name="entity" type="hidden" value={filteredEntityId} /> : null}
         {state !== "all" ? <input name="state" type="hidden" value={state} /> : null}
+        {period?.start ? <input name="from" type="hidden" value={period.start} /> : null}
+        {period?.end ? <input name="to" type="hidden" value={period.end} /> : null}
         <button className="button button--primary" type="submit">
           Filtrar
         </button>
@@ -273,6 +294,15 @@ export default async function ChargesPage({
             </Link>
           ))}
         </nav>
+        <div className="sm:col-span-2">
+          <ListPeriodBar
+            baseHref={chargeHref(1, state, false)}
+            clearHref={chargeHref(1, state, false)}
+            note="Pendentes pelo vencimento, pagas pelo dia do pagamento."
+            period={period}
+            today={today}
+          />
+        </div>
       </form>
       {relatedSearch.truncated || relatedSearch.failed ? (
         <SearchTruncatedNote failed={relatedSearch.failed} query={query} />
