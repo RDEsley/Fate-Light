@@ -5,6 +5,7 @@ import {
   isDefaultExpenseCategory,
   normalizeExpenseCategory,
 } from "./expense-categories";
+import { persistedToCents } from "./money";
 import { billingFrequencyValues } from "./recurrence";
 
 /**
@@ -157,6 +158,17 @@ export function ownRevenue(charge: {
   const additional =
     charge.additional_fee_is_revenue === false ? 0 : Number(charge.additional_fee ?? 0);
   return Number(charge.company_revenue ?? 0) + additional;
+}
+
+/** A mesma receita própria em centavos inteiros (ADR-0005), para somar sem resíduo. */
+export function ownRevenueCents(charge: {
+  additional_fee: number | string | null;
+  additional_fee_is_revenue?: boolean | null;
+  company_revenue: number | string | null;
+}) {
+  const additional =
+    charge.additional_fee_is_revenue === false ? 0 : (persistedToCents(charge.additional_fee) ?? 0);
+  return (persistedToCents(charge.company_revenue) ?? 0) + additional;
 }
 
 export const chargeSchema = z
