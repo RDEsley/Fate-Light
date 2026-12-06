@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
@@ -74,6 +76,39 @@ test.describe("modo visitante", () => {
     await page.getByRole("link", { name: "Limpar período" }).click();
     await expect(page).toHaveURL(/\/cobrancas\?state=paid$/);
     await expect.poll(() => rows.count()).toBeGreaterThan(inPeriod);
+  });
+
+  test("exporta em CSV as cobranças que a tela mostra, com o mesmo período", async ({ page }) => {
+    await page.getByRole("link", { name: /Receita própria recebida/ }).click();
+    await expect(page).toHaveURL(/\/cobrancas\?state=paid&from=/);
+    const rows = page.locator("#conteudo .record-row");
+    await expect(rows.first()).toBeVisible();
+    const shown = await rows.count();
+
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Exportar CSV" }).click();
+    const download = await downloadPromise;
+    expect(download.url()).toMatch(/\/cobrancas\/exportar\.csv\?state=paid&from=/);
+    expect(download.suggestedFilename()).toMatch(/^cobrancas-\d{4}-\d{2}-\d{2}\.csv$/);
+
+    const content = readFileSync(await download.path(), "utf8");
+    const lines = content.split("\r\n");
+    expect(lines[0]).toMatch(/^\uFEFF"Cliente";"Empresa";"Descrição";"Situação"/);
+    expect(lines).toHaveLength(shown + 1);
+    expect(lines.slice(1).every((line) => line.includes('"Paga"'))).toBe(true);
+  });
+
+  test("exporta as despesas em CSV a partir da lista", async ({ page }) => {
+    await page.goto("/despesas?state=pending");
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Exportar CSV" }).click();
+    const download = await downloadPromise;
+    expect(download.url()).toMatch(/\/despesas\/exportar\.csv\?state=pending$/);
+
+    const lines = readFileSync(await download.path(), "utf8").split("\r\n");
+    expect(lines[0]).toMatch(/^\uFEFF"Descrição";"Categoria";"Tipo";"Recorrência";"Situação"/);
+    expect(lines.length).toBeGreaterThan(1);
+    expect(lines.slice(1).some((line) => line.includes('"Paga"'))).toBe(false);
   });
 
   test("as ações do topo de Alertas não estouram a largura do celular", async ({ page }) => {

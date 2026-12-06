@@ -72,8 +72,10 @@ exports/
 *.xlsb
 *.ods
 *.csv
-# Rota que gera o modelo de importação: é código, apesar do nome da pasta.
+# Rotas que geram CSV (modelo de importação e exportações): são código, apesar do nome da pasta.
 !src/app/importar/modelo.csv/
+!src/app/cobrancas/exportar.csv/
+!src/app/despesas/exportar.csv/
 
 # Local connector configuration
 .mcp.json

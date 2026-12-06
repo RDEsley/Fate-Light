@@ -12,18 +12,22 @@ import { FormPanel } from "@/components/ui/form-panel";
 import { Icon } from "@/components/ui/icon";
 import { RecordGroup, RecordList } from "@/components/ui/record-row";
 import { SearchClearField } from "@/components/ui/search-clear-field";
+import {
+  type ChargeDueWindow,
+  type ChargeListFilters,
+  type ChargeStatus,
+  chargeListRequest,
+  chargeSearchFilter,
+  chargeStateFilters,
+  parseChargeState,
+} from "@/features/charges/list-request";
 import { newestResolvedFirst } from "@/features/charges/resolution-order";
 import { clientEntityTypeLabel } from "@/features/clients/entity-schemas";
 import { toFiscalDocumentKind } from "@/features/documents/fiscal-document";
 import { paidSinceForMonth, summarizeDue } from "@/features/mvp/due-summary";
 import { addDays, isoDateInTimeZone, isoDateOfInstant } from "@/features/mvp/format";
 import { ownRevenue } from "@/features/mvp/schemas";
-import {
-  appendIdInFilter,
-  isPageBeyondEnd,
-  textSearchParts,
-  uuidParameter,
-} from "@/features/search/list-query";
+import { isPageBeyondEnd, uuidParameter } from "@/features/search/list-query";
 import { parseListPeriod, periodInstants } from "@/features/search/list-period";
 import { findRelatedRecords } from "@/features/search/related-records";
 import { preloadAttentionItems } from "@/features/alerts/attention";
@@ -36,17 +40,6 @@ import { FocusCharge } from "./focus-charge";
 
 export const metadata: Metadata = { title: "Cobranças" };
 
-// Vencidas e próximos 7 dias são recortes das pendentes, com os mesmos nomes de Despesas.
-const stateFilters = [
-  ["all", "Todas"],
-  ["pending", "Pendentes"],
-  ["overdue", "Vencidas"],
-  ["next7", "Próximos 7 dias"],
-  ["undated", "Sem data"],
-  ["paid", "Pagas"],
-  ["cancelled", "Canceladas"],
-] as const;
-type StateFilter = (typeof stateFilters)[number][0];
 const pageSize = 50;
 
 export default async function ChargesPage({
@@ -70,8 +63,7 @@ export default async function ChargesPage({
   const query = parameters.q?.trim().slice(0, 80) ?? "";
   const filteredClientId = uuidParameter(parameters.clientId);
   const filteredEntityId = uuidParameter(parameters.entity);
-  const state: StateFilter =
-    stateFilters.find(([value]) => value === parameters.state)?.[0] ?? "all";
+  const state = parseChargeState(parameters.state);
   const today = isoDateInTimeZone(context.workspaceTimezone);
   const nextWeek = addDays(today, 7);
   const page = Math.max(1, Number.parseInt(parameters.page ?? "1", 10) || 1);
@@ -79,9 +71,6 @@ export default async function ChargesPage({
   // Recorte de datas: pendente pelo vencimento, paga pelo dia do pagamento e cancelada pelo dia
   // do cancelamento, no fuso do workspace. É o destino dos cartões do painel.
   const period = parseListPeriod(parameters.from, parameters.to);
-  const instants = period ? periodInstants(period, context.workspaceTimezone) : null;
-  const chargeColumns =
-    "id, client_id, client_entity_id, client_service_id, description, notes, due_date, created_at, company_revenue, media_budget, additional_fee, additional_fee_is_revenue, gross_total, status, paid_at, cancelled_at, payment_method, delay_reason, delay_reason_code, delay_recorded_at, cancel_reason, cancel_reason_code, clients(name), client_entities(display_name), client_services(billing_type, installment_count), fiscal_documents(id, kind, created_at, mime_type, size_bytes)";
 
   const relatedSearch = await findRelatedRecords(context.supabase, context.workspaceId, query);
 
@@ -92,47 +81,24 @@ export default async function ChargesPage({
   // ele vem, o recorte vai no banco — filtrar em memória depois do `limit` fazia "Pagas"
   // mostrar só o que sobrasse das 100 resolvidas mais recentes, que podiam ser todas
   // canceladas.
+  const filters: ChargeListFilters = {
+    clientId: filteredClientId,
+    entityId: filteredEntityId,
+    instants: period ? periodInstants(period, context.workspaceTimezone) : null,
+    nextWeek,
+    period,
+    search: chargeSearchFilter(query, relatedSearch),
+    today,
+  };
   const buildRequest = (
-    status: "cancelled" | "paid" | "pending",
+    status: ChargeStatus,
     paginated = false,
-    window: "next7" | "overdue" | "undated" | null = null,
+    window: ChargeDueWindow | null = null,
   ) => {
-    let request = context.supabase
-      .from("charges")
-      .select(chargeColumns, { count: "exact" })
-      .eq("workspace_id", context.workspaceId)
-      .eq("status", status)
-      .order(status === "pending" ? "due_date" : status === "paid" ? "paid_at" : "cancelled_at", {
-        ascending: status === "pending",
-        nullsFirst: false,
-      });
-    if (filteredClientId) request = request.eq("client_id", filteredClientId);
-    if (filteredEntityId) request = request.eq("client_entity_id", filteredEntityId);
-    if (window === "overdue") request = request.lt("due_date", today);
-    if (window === "next7") request = request.gte("due_date", today).lte("due_date", nextWeek);
-    if (window === "undated") request = request.is("due_date", null);
-    if (period && status === "pending") {
-      if (period.start) request = request.gte("due_date", period.start);
-      if (period.end) request = request.lte("due_date", period.end);
-    }
-    if (instants && status !== "pending") {
-      const column = status === "paid" ? "paid_at" : "cancelled_at";
-      if (instants.gte) request = request.gte(column, instants.gte);
-      if (instants.lt) request = request.lt(column, instants.lt);
-    }
-    request = paginated
+    const request = chargeListRequest(context, filters, status, window);
+    return paginated
       ? request.range(firstRow, firstRow + pageSize - 1)
       : request.limit(status === "pending" ? 200 : 100);
-    if (query) {
-      const parts = textSearchParts(
-        ["description", "payment_method", "notes", "delay_reason", "cancel_reason"],
-        query,
-      );
-      appendIdInFilter(parts, "client_id", relatedSearch.clientIds);
-      appendIdInFilter(parts, "client_entity_id", relatedSearch.entityIds);
-      request = request.or(parts.join(","));
-    }
-    return request;
   };
 
   const chargesRequest =
@@ -230,7 +196,7 @@ export default async function ChargesPage({
     typeLabel: clientEntityTypeLabel(entity.entity_type),
   }));
   const totalPages = state === "all" ? 1 : Math.max(1, Math.ceil((count ?? 0) / pageSize));
-  const chargeHref = (targetPage: number, targetState = state, keepPeriod = true) => {
+  const chargeSearch = (targetPage: number, targetState = state, keepPeriod = true) => {
     const next = new URLSearchParams();
     if (query) next.set("q", query);
     if (targetState !== "all") next.set("state", targetState);
@@ -240,8 +206,10 @@ export default async function ChargesPage({
     if (keepPeriod && period?.end) next.set("to", period.end);
     if (targetPage > 1) next.set("page", String(targetPage));
     const suffix = next.toString();
-    return `/cobrancas${suffix ? `?${suffix}` : ""}` as never;
+    return suffix ? `?${suffix}` : "";
   };
+  const chargeHref = (targetPage: number, targetState = state, keepPeriod = true) =>
+    `/cobrancas${chargeSearch(targetPage, targetState, keepPeriod)}` as never;
 
   if (page > 1 && isPageBeyondEnd(error)) redirect(chargeHref(1));
 
@@ -256,9 +224,19 @@ export default async function ChargesPage({
       {summary ? <DueSummaryStrip paidLabel="Recebido no mês" summary={summary} /> : null}
 
       <div className="page-toolbar">
-        <Link className="button button--secondary button--small" href="/cobrancas/conciliar">
-          <Icon className="size-4" name="upload" /> Conciliar extrato do banco
-        </Link>
+        <div className="page-toolbar__actions">
+          <Link className="button button--secondary button--small" href="/cobrancas/conciliar">
+            <Icon className="size-4" name="upload" /> Conciliar extrato do banco
+          </Link>
+          {/* Link comum, não <Link>: o destino é um arquivo, não uma tela para pré-carregar. */}
+          <a
+            className="button button--secondary button--small"
+            download
+            href={`/cobrancas/exportar.csv${chargeSearch(1)}`}
+          >
+            <Icon className="size-4" name="download" /> Exportar CSV
+          </a>
+        </div>
       </div>
 
       <form className="panel-card mb-4 grid gap-3 p-3! sm:grid-cols-[1fr_auto]" method="get">
@@ -284,7 +262,7 @@ export default async function ChargesPage({
           Filtrar
         </button>
         <nav aria-label="Filtrar por situação" className="client-filter-pills sm:col-span-2">
-          {stateFilters.map(([value, label]) => (
+          {chargeStateFilters.map(([value, label]) => (
             <Link
               aria-current={state === value ? "page" : undefined}
               href={chargeHref(1, value)}
