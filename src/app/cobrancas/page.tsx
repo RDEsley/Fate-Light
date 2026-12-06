@@ -231,25 +231,6 @@ export default async function ChargesPage({
         </Link>
       </div>
 
-      <FormPanel
-        className="mb-4"
-        defaultOpen={parameters.action === "new-charge"}
-        description="Escolha o cliente e continue na ficha dele"
-        id="nova-cobranca"
-        title="Nova cobrança"
-        tone="warning"
-      >
-        <ChargeClientPicker
-          clients={clientRows.map((client) => ({
-            id: client.id,
-            name: client.name,
-            status: client.commercial_status,
-            tradeName: client.trade_name,
-          }))}
-          defaultClientId={filteredClientId ?? undefined}
-        />
-      </FormPanel>
-
       <form className="panel-card mb-4 grid gap-3 p-3! sm:grid-cols-[1fr_auto]" method="get">
         <label className="relative">
           <span className="sr-only">Buscar cobranças</span>
@@ -305,6 +286,26 @@ export default async function ChargesPage({
           </span>
         </aside>
       ) : null}
+
+      {/* Mesmo lugar de "Nova despesa" e "Novo domínio": depois da busca e dos filtros. */}
+      <FormPanel
+        className="mb-5"
+        defaultOpen={parameters.action === "new-charge"}
+        description="Escolha o cliente e continue na ficha dele"
+        id="nova-cobranca"
+        title="Nova cobrança"
+        tone="warning"
+      >
+        <ChargeClientPicker
+          clients={clientRows.map((client) => ({
+            id: client.id,
+            name: client.name,
+            status: client.commercial_status,
+            tradeName: client.trade_name,
+          }))}
+          defaultClientId={filteredClientId ?? undefined}
+        />
+      </FormPanel>
 
       {state === "all" && hidden && (hidden.pending || hidden.paid || hidden.cancelled) ? (
         <aside className="helper-note mb-4" role="status">
