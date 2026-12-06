@@ -866,6 +866,15 @@ export function buildDemoDataset(today: string) {
 
   const clientDirectory: DirectoryRow[] = clients.map((entry) => {
     const own = clientServices.filter((item) => item.client_id === entry.id);
+    const overdue = charges.filter(
+      (item) =>
+        item.client_id === entry.id &&
+        item.status === "pending" &&
+        (item.gross_total ?? 0) > 0 &&
+        item.due_date !== null &&
+        item.due_date < today &&
+        !(item.client_service_id && pausedServices.has(item.client_service_id)),
+    );
     return {
       active_entities: clientEntities.filter(
         (item) => item.client_id === entry.id && item.status === "active" && !item.archived_at,
@@ -894,15 +903,9 @@ export function buildDemoDataset(today: string) {
       links: entry.links,
       name: entry.name,
       notes: entry.notes,
-      overdue_charges: charges.filter(
-        (item) =>
-          item.client_id === entry.id &&
-          item.status === "pending" &&
-          (item.gross_total ?? 0) > 0 &&
-          item.due_date !== null &&
-          item.due_date < today &&
-          !(item.client_service_id && pausedServices.has(item.client_service_id)),
-      ).length,
+      // Bruto, como na view: é o que o cliente deve, com a verba de mídia.
+      overdue_amount: overdue.reduce((total, item) => total + (item.gross_total ?? 0), 0),
+      overdue_charges: overdue.length,
       phone: entry.phone,
       status_rank: statusRank[entry.commercial_status] ?? 9,
       trade_name: entry.trade_name,
