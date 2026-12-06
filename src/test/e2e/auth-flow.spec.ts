@@ -346,24 +346,20 @@ test.describe("authenticated MVP journey", () => {
     await expect(page.getByRole("link", { name: /Receita própria recebida/ })).toContainText(
       /R\$\s*600,00/,
     );
-    await expect(page.getByText("Verba e repasses", { exact: true }).locator("..")).toContainText(
+    // Verba de mídia fica fora do resultado, numa nota própria sob a tendência mensal.
+    await expect(page.getByText(/Verba de mídia e repasses do período/)).toContainText(
       /R\$\s*2\.000,00/,
     );
     await expect(page.getByRole("link", { name: /Despesas pagas/ })).toContainText(/R\$\s*200,00/);
     await expect(page.getByRole("link", { name: /Resultado gerencial/ })).toContainText(
       /R\$\s*400,00/,
     );
-    await expect(page.getByRole("heading", { name: "Cobranças vencidas" })).toBeVisible();
-    await expect(page.getByText("Nenhuma cobrança vencida.")).toBeVisible();
-    // Os dois recortes de 7 dias ficam explícitos desde v0.8.0.
-    await expect(
-      page.getByRole("heading", { name: "Cobranças nos próximos 7 dias" }),
-    ).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Despesas nos próximos 7 dias" })).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Domínios nos próximos 30 dias" }),
-    ).toBeVisible();
-    await expect(page.getByRole("link", { name: /Empresas\/marcas/ })).toContainText("2");
+    // Uma agenda única de atenção e a tendência mensal substituem as listas por tipo (v0.48.0).
+    const agenda = page.getByRole("region", { name: /alertas? abertos?|Nenhuma urgência agora/ });
+    await expect(agenda).toBeVisible();
+    // A pendência vencida já foi quitada: não volta a aparecer como atraso.
+    await expect(agenda).not.toContainText("Pendência operacional");
+    await expect(page.getByRole("heading", { name: "Últimos 6 meses" })).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
     await page.getByRole("link", { name: "Abrir central de alertas" }).click();
