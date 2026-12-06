@@ -690,7 +690,26 @@ export function buildDemoDataset(today: string) {
       status: "paid",
       ...monthly(2, 4),
     }),
+    // Categoria criada pelo usuário (ADR-0034): o nome fica na despesa e na lista de opções.
+    expense(20, {
+      amount: 450,
+      category: "Coworking",
+      description: "Mesa no coworking",
+      due_date: day(9),
+    }),
   ];
+
+  const expenseCategories: Row<"expense_categories">[] = ["Contabilidade", "Coworking"].map(
+    (name, index) => ({
+      ...audit,
+      active: true,
+      archived_at: null,
+      color: null,
+      default_nature: "operating_expense",
+      id: id(15, index + 1),
+      name,
+    }),
+  );
 
   const domain = (
     index: number,
@@ -953,6 +972,7 @@ export function buildDemoDataset(today: string) {
     client_services: clientServices,
     clients,
     domains,
+    expense_categories: expenseCategories,
     expenses,
     fiscal_documents: [],
     import_jobs: [],

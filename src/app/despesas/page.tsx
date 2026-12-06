@@ -29,7 +29,8 @@ import {
 import { findRelatedRecords } from "@/features/search/related-records";
 import { preloadAttentionItems } from "@/features/alerts/attention";
 import { paidSinceForMonth, summarizeDue } from "@/features/mvp/due-summary";
-import { expenseCategoryLabels, expenseCategoryOptions } from "@/features/mvp/expense-categories";
+import { expenseCategoryLabel } from "@/features/mvp/expense-categories";
+import { loadExpenseCategoryOptions } from "@/features/mvp/load-expense-categories";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
@@ -40,9 +41,6 @@ export const metadata: Metadata = { title: "Despesas" };
 const pageSize = 40;
 const pendingLimit = 200;
 const paidLimit = 100;
-
-const categoryOptions = expenseCategoryOptions;
-const categoryLabels = expenseCategoryLabels;
 
 const stateFilters = [
   ["all", "Todas"],
@@ -96,31 +94,33 @@ export default async function ExpensesPage({
     return request.order("id").range(from, to);
   };
   // Listas de apoio dos seletores, inteiras: o PostgREST corta cada pedido em 1.000.
-  const [{ data: clients }, { data: entityRows }, pendingTotals, paidTotals] = await Promise.all([
-    fetchAllRows((from, to) =>
-      context.supabase
-        .from("clients")
-        .select("id, name, trade_name, commercial_status")
-        .eq("workspace_id", context.workspaceId)
-        .is("archived_at", null)
-        .order("name")
-        .order("id")
-        .range(from, to),
-    ),
-    fetchAllRows((from, to) =>
-      context.supabase
-        .from("client_entities")
-        .select("id, client_id, display_name, entity_type")
-        .eq("workspace_id", context.workspaceId)
-        .eq("status", "active")
-        .is("archived_at", null)
-        .order("display_name")
-        .order("id")
-        .range(from, to),
-    ),
-    fetchAllRows(summaryRows("pending")),
-    fetchAllRows(summaryRows("paid")),
-  ]);
+  const [{ data: clients }, { data: entityRows }, pendingTotals, paidTotals, categoryOptions] =
+    await Promise.all([
+      fetchAllRows((from, to) =>
+        context.supabase
+          .from("clients")
+          .select("id, name, trade_name, commercial_status")
+          .eq("workspace_id", context.workspaceId)
+          .is("archived_at", null)
+          .order("name")
+          .order("id")
+          .range(from, to),
+      ),
+      fetchAllRows((from, to) =>
+        context.supabase
+          .from("client_entities")
+          .select("id, client_id, display_name, entity_type")
+          .eq("workspace_id", context.workspaceId)
+          .eq("status", "active")
+          .is("archived_at", null)
+          .order("display_name")
+          .order("id")
+          .range(from, to),
+      ),
+      fetchAllRows(summaryRows("pending")),
+      fetchAllRows(summaryRows("paid")),
+      loadExpenseCategoryOptions(context),
+    ]);
   const summary =
     pendingTotals.error || paidTotals.error
       ? null
@@ -322,7 +322,7 @@ export default async function ExpensesPage({
                 expense={{
                   amount: expense.amount,
                   category: expense.category,
-                  categoryLabel: categoryLabels.get(expense.category) ?? "Outros",
+                  categoryLabel: expenseCategoryLabel(expense.category),
                   clientName: expense.clients?.name,
                   description: expense.description,
                   documents: (expense.fiscal_documents ?? []).map((document) => ({

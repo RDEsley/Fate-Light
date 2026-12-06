@@ -1,3 +1,4 @@
+import type { ExpenseCategoryOption } from "@/features/mvp/expense-categories";
 import {
   deleteOperationalRecord,
   deletePaidFinancialRecord,
@@ -51,7 +52,7 @@ export function ExpenseRow({
   expense,
   today,
 }: {
-  categoryOptions: { label: string; value: string }[];
+  categoryOptions: ExpenseCategoryOption[];
   defaultOpen?: boolean;
   expense: ExpenseRowData;
   today: string;

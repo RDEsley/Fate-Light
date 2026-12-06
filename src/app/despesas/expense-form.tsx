@@ -15,7 +15,10 @@ import {
 } from "@/components/ui/form-controls";
 import { MoneyField } from "@/components/ui/money-field";
 import { SelectField } from "@/components/ui/select-field";
+import { type ExpenseCategoryOption } from "@/features/mvp/expense-categories";
 import { initialActionState, submittedValues, type ActionState } from "@/lib/forms/action-state";
+
+import { ExpenseCategoryField } from "./expense-category-field";
 
 const expenseTypeOptions = [
   {
@@ -58,7 +61,7 @@ export function ExpenseForm({
   submitLabel = "Criar despesa",
 }: {
   action?: (state: ActionState, formData: FormData) => Promise<ActionState>;
-  categoryOptions: { label: string; value: string }[];
+  categoryOptions: ExpenseCategoryOption[];
   clients: ClientOption[];
   defaults?: ExpenseFormDefaults;
   entities?: ClientEntityOption[];
@@ -102,12 +105,9 @@ export function ExpenseForm({
           name="dueDate"
           required
         />
-        <SelectField
+        <ExpenseCategoryField
           className="lg:col-span-4"
           defaultValue={sent.text("category", "other")}
-          hint="Serve para agrupar as despesas nos relatórios. Na dúvida, use “Outros”."
-          label="Categoria"
-          name="category"
           options={categoryOptions}
         />
         <SelectField

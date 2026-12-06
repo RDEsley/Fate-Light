@@ -10,8 +10,10 @@ import { DateField } from "@/components/ui/form-controls";
 import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/modal";
 import { MoneyField } from "@/components/ui/money-field";
-import { SelectField } from "@/components/ui/select-field";
+import { type ExpenseCategoryOption } from "@/features/mvp/expense-categories";
 import { initialActionState, submittedValues } from "@/lib/forms/action-state";
+
+import { ExpenseCategoryField } from "./expense-category-field";
 
 export type EditableExpense = {
   amount: number | string;
@@ -32,7 +34,7 @@ export function EditExpenseButton({
   categoryOptions,
   expense,
 }: {
-  categoryOptions: { label: string; value: string }[];
+  categoryOptions: ExpenseCategoryOption[];
   expense: EditableExpense;
 }) {
   const [open, setOpen] = useState(false);
@@ -71,7 +73,7 @@ function EditExpenseForm({
   expense,
   onCancel,
 }: {
-  categoryOptions: { label: string; value: string }[];
+  categoryOptions: ExpenseCategoryOption[];
   expense: EditableExpense;
   onCancel: () => void;
 }) {
@@ -114,11 +116,9 @@ function EditExpenseForm({
           name="dueDate"
           required
         />
-        <SelectField
+        <ExpenseCategoryField
           className="sm:col-span-2"
           defaultValue={sent.text("category", expense.category)}
-          label="Categoria"
-          name="category"
           options={categoryOptions}
         />
         <TextField

@@ -5,7 +5,10 @@ vi.mock("server-only", () => ({}));
 const lifecycleMocks = vi.hoisted(() => {
   const chain = {
     eq: vi.fn(),
+    ilike: vi.fn(),
     insert: vi.fn(),
+    is: vi.fn(),
+    limit: vi.fn(),
     select: vi.fn(),
     maybeSingle: vi.fn(),
     single: vi.fn(),
@@ -31,6 +34,7 @@ vi.mock("@/lib/auth/workspace-context", () => ({
 }));
 
 import {
+  archiveExpenseCategory,
   cancelCharge,
   cancelDomain,
   createExpense,
@@ -59,6 +63,9 @@ describe("operational lifecycle actions", () => {
     lifecycleMocks.from.mockReturnValue(lifecycleMocks.chain);
     lifecycleMocks.chain.update.mockReturnValue(lifecycleMocks.chain);
     lifecycleMocks.chain.eq.mockReturnValue(lifecycleMocks.chain);
+    lifecycleMocks.chain.ilike.mockReturnValue(lifecycleMocks.chain);
+    lifecycleMocks.chain.is.mockReturnValue(lifecycleMocks.chain);
+    lifecycleMocks.chain.limit.mockReturnValue(lifecycleMocks.chain);
     lifecycleMocks.chain.select.mockReturnValue(lifecycleMocks.chain);
     lifecycleMocks.chain.single.mockResolvedValue({ data: { id: recordId }, error: null });
     lifecycleMocks.rpc.mockResolvedValue({ data: "deleted", error: null });
@@ -257,6 +264,86 @@ describe("operational lifecycle actions", () => {
     );
     const [payload] = lifecycleMocks.chain.insert.mock.calls.at(-1) as [{ paid_at: string }];
     expect(payload.paid_at).toBe("2026-06-10T12:00:00.000Z");
+  });
+
+  describe("categoria própria da despesa (ADR-0034)", () => {
+    const expenseForm = (category: string) => {
+      const formData = new FormData();
+      formData.set("amount", "450");
+      formData.set("category", category);
+      formData.set("clientId", "");
+      formData.set("description", "Mesa no coworking");
+      formData.set("dueDate", "2026-06-10");
+      formData.set("enableRecurrence", "");
+      formData.set("expenseType", "variable");
+      formData.set("notes", "");
+      formData.set("status", "pending");
+      return formData;
+    };
+
+    beforeEach(() => {
+      lifecycleMocks.chain.insert.mockResolvedValue({ error: null });
+    });
+
+    it("guarda o nome novo com a primeira letra maiúscula e o salva como opção", async () => {
+      lifecycleMocks.chain.maybeSingle.mockResolvedValue({ data: null, error: null });
+
+      await expect(createExpense(initialActionState, expenseForm("  coworking "))).rejects.toThrow(
+        "REDIRECT:/despesas?status=created",
+      );
+
+      const payloads = lifecycleMocks.chain.insert.mock.calls.map(([payload]) => payload);
+      expect(payloads).toContainEqual(expect.objectContaining({ category: "Coworking" }));
+      expect(payloads).toContainEqual({
+        name: "Coworking",
+        workspace_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      });
+      expect(lifecycleMocks.chain.ilike).toHaveBeenCalledWith("name", "Coworking");
+    });
+
+    it("reaproveita a opção salva com outra grafia em vez de criar outra", async () => {
+      lifecycleMocks.chain.maybeSingle.mockResolvedValue({
+        data: { name: "Coworking" },
+        error: null,
+      });
+
+      await expect(createExpense(initialActionState, expenseForm("COWORKING"))).rejects.toThrow(
+        "REDIRECT:/despesas?status=created",
+      );
+
+      const payloads = lifecycleMocks.chain.insert.mock.calls.map(([payload]) => payload);
+      expect(payloads).toHaveLength(1);
+      expect(payloads[0]).toEqual(expect.objectContaining({ category: "Coworking" }));
+    });
+
+    it("rótulo de categoria padrão digitado vira o código, sem nova opção", async () => {
+      await expect(createExpense(initialActionState, expenseForm("hospedagem"))).rejects.toThrow(
+        "REDIRECT:/despesas?status=created",
+      );
+
+      const payloads = lifecycleMocks.chain.insert.mock.calls.map(([payload]) => payload);
+      expect(payloads).toEqual([expect.objectContaining({ category: "hosting" })]);
+      expect(lifecycleMocks.chain.ilike).not.toHaveBeenCalled();
+      expect(lifecycleMocks.from).not.toHaveBeenCalledWith("expense_categories");
+    });
+
+    it("tirar uma categoria da lista só arquiva a opção", async () => {
+      lifecycleMocks.chain.maybeSingle.mockResolvedValue({ data: { id: recordId }, error: null });
+
+      await expect(archiveExpenseCategory(recordId)).resolves.toEqual({ ok: true });
+      expect(lifecycleMocks.from).toHaveBeenCalledWith("expense_categories");
+      expect(lifecycleMocks.chain.update).toHaveBeenCalledWith(
+        expect.objectContaining({ active: false }),
+      );
+
+      lifecycleMocks.chain.maybeSingle.mockResolvedValue({ data: null, error: null });
+      await expect(archiveExpenseCategory(recordId)).resolves.toEqual(
+        expect.objectContaining({ ok: false }),
+      );
+      await expect(archiveExpenseCategory("inválido")).resolves.toEqual(
+        expect.objectContaining({ ok: false }),
+      );
+    });
   });
 
   it("recusa despesa já paga com data no futuro", async () => {
