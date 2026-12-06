@@ -52,6 +52,7 @@ export default async function ExpensesPage({
   searchParams,
 }: {
   searchParams: Promise<{
+    action?: string;
     clientId?: string;
     due?: string;
     entity?: string;
@@ -270,6 +271,8 @@ export default async function ExpensesPage({
       ) : null}
       <FormPanel
         className="mb-5"
+        defaultOpen={parameters.action === "new-expense"}
+        id="nova-despesa"
         description="Custo fixo ou avulso, pago ou a pagar"
         title="Nova despesa"
         tone="danger"
