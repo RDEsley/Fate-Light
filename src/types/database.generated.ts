@@ -221,7 +221,7 @@ export type Database = {
           delay_reason_code: string | null
           delay_recorded_at: string | null
           description: string
-          due_date: string
+          due_date: string | null
           gross_total: number | null
           id: string
           media_budget: number
@@ -251,7 +251,7 @@ export type Database = {
           delay_reason_code?: string | null
           delay_recorded_at?: string | null
           description: string
-          due_date: string
+          due_date?: string | null
           gross_total?: number | null
           id?: string
           media_budget?: number
@@ -281,7 +281,7 @@ export type Database = {
           delay_reason_code?: string | null
           delay_recorded_at?: string | null
           description?: string
-          due_date?: string
+          due_date?: string | null
           gross_total?: number | null
           id?: string
           media_budget?: number
@@ -2227,6 +2227,10 @@ export type Database = {
         Args: { p_record_id: string; p_record_type: string }
         Returns: Json
       }
+      delete_pending_installments: {
+        Args: { p_charge_id: string }
+        Returns: Json
+      }
       delete_workspace_record: {
         Args: { p_record_id: string; p_record_type: string }
         Returns: string
@@ -2354,6 +2358,10 @@ export type Database = {
         Returns: string
       }
       restore_service_cycle: { Args: { p_service_id: string }; Returns: Json }
+      restore_single_service_charges: {
+        Args: { p_service_id: string }
+        Returns: string
+      }
       set_client_service_installments: {
         Args: { p_installment_count: number; p_service_id: string }
         Returns: string

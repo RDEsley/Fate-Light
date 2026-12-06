@@ -200,6 +200,8 @@ Consolidada em 2026-09-08:
 | ADR-0029 | Lembrete que vira despesa | Revisada (conversão retirada da interface) | [ADR](adr/0029-reminder-to-expense.md) |
 | ADR-0030 | Valor adicional recebido junto de um pagamento | Aceita | [ADR](adr/0030-extra-received-on-settlement.md) |
 | ADR-0031 | Correção da data de pagamento de cobrança e despesa pagas | Aceita | [ADR](adr/0031-correct-paid-charge-payment-date.md) |
+| ADR-0032 | Cobrança sem data prevista | Aceita | [ADR](adr/0032-charges-without-due-date.md) |
+| ADR-0033 | Parcelas de venda única tratadas em conjunto | Aceita | [ADR](adr/0033-installment-bulk-actions.md) |
 
 ## Outras decisões consolidadas
 
