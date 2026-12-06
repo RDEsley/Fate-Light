@@ -6240,21 +6240,16 @@ summary.action-row__head {
   bottom: 1rem;
 }
 
+/* Dentro do sistema o botão mora na barra do topo: flutuando, ele cobria as setas das listas e
+   botões perto da borda direita. */
 .app-frame ~ .accessibility-widget {
-  right: 0.3rem;
-  bottom: 5.25rem;
+  display: none;
 }
 
-/* Dentro do sistema o botão fica menor e encostado na margem da página: com 52 px a 14 px da
-   borda ele cobria o canto dos cards e dos botões de salvar durante a rolagem. */
-.app-frame ~ .accessibility-widget .accessibility-launcher {
-  width: 2.6rem;
-  height: 2.6rem;
-}
-
-.app-frame ~ .accessibility-widget .accessibility-launcher svg {
-  width: 1.25rem;
-  height: 1.25rem;
+.accessibility-widget--toolbar .accessibility-panel {
+  top: calc(100% + 0.65rem);
+  bottom: auto;
+  z-index: 40;
 }
 
 .accessibility-launcher {
@@ -6470,11 +6465,6 @@ html[data-mouse-motion="off"] .landing-water-cursor {
   .accessibility-widget {
     right: 1.25rem;
     bottom: 1.25rem;
-  }
-
-  .app-frame ~ .accessibility-widget {
-    right: 0.6rem;
-    bottom: 1rem;
   }
 }
 
@@ -7796,8 +7786,7 @@ html[data-assistant-wide] {
     padding-right: var(--assistant-width);
   }
 
-  html[data-assistant-dock] .accessibility-widget,
-  html[data-assistant-dock] .app-frame ~ .accessibility-widget {
+  html[data-assistant-dock] .accessibility-widget {
     right: calc(var(--assistant-width) + 1.25rem);
   }
 }
