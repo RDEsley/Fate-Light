@@ -4540,6 +4540,11 @@ summary.action-row__head {
   font-weight: 700;
 }
 
+.record-cell__note--muted {
+  color: var(--muted);
+  font-weight: 600;
+}
+
 .record-row__status {
   display: inline-flex;
 }

@@ -58,6 +58,7 @@ const sourceIcons: Record<AlertSource, IconName> = {
 const groupTitles: Record<AlertBucket, string> = {
   later: "Mais adiante",
   overdue: "Atrasados",
+  undated: "Sem data prevista",
   week: "Esta semana",
 };
 
@@ -286,7 +287,7 @@ function AlertListRow({
 
   return (
     <RecordRow
-      amount={formatDatePtBr(row.date)}
+      amount={row.bucket === "undated" ? "Sem data" : formatDatePtBr(row.date)}
       cells={<RecordCell label="Tipo">{kind.label}</RecordCell>}
       defaultOpen={defaultOpen}
       id={row.id}
@@ -319,10 +320,17 @@ function AlertListRow({
             </dd>
           </div>
         ) : null}
-        <div>
-          <dt>{row.manualId ? "Data do lembrete" : "Vencimento"}</dt>
-          <dd>{formatDatePtBr(row.date)}</dd>
-        </div>
+        {row.bucket === "undated" ? (
+          <div>
+            <dt>Vencimento</dt>
+            <dd>Sem data prevista · aberta em {formatDatePtBr(row.date)}</dd>
+          </div>
+        ) : (
+          <div>
+            <dt>{row.manualId ? "Data do lembrete" : "Vencimento"}</dt>
+            <dd>{formatDatePtBr(row.date)}</dd>
+          </div>
+        )}
         {row.amount !== null ? (
           <div>
             <dt>Valor</dt>
@@ -399,16 +407,18 @@ function AlertListRow({
             </form>
           </>
         ) : null}
-        <a
-          className="service-action"
-          href={row.calendarUrl}
-          onClick={() => markInCalendar([calendarKey(row)])}
-          rel="noreferrer noopener"
-          target="_blank"
-        >
-          <Icon className="size-4" name="calendar" />{" "}
-          {inCalendar ? "Abrir de novo no Google Agenda" : "Adicionar ao Google Agenda"}
-        </a>
+        {row.bucket === "undated" ? null : (
+          <a
+            className="service-action"
+            href={row.calendarUrl}
+            onClick={() => markInCalendar([calendarKey(row)])}
+            rel="noreferrer noopener"
+            target="_blank"
+          >
+            <Icon className="size-4" name="calendar" />{" "}
+            {inCalendar ? "Abrir de novo no Google Agenda" : "Adicionar ao Google Agenda"}
+          </a>
+        )}
       </div>
       {editing && row.manualId ? (
         <div className="mt-3 grid gap-3">

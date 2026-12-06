@@ -51,16 +51,29 @@ export function RecordCell({
   children,
   label,
   note,
+  noteTone = "negative",
 }: {
   children: ReactNode;
   label: string;
   note?: ReactNode;
+  /** A nota costuma ser atraso; "muted" serve para contexto neutro, como a data de abertura. */
+  noteTone?: "muted" | "negative";
 }) {
   return (
     <span className="record-cell">
       <span className="record-cell__label">{label}</span>
       <span className="record-cell__value">{children}</span>
-      {note ? <small className="record-cell__note">{note}</small> : null}
+      {note ? (
+        <small
+          className={
+            noteTone === "muted"
+              ? "record-cell__note record-cell__note--muted"
+              : "record-cell__note"
+          }
+        >
+          {note}
+        </small>
+      ) : null}
     </span>
   );
 }

@@ -32,6 +32,19 @@ describe("divisão dos alertas no painel", () => {
     ).toEqual({ late: 0, other: 1, upcoming: 0 });
   });
 
+  it("conta a cobrança sem data como outro aviso, nunca como atraso", () => {
+    expect(
+      attentionBreakdown(
+        {
+          items: [{ amount: 500, date: "2026-01-02", source: "charge", undated: true }],
+          reminders: 0,
+          total: 1,
+        },
+        today,
+      ),
+    ).toEqual({ late: 0, other: 1, upcoming: 0 });
+  });
+
   it("joga o excedente de uma lista cortada em a vencer, nunca em atraso", () => {
     expect(
       attentionBreakdown(

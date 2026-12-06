@@ -39,6 +39,7 @@ const stateFilters = [
   ["pending", "Pendentes"],
   ["overdue", "Vencidas"],
   ["next7", "Próximos 7 dias"],
+  ["undated", "Sem data"],
   ["paid", "Pagas"],
   ["cancelled", "Canceladas"],
 ] as const;
@@ -71,7 +72,7 @@ export default async function ChargesPage({
   const page = Math.max(1, Number.parseInt(parameters.page ?? "1", 10) || 1);
   const firstRow = (page - 1) * pageSize;
   const chargeColumns =
-    "id, client_id, client_entity_id, client_service_id, description, notes, due_date, company_revenue, media_budget, additional_fee, additional_fee_is_revenue, gross_total, status, paid_at, cancelled_at, payment_method, delay_reason, delay_reason_code, delay_recorded_at, cancel_reason, cancel_reason_code, clients(name), client_entities(display_name), fiscal_documents(id, kind, created_at, mime_type, size_bytes)";
+    "id, client_id, client_entity_id, client_service_id, description, notes, due_date, created_at, company_revenue, media_budget, additional_fee, additional_fee_is_revenue, gross_total, status, paid_at, cancelled_at, payment_method, delay_reason, delay_reason_code, delay_recorded_at, cancel_reason, cancel_reason_code, clients(name), client_entities(display_name), client_services(billing_type, installment_count), fiscal_documents(id, kind, created_at, mime_type, size_bytes)";
 
   const relatedSearch = await findRelatedRecords(context.supabase, context.workspaceId, query);
 
@@ -85,7 +86,7 @@ export default async function ChargesPage({
   const buildRequest = (
     status: "cancelled" | "paid" | "pending",
     paginated = false,
-    window: "next7" | "overdue" | null = null,
+    window: "next7" | "overdue" | "undated" | null = null,
   ) => {
     let request = context.supabase
       .from("charges")
@@ -100,6 +101,7 @@ export default async function ChargesPage({
     if (filteredEntityId) request = request.eq("client_entity_id", filteredEntityId);
     if (window === "overdue") request = request.lt("due_date", today);
     if (window === "next7") request = request.gte("due_date", today).lte("due_date", nextWeek);
+    if (window === "undated") request = request.is("due_date", null);
     request = paginated
       ? request.range(firstRow, firstRow + pageSize - 1)
       : request.limit(status === "pending" ? 200 : 100);
@@ -134,7 +136,7 @@ export default async function ChargesPage({
             pending: Math.max(0, (open.count ?? 0) - 200),
           },
         }))
-      : (state === "overdue" || state === "next7"
+      : (state === "overdue" || state === "next7" || state === "undated"
           ? buildRequest("pending", true, state)
           : buildRequest(state, true)
         ).then((result) => ({
@@ -345,6 +347,7 @@ export default async function ChargesPage({
                     clientName: charge.clients?.name,
                     clientServiceId: charge.client_service_id,
                     companyRevenue: charge.company_revenue,
+                    createdAt: isoDateOfInstant(charge.created_at, context.workspaceTimezone),
                     delayReason: charge.delay_reason,
                     description: charge.description,
                     documents: (charge.fiscal_documents ?? []).map((document) => ({
@@ -365,6 +368,12 @@ export default async function ChargesPage({
                       ? isoDateOfInstant(charge.paid_at, context.workspaceTimezone)
                       : null,
                     paymentMethod: charge.payment_method,
+                    service: charge.client_services
+                      ? {
+                          billingType: charge.client_services.billing_type,
+                          installmentCount: charge.client_services.installment_count,
+                        }
+                      : null,
                     status: charge.status,
                   }}
                   // O alerta leva até a cobrança: ela já chega aberta, com os detalhes à vista.

@@ -36,6 +36,20 @@ describe("resumo de vencimentos", () => {
     expect(summary.paidThisMonthCents).toBe(25_050);
   });
 
+  it("conta a cobrança sem data no que está a receber, nunca como vencida", () => {
+    const summary = summarizeDue(
+      [
+        { amount: "100.00", due_date: null },
+        { amount: "50.00", due_date: "2026-01-01" },
+      ],
+      [],
+      "2026-12-06",
+      "America/Sao_Paulo",
+    );
+    expect(summary.overdue).toEqual({ cents: 5_000, count: 1 });
+    expect(summary.upcoming).toEqual({ cents: 10_000, count: 1 });
+  });
+
   it("busca os pagamentos com um dia de folga antes do mês", () => {
     expect(paidSinceForMonth("2026-12-06")).toBe("2026-11-30T00:00:00.000Z");
   });

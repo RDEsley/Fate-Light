@@ -348,7 +348,10 @@ class DemoQuery implements PromiseLike<QueryResult> {
 }
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
-const between = (value: string, from: string, to: string) => value >= from && value <= to;
+// Cobrança sem data prevista (ADR-0032) não cai em janela nenhuma, como `null` no SQL.
+const between = (value: string | null, from: string, to: string) =>
+  value !== null && value >= from && value <= to;
+const before = (value: string | null, limit: string) => value !== null && value < limit;
 // Os instantes fictícios são sempre meio-dia UTC, então o dia do instante é o dia local.
 const paidDay = (value: string | null) => (value ?? "").slice(0, 10);
 
@@ -408,7 +411,7 @@ function financialSummary(data: DemoDataset, parameters: Row) {
             charge.media_budget + (charge.additional_fee_is_revenue ? 0 : charge.additional_fee),
         ),
     ),
-    overdue_charges: alerting.filter((charge) => charge.due_date < today).length,
+    overdue_charges: alerting.filter((charge) => before(charge.due_date, today)).length,
     overdue_expenses: pendingExpenses.filter((expense) => expense.due_date < today).length,
     own_pending: sum(
       pendingCharges.filter((charge) => between(charge.due_date, start, dueEnd)).map(ownRevenue),
@@ -458,10 +461,10 @@ function assistantMonthSummary(data: DemoDataset, parameters: Row) {
   );
   const pendingCharges = data.charges.filter((charge) => charge.status === "pending");
   const pending = pendingCharges.filter(
-    (charge) => charge.due_date >= today && between(charge.due_date, start, end),
+    (charge) => !before(charge.due_date, today) && between(charge.due_date, start, end),
   );
   const overdue = pendingCharges.filter(
-    (charge) => charge.due_date < today && charge.due_date <= end,
+    (charge) => before(charge.due_date, today) && between(charge.due_date, "", end),
   );
 
   return {

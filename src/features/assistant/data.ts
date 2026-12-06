@@ -70,6 +70,11 @@ export function createAssistantReader({ supabase, today, workspaceId }: Scope): 
     vencimento: row.due_date,
   });
 
+  // O filtro `lt` já descarta quem não tem data (ADR-0032); aqui isso fica explícito no tipo.
+  const toOverdueRows = (
+    rows: (Omit<Parameters<typeof toOverdue>[0], "due_date"> & { due_date: string | null })[],
+  ) => rows.flatMap((row) => (row.due_date ? [toOverdue({ ...row, due_date: row.due_date })] : []));
+
   const overdueQuery = () =>
     supabase
       .from("charges")
@@ -81,7 +86,7 @@ export function createAssistantReader({ supabase, today, workspaceId }: Scope): 
     async describeCharges(ids) {
       const { data, error } = await overdueQuery().lt("due_date", today).in("id", ids);
       if (error) throw new AssistantToolError();
-      return (data ?? []).map(toOverdue);
+      return toOverdueRows(data ?? []);
     },
     async listOverdue(moreThanDays) {
       const { data, error } = await overdueQuery()
@@ -89,7 +94,7 @@ export function createAssistantReader({ supabase, today, workspaceId }: Scope): 
         .order("due_date", { ascending: true })
         .limit(50);
       if (error) throw new AssistantToolError();
-      return (data ?? []).map(toOverdue);
+      return toOverdueRows(data ?? []);
     },
     async monthSummary(month) {
       const { data, error } = await supabase
