@@ -5247,6 +5247,10 @@ summary.action-row__head {
   .stat-strip {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+
+  .stat-strip--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .stat-strip__item {
@@ -5261,7 +5265,8 @@ summary.action-row__head {
   gap: 0.5rem;
 }
 
-.stat-strip__item span {
+.stat-strip__item span,
+.stat-strip__item dt {
   overflow: hidden;
   color: var(--muted);
   font-size: 0.68rem;
@@ -5272,22 +5277,24 @@ summary.action-row__head {
   white-space: nowrap;
 }
 
-.stat-strip__item strong {
+.stat-strip__item strong,
+.stat-strip__item dd {
+  margin: 0;
   font-size: 1.05rem;
   font-variant-numeric: tabular-nums;
   font-weight: 900;
   white-space: nowrap;
 }
 
-.stat-strip__item[data-tone="negative"] strong {
+.stat-strip__item[data-tone="negative"] :is(strong, dd) {
   color: var(--negative);
 }
 
-.stat-strip__item[data-tone="warning"] strong {
+.stat-strip__item[data-tone="warning"] :is(strong, dd) {
   color: var(--warning);
 }
 
-.stat-strip__item[data-tone="brand"] strong {
+.stat-strip__item[data-tone="brand"] :is(strong, dd) {
   color: var(--brand-strong);
 }
 
@@ -5297,10 +5304,15 @@ summary.action-row__head {
     align-items: flex-start;
     gap: 0.1rem;
   }
+
+  /* Três itens em duas colunas: o último ocupa a linha inteira em vez de sobrar sozinho. */
+  .stat-strip--three > :last-child {
+    grid-column: 1 / -1;
+  }
 }
 
 /* Zero não é alerta: o número só ganha cor quando há algo para olhar. */
-.stat-strip__item[data-zero="true"] strong {
+.stat-strip__item[data-zero="true"] :is(strong, dd) {
   color: var(--muted);
 }
 
