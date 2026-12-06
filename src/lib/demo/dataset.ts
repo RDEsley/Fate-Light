@@ -793,6 +793,10 @@ export function buildDemoDataset(today: string) {
   const ownRevenue = (row: Row<"charges">) =>
     row.company_revenue + (row.additional_fee_is_revenue ? row.additional_fee : 0);
   const statusRank: Record<string, number> = { active: 0, pending: 1, budget: 2, inactive: 3 };
+  // Como na view: cobrança de serviço pausado não conta como vencida (ADR-0015).
+  const pausedServices = new Set(
+    clientServices.filter((item) => item.status === "paused").map((item) => item.id),
+  );
 
   const clientDirectory: DirectoryRow[] = clients.map((entry) => {
     const own = clientServices.filter((item) => item.client_id === entry.id);
@@ -829,7 +833,8 @@ export function buildDemoDataset(today: string) {
           item.client_id === entry.id &&
           item.status === "pending" &&
           (item.gross_total ?? 0) > 0 &&
-          item.due_date < today,
+          item.due_date < today &&
+          !(item.client_service_id && pausedServices.has(item.client_service_id)),
       ).length,
       phone: entry.phone,
       status_rank: statusRank[entry.commercial_status] ?? 9,

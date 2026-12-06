@@ -53,6 +53,16 @@ describe("demo dataset", () => {
     // 300 é o valor adicional recebido junto de um pagamento: receita própria (ADR-0030).
     expect(bakery?.lifetime_revenue).toBe(1500 + 250 + 600 + 300);
   });
+
+  it("conta as vencidas da listagem como o painel", () => {
+    const { data } = setup();
+    // A regra de pausa (ADR-0015) é coberta no banco; aqui os dois totais não podem divergir.
+    const listed = data.client_directory.reduce(
+      (total, row) => total + (row.overdue_charges ?? 0),
+      0,
+    );
+    expect(listed).toBe(4);
+  });
 });
 
 describe("demo client — leitura", () => {
