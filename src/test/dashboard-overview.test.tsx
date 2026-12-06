@@ -87,6 +87,7 @@ describe("agenda de atenção do painel", () => {
   it("mostra prazo, tipo, dono e valor de cada item e leva ao registro", () => {
     render(
       <AttentionAgenda
+        money={null}
         rows={toAlertRows(items, today)}
         summary="1 atrasado e 1 a vencer."
         total={5}
@@ -107,8 +108,47 @@ describe("agenda de atenção do painel", () => {
   });
 
   it("sem alertas, avisa que está tudo em dia", () => {
-    render(<AttentionAgenda rows={[]} summary="" total={0} />);
+    render(
+      <AttentionAgenda
+        money={{
+          overdueReceivable: { cents: 0, clients: 0 },
+          weekPayable: { cents: 0, count: 0, overdueCents: 0 },
+          weekReceivable: { cents: 0, count: 0 },
+        }}
+        rows={[]}
+        summary=""
+        total={0}
+      />,
+    );
     expect(screen.getByRole("heading", { name: "Nenhuma urgência agora" })).toBeInTheDocument();
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  });
+
+  it("mostra quanto está atrasado e quanto entra e sai na semana, com o filtro de destino", () => {
+    render(
+      <AttentionAgenda
+        money={{
+          overdueReceivable: { cents: 683_000, clients: 4 },
+          weekPayable: { cents: 18_990, count: 1, overdueCents: 24_900 },
+          weekReceivable: { cents: 268_000, count: 4 },
+        }}
+        rows={toAlertRows(items, today)}
+        summary="1 atrasado e 1 a vencer."
+        total={5}
+      />,
+    );
+
+    const totals = screen.getByRole("list", { name: "Valores em jogo" });
+    const late = within(totals).getByRole("link", { name: /A receber atrasado/ });
+    expect(late).toHaveAttribute("href", "/cobrancas?state=overdue");
+    expect(late).toHaveTextContent(/6\.830,00/);
+    expect(late).toHaveTextContent("4 clientes devendo");
+    expect(within(totals).getByRole("link", { name: /A receber em 7 dias/ })).toHaveAttribute(
+      "href",
+      "/cobrancas?state=next7",
+    );
+    const payable = within(totals).getByRole("link", { name: /A pagar em 7 dias/ });
+    expect(payable).toHaveAttribute("href", "/despesas?due=next7");
+    expect(payable).toHaveTextContent(/Mais R\$\s249,00 já vencido/);
   });
 });
