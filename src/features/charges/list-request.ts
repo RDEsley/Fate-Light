@@ -1,0 +1,97 @@
+import type { requireWorkspaceContext } from "@/lib/auth/workspace-context";
+import type { ListPeriod } from "@/features/search/list-period";
+import { appendIdInFilter, textSearchParts } from "@/features/search/list-query";
+
+type WorkspaceContext = Awaited<ReturnType<typeof requireWorkspaceContext>>;
+
+export const chargeSelectColumns =
+  "id, client_id, client_entity_id, client_service_id, description, notes, due_date, created_at, company_revenue, media_budget, additional_fee, additional_fee_is_revenue, gross_total, status, paid_at, cancelled_at, payment_method, delay_reason, delay_reason_code, delay_recorded_at, cancel_reason, cancel_reason_code, clients(name), client_entities(display_name), client_services(billing_type, installment_count), fiscal_documents(id, kind, created_at, mime_type, size_bytes)";
+
+// Vencidas e próximos 7 dias são recortes das pendentes, com os mesmos nomes de Despesas.
+export const chargeStateFilters = [
+  ["all", "Todas"],
+  ["pending", "Pendentes"],
+  ["overdue", "Vencidas"],
+  ["next7", "Próximos 7 dias"],
+  ["undated", "Sem data"],
+  ["paid", "Pagas"],
+  ["cancelled", "Canceladas"],
+] as const;
+export type ChargeStateFilter = (typeof chargeStateFilters)[number][0];
+
+export function parseChargeState(value: string | null | undefined): ChargeStateFilter {
+  return chargeStateFilters.find(([state]) => state === value)?.[0] ?? "all";
+}
+
+/** Busca de texto nas colunas da cobrança e nos clientes e empresas com nome parecido. */
+export function chargeSearchFilter(
+  query: string,
+  related: { clientIds: string[]; entityIds: string[] },
+) {
+  if (!query) return null;
+  const parts = textSearchParts(
+    ["description", "payment_method", "notes", "delay_reason", "cancel_reason"],
+    query,
+  );
+  appendIdInFilter(parts, "client_id", related.clientIds);
+  appendIdInFilter(parts, "client_entity_id", related.entityIds);
+  return parts.join(",");
+}
+
+export type ChargeStatus = "cancelled" | "paid" | "pending";
+export type ChargeDueWindow = "next7" | "overdue" | "undated";
+
+export type ChargeListFilters = {
+  clientId: string | null;
+  entityId: string | null;
+  /** Instantes UTC do período, usados para pagas e canceladas (o dia no fuso do workspace). */
+  instants: { gte: string | null; lt: string | null } | null;
+  nextWeek: string;
+  period: ListPeriod | null;
+  /** Filtro `or` já montado da busca de texto, ou `null` sem busca. */
+  search: string | null;
+  today: string;
+};
+
+/**
+ * Consulta de uma situação de cobrança com os recortes da tela: cliente, empresa, janela de
+ * vencimento, período e busca. A lista paginada e a exportação partem daqui, para o arquivo
+ * baixado ter exatamente o que a tela mostra.
+ *
+ * Período: pendente pelo vencimento, paga pelo dia do pagamento e cancelada pelo dia do
+ * cancelamento, no fuso do workspace.
+ */
+export function chargeListRequest(
+  context: Pick<WorkspaceContext, "supabase" | "workspaceId">,
+  filters: ChargeListFilters,
+  status: ChargeStatus,
+  window: ChargeDueWindow | null = null,
+) {
+  let request = context.supabase
+    .from("charges")
+    .select(chargeSelectColumns, { count: "exact" })
+    .eq("workspace_id", context.workspaceId)
+    .eq("status", status)
+    .order(status === "pending" ? "due_date" : status === "paid" ? "paid_at" : "cancelled_at", {
+      ascending: status === "pending",
+      nullsFirst: false,
+    });
+  if (filters.clientId) request = request.eq("client_id", filters.clientId);
+  if (filters.entityId) request = request.eq("client_entity_id", filters.entityId);
+  if (window === "overdue") request = request.lt("due_date", filters.today);
+  if (window === "next7") {
+    request = request.gte("due_date", filters.today).lte("due_date", filters.nextWeek);
+  }
+  if (window === "undated") request = request.is("due_date", null);
+  if (filters.period && status === "pending") {
+    if (filters.period.start) request = request.gte("due_date", filters.period.start);
+    if (filters.period.end) request = request.lte("due_date", filters.period.end);
+  }
+  if (filters.instants && status !== "pending") {
+    const column = status === "paid" ? "paid_at" : "cancelled_at";
+    if (filters.instants.gte) request = request.gte(column, filters.instants.gte);
+    if (filters.instants.lt) request = request.lt(column, filters.instants.lt);
+  }
+  if (filters.search) request = request.or(filters.search);
+  return request;
+}

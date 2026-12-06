@@ -21,16 +21,18 @@ import {
   isoDateInTimeZone,
   isoDateOfInstant,
 } from "@/features/mvp/format";
-import {
-  appendIdInFilter,
-  isPageBeyondEnd,
-  textSearchParts,
-  uuidParameter,
-} from "@/features/search/list-query";
+import { isPageBeyondEnd, uuidParameter } from "@/features/search/list-query";
 import { findRelatedRecords } from "@/features/search/related-records";
 import { preloadAttentionItems } from "@/features/alerts/attention";
 import { paidSinceForMonth, summarizeDue } from "@/features/mvp/due-summary";
 import { expenseCategoryLabel } from "@/features/mvp/expense-categories";
+import {
+  type ExpenseListFilters,
+  expenseListRequest,
+  expenseSearchFilter,
+  parseExpenseDueWindow,
+  parseExpenseState,
+} from "@/features/mvp/expense-list-request";
 import { loadExpenseCategoryOptions } from "@/features/mvp/load-expense-categories";
 import { parseListPeriod, periodInstants } from "@/features/search/list-period";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
@@ -70,12 +72,8 @@ export default async function ExpensesPage({
   const [parameters, context] = await Promise.all([searchParams, requireWorkspaceContext()]);
   preloadAttentionItems(context);
   const query = parameters.q?.trim().slice(0, 80) ?? "";
-  const state = ["pending", "paid"].includes(parameters.state ?? "") ? parameters.state! : "all";
-  // `due=next7` é o destino do card "Despesas nos próximos 7 dias" do dashboard: mesmo
-  // recorte que a RPC do painel conta, para o número e a lista nunca se contradizerem.
-  // `due=overdue` é o mesmo recorte de "Vencidas" em Cobranças: pendente com vencimento passado.
-  const dueWindow =
-    parameters.due === "next7" ? "next7" : parameters.due === "overdue" ? "overdue" : "all";
+  const state = parseExpenseState(parameters.state);
+  const dueWindow = parseExpenseDueWindow(parameters.due);
   const today = isoDateInTimeZone(context.workspaceTimezone);
   const nextWeek = addDays(today, 7);
   const filteredClientId = uuidParameter(parameters.clientId);
@@ -84,7 +82,6 @@ export default async function ExpensesPage({
   const firstRow = (page - 1) * pageSize;
   // Recorte de datas: a pagar pelo vencimento, paga pelo dia do pagamento no fuso do workspace.
   const period = parseListPeriod(parameters.from, parameters.to);
-  const instants = period ? periodInstants(period, context.workspaceTimezone) : null;
 
   // A busca por cliente/empresa olha também os arquivados; as listas abaixo são dos seletores.
   const relatedRequest = findRelatedRecords(context.supabase, context.workspaceId, query);
@@ -139,44 +136,23 @@ export default async function ExpensesPage({
           context.workspaceTimezone,
         );
 
-  const searchParts = query ? textSearchParts(["description", "category", "notes"], query) : [];
   const related = await relatedRequest;
-  appendIdInFilter(searchParts, "client_id", related.clientIds);
-  appendIdInFilter(searchParts, "client_entity_id", related.entityIds);
+  const filters: ExpenseListFilters = {
+    clientId: filteredClientId,
+    dueWindow,
+    entityId: filteredEntityId,
+    instants: period ? periodInstants(period, context.workspaceTimezone) : null,
+    nextWeek,
+    period,
+    search: expenseSearchFilter(query, related),
+    today,
+  };
 
   // Em "Todas", duas consultas de propósito: o que falta pagar sobe pelo vencimento mais
   // próximo (as vencidas ficam no topo) e o que já foi pago desce pelo pagamento mais
   // recente. Uma ordenação só deixava a despesa vencida perdida no meio das pagas.
   const buildRequest = (status: "paid" | "pending" | null, paginated: boolean) => {
-    let request = context.supabase
-      .from("expenses")
-      .select(
-        "id, description, notes, category, amount, due_date, status, paid_at, payment_method, expense_type, recurrence_active, recurrence_frequency, recurrence_group_id, clients(name), client_entities(display_name), fiscal_documents(id, kind, created_at, mime_type, size_bytes)",
-        { count: "exact" },
-      )
-      .eq("workspace_id", context.workspaceId)
-      .order(status === "paid" ? "paid_at" : "due_date", {
-        ascending: status !== "paid",
-        nullsFirst: false,
-      });
-    if (status) request = request.eq("status", status);
-    if (filteredClientId) request = request.eq("client_id", filteredClientId);
-    if (filteredEntityId) request = request.eq("client_entity_id", filteredEntityId);
-    if (searchParts.length) request = request.or(searchParts.join(","));
-    if (dueWindow === "next7") {
-      request = request.gte("due_date", today).lte("due_date", nextWeek);
-    }
-    if (dueWindow === "overdue") {
-      request = request.lt("due_date", today);
-      if (!status) request = request.eq("status", "pending");
-    }
-    if (period && status === "paid" && instants) {
-      if (instants.gte) request = request.gte("paid_at", instants.gte);
-      if (instants.lt) request = request.lt("paid_at", instants.lt);
-    } else if (period) {
-      if (period.start) request = request.gte("due_date", period.start);
-      if (period.end) request = request.lte("due_date", period.end);
-    }
+    const request = expenseListRequest(context, filters, status);
     return paginated
       ? request.range(firstRow, firstRow + pageSize - 1)
       : request.limit(status === "pending" ? pendingLimit : paidLimit);
@@ -199,12 +175,12 @@ export default async function ExpensesPage({
             Math.max(0, (paid.count ?? 0) - paidLimit),
         }),
       )
-    : buildRequest(state === "all" ? null : (state as "paid" | "pending"), true).then((result) => ({
+    : buildRequest(state === "all" ? null : state, true).then((result) => ({
         ...result,
         hidden: 0,
       })));
   const totalPages = grouped ? 1 : Math.max(1, Math.ceil((count ?? 0) / pageSize));
-  const expenseHref = (
+  const expenseSearch = (
     targetPage: number,
     targetState = state,
     targetDue = dueWindow,
@@ -220,8 +196,14 @@ export default async function ExpensesPage({
     if (filteredEntityId) next.set("entity", filteredEntityId);
     if (targetPage > 1) next.set("page", String(targetPage));
     const suffix = next.toString();
-    return `/despesas${suffix ? `?${suffix}` : ""}` as never;
+    return suffix ? `?${suffix}` : "";
   };
+  const expenseHref = (
+    targetPage: number,
+    targetState = state,
+    targetDue = dueWindow,
+    keepPeriod = true,
+  ) => `/despesas${expenseSearch(targetPage, targetState, targetDue, keepPeriod)}` as never;
   if (page > 1 && isPageBeyondEnd(error)) redirect(expenseHref(1));
 
   return (
@@ -232,6 +214,16 @@ export default async function ExpensesPage({
       <MvpStatusMessage status={parameters.status} />
       <FocusRecord targetId={parameters.focus ? `expense-${parameters.focus}` : undefined} />
       {summary ? <DueSummaryStrip paidLabel="Pago no mês" summary={summary} /> : null}
+      <div className="page-toolbar">
+        {/* Link comum, não <Link>: o destino é um arquivo, não uma tela para pré-carregar. */}
+        <a
+          className="button button--secondary button--small"
+          download
+          href={`/despesas/exportar.csv${expenseSearch(1)}`}
+        >
+          <Icon className="size-4" name="download" /> Exportar CSV
+        </a>
+      </div>
       <form className="panel-card mb-4 grid gap-3 p-3! sm:grid-cols-[1fr_auto]" method="get">
         <label className="relative">
           <span className="sr-only">Buscar despesas</span>
