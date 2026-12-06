@@ -5370,6 +5370,20 @@ summary.action-row__head {
   white-space: nowrap;
 }
 
+.stat-strip__note {
+  display: block;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+@media (max-width: 767px) {
+  .stat-strip__note {
+    text-align: left;
+  }
+}
+
 .stat-strip__item[data-tone="negative"] :is(strong, dd) {
   color: var(--negative);
 }
