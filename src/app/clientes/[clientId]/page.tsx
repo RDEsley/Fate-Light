@@ -136,7 +136,7 @@ export default async function ClientDetailsPage({
       context.supabase
         .from("charges")
         .select(
-          "id, client_service_id, client_entity_id, description, notes, company_revenue, media_budget, additional_fee, additional_fee_is_revenue, gross_total, status, due_date, paid_at, payment_method, delay_reason, cancel_reason, cancel_reason_code, fiscal_documents(id, kind, created_at, mime_type, size_bytes)",
+          "id, client_service_id, client_entity_id, description, notes, company_revenue, media_budget, additional_fee, additional_fee_is_revenue, gross_total, status, due_date, created_at, paid_at, payment_method, delay_reason, cancel_reason, cancel_reason_code, fiscal_documents(id, kind, created_at, mime_type, size_bytes)",
         )
         .eq("client_id", clientId.data)
         .eq("workspace_id", context.workspaceId)
@@ -147,7 +147,7 @@ export default async function ClientDetailsPage({
     context.supabase
       .from("charges")
       .select(
-        "id, client_service_id, description, notes, due_date, company_revenue, media_budget, additional_fee, additional_fee_is_revenue, gross_total, status, client_entity_id",
+        "id, client_service_id, description, notes, due_date, created_at, company_revenue, media_budget, additional_fee, additional_fee_is_revenue, gross_total, status, client_entity_id",
       )
       .eq("client_id", clientId.data)
       .eq("workspace_id", context.workspaceId)
@@ -277,6 +277,13 @@ export default async function ClientDetailsPage({
     (entity) => !entity.archived_at && entity.status !== "archived",
   );
   const entityNames = new Map(entities.map((entity) => [entity.id, entity.display_name]));
+  // Tipo de cada serviço, para a linha da cobrança saber se pode ficar sem data e se é parcela.
+  const serviceKinds = new Map(
+    (services ?? []).map((service) => [
+      service.id,
+      { billingType: service.billing_type, installmentCount: service.installment_count },
+    ]),
+  );
   const entityOptions = activeEntities.map((entity) => ({
     clientId: client.id,
     id: entity.id,
@@ -299,7 +306,12 @@ export default async function ClientDetailsPage({
     ? (pendingCharges ?? []).filter((charge) => charge.client_entity_id === focusedEntityId)
     : (pendingCharges ?? []);
   // Mesma régua do selo "Vencida" da linha: venceu antes de hoje.
-  const overdueCharges = visiblePendingCharges.filter((charge) => charge.due_date < today);
+  // Sem data prevista (ADR-0032) nunca está vencida.
+  const overdueCharges = visiblePendingCharges.flatMap((charge) =>
+    charge.due_date !== null && charge.due_date < today
+      ? [{ ...charge, due_date: charge.due_date }]
+      : [],
+  );
   const focusedExpenses = focusedEntityId
     ? (expenseRows ?? []).filter((expense) => expense.client_entity_id === focusedEntityId)
     : [];
@@ -315,12 +327,12 @@ export default async function ClientDetailsPage({
   // Atalhos para as seções da ficha, na ordem em que aparecem; seções vazias não entram.
   const sectionLinks = [
     client.notes || client.details ? { id: "observacoes", label: "Notas" } : null,
-    clientAlerts?.length ? { id: "lembretes", label: "Lembretes" } : null,
+    { id: "servicos", label: "Serviços" },
     visiblePendingCharges.length
       ? { id: "cobrancas-pendentes", label: `Pendentes · ${visiblePendingCharges.length}` }
       : null,
-    { id: "servicos", label: "Serviços" },
     historyCharges.length ? { id: "historico-cobrancas", label: "Histórico" } : null,
+    clientAlerts?.length ? { id: "lembretes", label: "Lembretes" } : null,
     { id: "contatos", label: "Contatos" },
     { id: "contratos", label: "Contratos" },
   ].filter((link) => link !== null);
@@ -349,6 +361,23 @@ export default async function ClientDetailsPage({
             >
               <Icon className="size-4" name="bell" /> Novo lembrete
             </Link>
+          )}
+          {/* Arquivar é a saída comum quando o relacionamento acaba: fica à vista, não escondido
+              nas opções avançadas junto de transferir e excluir. */}
+          {archived ? null : (
+            <form action={archiveClient}>
+              <input name="clientId" type="hidden" value={client.id} />
+              <ConfirmDialog
+                className="button button--secondary"
+                confirmLabel="Arquivar cliente"
+                confirmation="O cliente sai das listas do dia a dia e para de gerar alertas. Serviços, cobranças e histórico ficam guardados, e você pode desarquivar quando quiser."
+                icon="archive"
+                label="Arquivar"
+                title={`Arquivar ${client.name}`}
+                tone="default"
+                triggerIcon="archive"
+              />
+            </form>
           )}
           {billable ? (
             <OpenPanelLink
@@ -620,178 +649,6 @@ export default async function ClientDetailsPage({
         </section>
       ) : null}
 
-      {clientAlerts?.length ? (
-        <section className="panel-card mt-4" id="lembretes">
-          <div className="section-heading mb-4">
-            <span className="section-heading__icon bg-warning-soft text-warning">
-              <Icon name="bell" />
-            </span>
-            <div>
-              <h2>Lembretes deste cliente</h2>
-              <p>Resolva ou exclua aqui mesmo. Para editar ou adiar, abra o lembrete na central.</p>
-            </div>
-          </div>
-          <ul className="grid gap-2">
-            {clientAlerts.map((alert) => {
-              const deadline = alertDeadline(alert.due_on, today);
-              const recurrence = alertRecurrences.find(({ value }) => value === alert.recurrence);
-              return (
-                <li className="client-reminder" key={alert.id}>
-                  <span className="client-reminder__text">
-                    <Icon className="size-4" name="bell" />
-                    <span>
-                      <strong>{alert.title}</strong> · {formatDatePtBr(alert.due_on)} ·{" "}
-                      {deadline.label}
-                      {alert.severity === "danger" ? " · Urgente" : ""}
-                      {recurrence && recurrence.value !== "none" ? ` · ${recurrence.label}` : ""}
-                    </span>
-                  </span>
-                  <span className="client-reminder__actions">
-                    <form action={resolveManualAlert}>
-                      <input name="id" type="hidden" value={alert.id} />
-                      <input name="returnTo" type="hidden" value={`/clientes/${client.id}`} />
-                      <button
-                        aria-label={`Resolver ${alert.title}`}
-                        className="service-action"
-                        type="submit"
-                      >
-                        <Icon className="size-4" name="check" /> Resolver
-                      </button>
-                    </form>
-                    <Link
-                      aria-label={`Editar ${alert.title} na central de alertas`}
-                      className="service-action"
-                      href={`/alertas?focus=manual-${alert.id}` as Route}
-                    >
-                      <Icon className="size-4" name="edit" /> Editar
-                    </Link>
-                    <form action={deleteManualAlert}>
-                      <input name="id" type="hidden" value={alert.id} />
-                      <input name="returnTo" type="hidden" value={`/clientes/${client.id}`} />
-                      <ConfirmDialog
-                        className="service-action service-action--danger"
-                        confirmLabel="Excluir alerta"
-                        confirmation="O lembrete deixa de existir e, se ele se repete, a série para aqui. Para só tirá-lo da lista, use Resolver."
-                        icon="trash"
-                        label="Excluir"
-                        title={`Excluir “${alert.title}”`}
-                        triggerIcon="trash"
-                      />
-                    </form>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ) : null}
-
-      {visiblePendingCharges.length ? (
-        <section className="panel-card mt-4" id="cobrancas-pendentes">
-          <div className="section-heading mb-4">
-            <span className="section-heading__icon bg-warning-soft text-warning">
-              <Icon name="wallet" />
-            </span>
-            <div>
-              <h2>Cobranças pendentes</h2>
-              <p>Receba aqui sem sair da ficha do cliente.</p>
-            </div>
-            {overdueCharges.length > 1 ? (
-              <div className="ml-auto">
-                <BulkSettleButton
-                  charges={overdueCharges.map((charge) => ({
-                    amount: Number(charge.gross_total ?? 0),
-                    description: charge.description,
-                    dueDate: charge.due_date,
-                    id: charge.id,
-                  }))}
-                  clientId={client.id}
-                />
-              </div>
-            ) : null}
-          </div>
-          <RecordList columns={chargeListColumns} head={chargeListLabels}>
-            {visiblePendingCharges.map((charge) => (
-              <ChargeRow
-                charge={{
-                  additionalFee: charge.additional_fee,
-                  additionalFeeIsRevenue: charge.additional_fee_is_revenue,
-                  clientId: client.id,
-                  clientServiceId: charge.client_service_id,
-                  companyRevenue: charge.company_revenue,
-                  description: charge.description,
-                  dueDate: charge.due_date,
-                  entityId: charge.client_entity_id,
-                  entityName: charge.client_entity_id
-                    ? entityNames.get(charge.client_entity_id)
-                    : null,
-                  grossTotal: charge.gross_total,
-                  id: charge.id,
-                  mediaBudget: charge.media_budget,
-                  notes: charge.notes,
-                  status: charge.status,
-                }}
-                context="client"
-                entities={entityOptions}
-                headingLevel={3}
-                key={charge.id}
-                returnTo={clientReturnTo}
-                today={today}
-              />
-            ))}
-          </RecordList>
-          <p className="text-muted mt-3 text-sm">
-            <Link
-              className="inline-flex items-center gap-1 font-semibold hover:underline"
-              href={`/cobrancas?clientId=${client.id}`}
-            >
-              Ver todas as cobranças deste cliente{" "}
-              <Icon className="size-3.5" name="chevron-right" />
-            </Link>
-          </p>
-        </section>
-      ) : null}
-
-      {!archived ? (
-        <section className="mt-4" id="cobranca-avulsa">
-          <FormPanel
-            defaultOpen={openChargeForm}
-            description="Para um valor fora dos serviços contratados"
-            icon="receipt"
-            id="nova-cobranca-avulsa"
-            title="Nova cobrança avulsa"
-            tone="warning"
-          >
-            {billable ? null : (
-              <p className="helper-note mb-4">
-                <Icon className="size-4" name="info" />
-                <span>
-                  Cliente em <ClientStatusChip status={client.commercial_status} />: a cobrança
-                  avulsa ainda funciona, mas novos serviços ficam bloqueados até mudar a situação
-                  comercial.
-                </span>
-              </p>
-            )}
-            <ChargeForm
-              clientId={client.id}
-              defaultEntityId={focusedEntityId ?? undefined}
-              defaultServiceId={defaultServiceId.success ? defaultServiceId.data : undefined}
-              entities={entityOptions}
-              returnTo={clientReturnTo}
-              savedCommission={
-                client.commission_threshold !== null && client.commission_rate !== null
-                  ? {
-                      rate: Number(client.commission_rate),
-                      threshold: Number(client.commission_threshold),
-                    }
-                  : null
-              }
-              services={chargeServices}
-            />
-          </FormPanel>
-        </section>
-      ) : null}
-
       <section className="panel-card mt-4" id="servicos">
         <div className="section-heading mb-4">
           <span className="section-heading__icon bg-violet-soft text-violet">
@@ -893,6 +750,116 @@ export default async function ClientDetailsPage({
         )}
       </section>
 
+      {visiblePendingCharges.length ? (
+        <section className="panel-card mt-4" id="cobrancas-pendentes">
+          <div className="section-heading mb-4">
+            <span className="section-heading__icon bg-warning-soft text-warning">
+              <Icon name="wallet" />
+            </span>
+            <div>
+              <h2>Cobranças pendentes</h2>
+              <p>Receba aqui sem sair da ficha do cliente.</p>
+            </div>
+            {overdueCharges.length > 1 ? (
+              <div className="ml-auto">
+                <BulkSettleButton
+                  charges={overdueCharges.map((charge) => ({
+                    amount: Number(charge.gross_total ?? 0),
+                    description: charge.description,
+                    dueDate: charge.due_date,
+                    id: charge.id,
+                  }))}
+                  clientId={client.id}
+                />
+              </div>
+            ) : null}
+          </div>
+          <RecordList columns={chargeListColumns} head={chargeListLabels}>
+            {visiblePendingCharges.map((charge) => (
+              <ChargeRow
+                charge={{
+                  additionalFee: charge.additional_fee,
+                  additionalFeeIsRevenue: charge.additional_fee_is_revenue,
+                  clientId: client.id,
+                  clientServiceId: charge.client_service_id,
+                  companyRevenue: charge.company_revenue,
+                  createdAt: isoDateOfInstant(charge.created_at, context.workspaceTimezone),
+                  description: charge.description,
+                  dueDate: charge.due_date,
+                  entityId: charge.client_entity_id,
+                  entityName: charge.client_entity_id
+                    ? entityNames.get(charge.client_entity_id)
+                    : null,
+                  grossTotal: charge.gross_total,
+                  id: charge.id,
+                  mediaBudget: charge.media_budget,
+                  notes: charge.notes,
+                  service: charge.client_service_id
+                    ? serviceKinds.get(charge.client_service_id)
+                    : null,
+                  status: charge.status,
+                }}
+                context="client"
+                entities={entityOptions}
+                headingLevel={3}
+                key={charge.id}
+                returnTo={clientReturnTo}
+                today={today}
+              />
+            ))}
+          </RecordList>
+          <p className="text-muted mt-3 text-sm">
+            <Link
+              className="inline-flex items-center gap-1 font-semibold hover:underline"
+              href={`/cobrancas?clientId=${client.id}`}
+            >
+              Ver todas as cobranças deste cliente{" "}
+              <Icon className="size-3.5" name="chevron-right" />
+            </Link>
+          </p>
+        </section>
+      ) : null}
+
+      {!archived ? (
+        <section className="mt-4" id="cobranca-avulsa">
+          <FormPanel
+            defaultOpen={openChargeForm}
+            description="Para um valor fora dos serviços contratados"
+            icon="receipt"
+            id="nova-cobranca-avulsa"
+            title="Nova cobrança avulsa"
+            tone="warning"
+          >
+            {billable ? null : (
+              <p className="helper-note mb-4">
+                <Icon className="size-4" name="info" />
+                <span>
+                  Cliente em <ClientStatusChip status={client.commercial_status} />: a cobrança
+                  avulsa ainda funciona, mas novos serviços ficam bloqueados até mudar a situação
+                  comercial.
+                </span>
+              </p>
+            )}
+            <ChargeForm
+              clientId={client.id}
+              defaultEntityId={focusedEntityId ?? undefined}
+              defaultServiceId={defaultServiceId.success ? defaultServiceId.data : undefined}
+              entities={entityOptions}
+              returnTo={clientReturnTo}
+              savedCommission={
+                client.commission_threshold !== null && client.commission_rate !== null
+                  ? {
+                      rate: Number(client.commission_rate),
+                      threshold: Number(client.commission_threshold),
+                    }
+                  : null
+              }
+              services={chargeServices}
+            />
+          </FormPanel>
+        </section>
+      ) : null}
+
       {historyCharges.length ? (
         <section className="panel-card mt-4" id="historico-cobrancas">
           <div className="section-heading mb-4">
@@ -919,6 +886,7 @@ export default async function ClientDetailsPage({
                     clientServiceId: charge.client_service_id,
                     companyRevenue: charge.company_revenue,
                     delayReason: charge.delay_reason,
+                    createdAt: isoDateOfInstant(charge.created_at, context.workspaceTimezone),
                     description: charge.description,
                     dueDate: charge.due_date,
                     entityId: charge.client_entity_id,
@@ -940,6 +908,9 @@ export default async function ClientDetailsPage({
                       ? isoDateOfInstant(charge.paid_at, context.workspaceTimezone)
                       : null,
                     paymentMethod: charge.payment_method,
+                    service: charge.client_service_id
+                      ? serviceKinds.get(charge.client_service_id)
+                      : null,
                     status: charge.status,
                   }}
                   anchorPrefix="history"
@@ -955,11 +926,80 @@ export default async function ClientDetailsPage({
                 charge.status === "paid" || charge.status === "cancelled"
                   ? charge.status
                   : "pending",
-              year: charge.due_date.slice(0, 4),
+              // Sem data prevista agrupa pelo ano em que foi aberta.
+              year: (
+                charge.due_date ?? isoDateOfInstant(charge.created_at, context.workspaceTimezone)
+              ).slice(0, 4),
             }))}
             head={chargeListLabels}
             hidden={Math.max(0, historyCharges.length - historyLimit)}
           />
+        </section>
+      ) : null}
+
+      {clientAlerts?.length ? (
+        <section className="panel-card mt-4" id="lembretes">
+          <div className="section-heading mb-4">
+            <span className="section-heading__icon bg-warning-soft text-warning">
+              <Icon name="bell" />
+            </span>
+            <div>
+              <h2>Lembretes deste cliente</h2>
+              <p>Resolva ou exclua aqui mesmo. Para editar ou adiar, abra o lembrete na central.</p>
+            </div>
+          </div>
+          <ul className="grid gap-2">
+            {clientAlerts.map((alert) => {
+              const deadline = alertDeadline(alert.due_on, today);
+              const recurrence = alertRecurrences.find(({ value }) => value === alert.recurrence);
+              return (
+                <li className="client-reminder" key={alert.id}>
+                  <span className="client-reminder__text">
+                    <Icon className="size-4" name="bell" />
+                    <span>
+                      <strong>{alert.title}</strong> · {formatDatePtBr(alert.due_on)} ·{" "}
+                      {deadline.label}
+                      {alert.severity === "danger" ? " · Urgente" : ""}
+                      {recurrence && recurrence.value !== "none" ? ` · ${recurrence.label}` : ""}
+                    </span>
+                  </span>
+                  <span className="client-reminder__actions">
+                    <form action={resolveManualAlert}>
+                      <input name="id" type="hidden" value={alert.id} />
+                      <input name="returnTo" type="hidden" value={`/clientes/${client.id}`} />
+                      <button
+                        aria-label={`Resolver ${alert.title}`}
+                        className="service-action"
+                        type="submit"
+                      >
+                        <Icon className="size-4" name="check" /> Resolver
+                      </button>
+                    </form>
+                    <Link
+                      aria-label={`Editar ${alert.title} na central de alertas`}
+                      className="service-action"
+                      href={`/alertas?focus=manual-${alert.id}` as Route}
+                    >
+                      <Icon className="size-4" name="edit" /> Editar
+                    </Link>
+                    <form action={deleteManualAlert}>
+                      <input name="id" type="hidden" value={alert.id} />
+                      <input name="returnTo" type="hidden" value={`/clientes/${client.id}`} />
+                      <ConfirmDialog
+                        className="service-action service-action--danger"
+                        confirmLabel="Excluir alerta"
+                        confirmation="O lembrete deixa de existir e, se ele se repete, a série para aqui. Para só tirá-lo da lista, use Resolver."
+                        icon="trash"
+                        label="Excluir"
+                        title={`Excluir “${alert.title}”`}
+                        triggerIcon="trash"
+                      />
+                    </form>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
         </section>
       ) : null}
 
@@ -1004,7 +1044,7 @@ export default async function ClientDetailsPage({
       {!archived ? (
         <section className="mt-4">
           <FormPanel
-            description="Transferir, consolidar, arquivar ou excluir este cliente"
+            description="Transferir, consolidar ou excluir este cliente"
             icon="settings"
             title="Opções avançadas do cliente"
           >
@@ -1049,32 +1089,6 @@ export default async function ClientDetailsPage({
                   />
                 </div>
               </details>
-              <div className="action-row">
-                <div className="action-row__head">
-                  <span className="action-row__icon">
-                    <Icon className="size-4" name="archive" />
-                  </span>
-                  <span className="action-row__text">
-                    <strong>Arquivar cliente</strong>
-                    <small>
-                      Sai da operação diária e preserva serviços, cobranças e histórico. É a saída
-                      recomendada quando o relacionamento acabou.
-                    </small>
-                  </span>
-                  <form action={archiveClient}>
-                    <input name="clientId" type="hidden" value={client.id} />
-                    <ConfirmDialog
-                      className="button button--secondary button--small"
-                      confirmLabel="Arquivar cliente"
-                      confirmation="O cliente sai das listas do dia a dia e para de gerar alertas. Você pode desarquivar quando quiser, sem perder nada."
-                      icon="archive"
-                      label="Arquivar"
-                      title={`Arquivar ${client.name}`}
-                      tone="default"
-                    />
-                  </form>
-                </div>
-              </div>
               <div className="action-row">
                 <div className="action-row__head">
                   <span className="action-row__icon" data-tone="danger">
