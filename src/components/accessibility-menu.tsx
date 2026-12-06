@@ -39,7 +39,13 @@ const defaults: Preferences = {
   text: false,
 };
 
-export function AccessibilityMenu() {
+/**
+ * `floating`: botão fixo no canto, usado nas páginas públicas. `toolbar`: botão na barra do
+ * topo do sistema, onde o flutuante cobria setas e ações das listas.
+ */
+export function AccessibilityMenu({ variant = "floating" }: { variant?: "floating" | "toolbar" }) {
+  const toolbar = variant === "toolbar";
+  const panelId = toolbar ? "accessibility-panel-toolbar" : "accessibility-panel";
   const [open, setOpen] = useState(false);
   const [preferences, setPreferences] = useState(defaults);
 
@@ -90,12 +96,12 @@ export function AccessibilityMenu() {
   };
 
   return (
-    <div className="accessibility-widget">
+    <div className={toolbar ? "accessibility-widget--toolbar" : "accessibility-widget"}>
       {open ? (
         <section
           aria-label="Opções de acessibilidade"
           className="accessibility-panel panel-card"
-          id="accessibility-panel"
+          id={panelId}
           role="dialog"
         >
           <div className="flex items-start justify-between gap-4 border-b pb-4">
@@ -154,14 +160,18 @@ export function AccessibilityMenu() {
         </section>
       ) : null}
       <button
-        aria-controls="accessibility-panel"
+        aria-controls={panelId}
         aria-expanded={open}
         aria-label="Abrir opções de acessibilidade"
-        className="accessibility-launcher"
+        className={
+          toolbar
+            ? "cartoon-card hover:bg-brand-soft grid size-10 place-items-center"
+            : "accessibility-launcher"
+        }
         onClick={() => setOpen((current) => !current)}
         type="button"
       >
-        <Icon className="size-6" name="accessibility" />
+        <Icon className={toolbar ? "size-[1.15rem]" : "size-6"} name="accessibility" />
       </button>
     </div>
   );

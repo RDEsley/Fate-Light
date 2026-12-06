@@ -48,6 +48,17 @@ describe("accessibility menu", () => {
     expect(document.documentElement.dataset.mouseMotion).toBe("on");
   });
 
+  it("na barra do sistema abre o mesmo painel a partir do botão do topo", () => {
+    const { container } = render(<AccessibilityMenu variant="toolbar" />);
+    act(() => vi.runOnlyPendingTimers());
+
+    expect(container.querySelector(".accessibility-widget")).toBeNull();
+    const launcher = screen.getByRole("button", { name: /abrir opções/i });
+    fireEvent.click(launcher);
+    expect(screen.getByRole("dialog")).toHaveAttribute("id", "accessibility-panel-toolbar");
+    expect(launcher).toHaveAttribute("aria-controls", "accessibility-panel-toolbar");
+  });
+
   it("fecha com Escape", () => {
     render(<AccessibilityMenu />);
     act(() => vi.runOnlyPendingTimers());
