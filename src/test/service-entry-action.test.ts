@@ -70,7 +70,7 @@ describe("applyServiceToClient com cobrança de entrada", () => {
     const form = serviceForm();
     form.set("listPrice", "0.00");
     await expect(applyServiceToClient(initialActionState, form)).rejects.toThrow(
-      `REDIRECT:/clientes/${clientId}?status=service-created`,
+      `REDIRECT:/clientes/${clientId}?status=service-created#cobrancas-pendentes`,
     );
     expect(mocks.rpc).toHaveBeenCalledWith(
       "apply_service_to_client",
@@ -80,7 +80,7 @@ describe("applyServiceToClient com cobrança de entrada", () => {
 
   it("sem entrada, não cria cobrança além da que a RPC gera", async () => {
     await expect(applyServiceToClient(initialActionState, serviceForm())).rejects.toThrow(
-      `REDIRECT:/clientes/${clientId}?status=service-created`,
+      `REDIRECT:/clientes/${clientId}?status=service-created#cobrancas-pendentes`,
     );
     expect(mocks.from).not.toHaveBeenCalled();
   });
@@ -91,7 +91,9 @@ describe("applyServiceToClient com cobrança de entrada", () => {
         initialActionState,
         serviceForm({ amount: "1000.00", dueDate: "2026-12-04" }),
       ),
-    ).rejects.toThrow(`REDIRECT:/clientes/${clientId}?status=service-created-with-entry`);
+    ).rejects.toThrow(
+      `REDIRECT:/clientes/${clientId}?status=service-created-with-entry#cobrancas-pendentes`,
+    );
 
     expect(mocks.rpc).toHaveBeenCalledTimes(1);
     expect(mocks.from).toHaveBeenCalledWith("charges");
@@ -166,7 +168,9 @@ describe("applyServiceToClient com cobrança de entrada", () => {
         initialActionState,
         serviceForm({ amount: "1000.00", dueDate: "2026-12-04" }),
       ),
-    ).rejects.toThrow(`REDIRECT:/clientes/${clientId}?status=service-created-entry-failed`);
+    ).rejects.toThrow(
+      `REDIRECT:/clientes/${clientId}?status=service-created-entry-failed#cobrancas-pendentes`,
+    );
     expect(mocks.rpc).toHaveBeenCalledTimes(1);
   });
 });
