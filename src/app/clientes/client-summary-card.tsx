@@ -159,12 +159,12 @@ export function ClientSummaryCard({
         ) : null}
         <div className="client-card-signals" aria-label="Atalhos operacionais">
           <Link
-            aria-label={`${activeServices} serviço(s) ativo(s). Abrir serviços`}
+            aria-label={`${countLabel(activeServices, "serviço", "serviços")} ativo(s). Abrir serviços`}
             className="client-card-signal"
             href={`/clientes/${clientId}#servicos`}
             title={`${activeServices} serviço(s) ativo(s)`}
           >
-            <Icon name="briefcase" /> {activeServices}
+            <Icon name="briefcase" /> {countLabel(activeServices, "serviço", "serviços")}
           </Link>
           {entityCount ? (
             <Link
@@ -179,22 +179,23 @@ export function ClientSummaryCard({
           ) : null}
           {overdueCharges ? (
             <Link
-              aria-label={`${overdueCharges} cobrança(s) vencida(s). Abrir pendentes`}
+              aria-label={`${countLabel(overdueCharges, "vencida", "vencidas")}: cobrança(s) em atraso. Abrir pendentes`}
               className="client-card-signal is-critical"
               href={`/cobrancas?clientId=${clientId}&state=pending`}
               title={`${overdueCharges} cobrança(s) vencida(s)`}
             >
-              <Icon name="alert" /> {overdueCharges}
+              <Icon name="alert" /> {countLabel(overdueCharges, "vencida", "vencidas")}
             </Link>
           ) : null}
           {expiringDomains ? (
             <Link
-              aria-label={`${expiringDomains} domínio(s) vencendo. Abrir domínios`}
+              aria-label={`${countLabel(expiringDomains, "domínio a vencer", "domínios a vencer")}. Abrir domínios`}
               className="client-card-signal is-warning"
               href={`/dominios?clientId=${clientId}&state=expiring`}
               title={`${expiringDomains} domínio(s) vencendo em até 30 dias`}
             >
-              <Icon name="globe" /> {expiringDomains}
+              <Icon name="globe" />{" "}
+              {countLabel(expiringDomains, "domínio a vencer", "domínios a vencer")}
             </Link>
           ) : null}
           {partnership ? (
@@ -284,4 +285,9 @@ export function ClientSummaryCard({
       </div>
     </article>
   );
+}
+
+/** Número com o nome do que ele conta: só o número no selo não dizia o que era. */
+function countLabel(count: number, singular: string, plural: string) {
+  return `${count} ${count === 1 ? singular : plural}`;
 }
