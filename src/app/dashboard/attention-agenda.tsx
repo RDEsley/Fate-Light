@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { Icon, type IconName } from "@/components/ui/icon";
 import { alertSources, type AlertRow, type AlertSource } from "@/features/alerts/board";
+import { agendaRows, type AgendaMoney } from "@/features/dashboard/agenda-money";
 import { formatCurrency, formatDatePtBr } from "@/features/mvp/format";
 
 const sourceIcons: Record<AlertSource, IconName> = {
@@ -28,16 +29,19 @@ export const agendaSize = 6;
  * repetiam a central de alertas e ocupavam a metade de baixo do painel.
  */
 export function AttentionAgenda({
+  money,
   rows,
   summary,
   total,
 }: {
+  /** Valores do topo; nulo quando a consulta falhou, e aí o bloco some em vez de mostrar zero. */
+  money: AgendaMoney | null;
   /** Atrasados e desta semana, já ordenados por `toAlertRows`. */
   rows: AlertRow[];
   summary: string;
   total: number;
 }) {
-  const shown = rows.slice(0, agendaSize);
+  const shown = agendaRows(rows, agendaSize);
   const rest = total - shown.length;
   return (
     <section
@@ -64,6 +68,7 @@ export function AttentionAgenda({
           Abrir central de alertas
         </Link>
       </div>
+      {money ? <AgendaTotals money={money} /> : null}
       {shown.length ? (
         <ul className="attention-agenda__list">
           {shown.map((row) => (
@@ -94,5 +99,79 @@ export function AttentionAgenda({
         </Link>
       ) : null}
     </section>
+  );
+}
+
+function plural(count: number, singular: string, pluralForm: string) {
+  return `${count} ${count === 1 ? singular : pluralForm}`;
+}
+
+/**
+ * Quanto está atrasado, quanto entra e quanto sai nos próximos sete dias: a contagem de
+ * alertas dizia quantos itens havia, mas não quanto dinheiro estava em jogo.
+ */
+function AgendaTotals({ money }: { money: AgendaMoney }) {
+  const { overdueReceivable, weekPayable, weekReceivable } = money;
+  // Nada em jogo: o "Tudo em dia" do cabeçalho já diz isso, sem três zeros embaixo.
+  if (
+    !overdueReceivable.cents &&
+    !weekReceivable.cents &&
+    !weekPayable.cents &&
+    !weekPayable.overdueCents
+  ) {
+    return null;
+  }
+  const items = [
+    {
+      cents: overdueReceivable.cents,
+      helper: overdueReceivable.clients
+        ? plural(overdueReceivable.clients, "cliente devendo", "clientes devendo")
+        : "Ninguém em atraso",
+      helperIsMoney: false,
+      href: "/cobrancas?state=overdue",
+      label: "A receber atrasado",
+      tone: "negative",
+    },
+    {
+      cents: weekReceivable.cents,
+      helper: weekReceivable.count
+        ? plural(weekReceivable.count, "cobrança", "cobranças")
+        : "Nada vence na semana",
+      helperIsMoney: false,
+      href: "/cobrancas?state=next7",
+      label: "A receber em 7 dias",
+      tone: "positive",
+    },
+    {
+      cents: weekPayable.cents,
+      helper: weekPayable.overdueCents
+        ? `Mais ${formatCurrency(weekPayable.overdueCents / 100)} já vencido`
+        : weekPayable.count
+          ? plural(weekPayable.count, "despesa", "despesas")
+          : "Nada vence na semana",
+      helperIsMoney: weekPayable.overdueCents > 0,
+      href: "/despesas?due=next7",
+      label: "A pagar em 7 dias",
+      tone: weekPayable.overdueCents ? "negative" : "warning",
+    },
+  ] as const;
+  return (
+    <ul aria-label="Valores em jogo" className="attention-agenda__totals">
+      {items.map((item) => (
+        <li key={item.label}>
+          <Link
+            className="attention-agenda__total"
+            data-tone={item.tone}
+            data-zero={item.cents === 0 ? "true" : undefined}
+            href={item.href as Route}
+          >
+            <small>{item.label}</small>
+            <strong data-financial-value>{formatCurrency(item.cents / 100)}</strong>
+            {/* O "já vencido" traz valor: some junto quando a privacidade esconde os números. */}
+            <span data-financial-value={item.helperIsMoney ? "" : undefined}>{item.helper}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

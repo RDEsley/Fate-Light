@@ -16,9 +16,11 @@ import {
 import { getAttentionItems, preloadAttentionItems } from "@/features/alerts/attention";
 import { toAlertRows } from "@/features/alerts/board";
 import { attentionBreakdown, describeAttentionBreakdown } from "@/features/alerts/breakdown";
+import { agendaMoney } from "@/features/dashboard/agenda-money";
 import { recentMonths, trendPoint } from "@/features/dashboard/trend";
 import { persistedToCents } from "@/features/mvp/money";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 import { AttentionAgenda } from "./attention-agenda";
 import { FinancialPrivacy } from "./financial-privacy";
@@ -70,6 +72,30 @@ export default async function DashboardPage({
   // Tendência: a mesma soma do resumo, um mês civil por vez. Uma fonte só para receita e
   // despesa: o gráfico nunca contradiz os cartões do período.
   const months = recentMonths(today);
+  // Valores da agenda: tudo o que está aberto até daqui a sete dias, sem o corte de 50 por
+  // tipo da lista de alertas, para o total não ficar menor do que Cobranças e Despesas mostram.
+  const agendaRequest = Promise.all([
+    fetchAllRows((from, to) =>
+      context.supabase
+        .from("charges")
+        .select("id, client_id, due_date, gross_total, client_services(status)")
+        .eq("workspace_id", context.workspaceId)
+        .eq("status", "pending")
+        .lte("due_date", nextWeek)
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllRows((from, to) =>
+      context.supabase
+        .from("expenses")
+        .select("id, amount, due_date")
+        .eq("workspace_id", context.workspaceId)
+        .eq("status", "pending")
+        .lte("due_date", nextWeek)
+        .order("id")
+        .range(from, to),
+    ),
+  ]);
   const [
     { data: summary, error: summaryError },
     { data: openSummary, error: openSummaryError },
@@ -104,7 +130,14 @@ export default async function DashboardPage({
   // O número do topo é o mesmo da tela Alertas (e do sino): antes o painel somava só
   // vencidos e os próximos 7 dias, sem lembretes nem reajustes, e os dois números divergiam.
   // A busca já foi disparada por preloadAttentionItems; aqui só reaproveita o resultado.
-  const attention = await getAttentionItems(context);
+  const [attention, [agendaCharges, agendaExpenses]] = await Promise.all([
+    getAttentionItems(context),
+    agendaRequest,
+  ]);
+  const money =
+    agendaCharges.error || agendaExpenses.error
+      ? null
+      : agendaMoney(agendaCharges.data, agendaExpenses.data, today);
   const attentionTotal = attention.total;
   // A divisão sai da mesma lista de Alertas: as partes sempre somam o total do título.
   const attentionParts = attentionBreakdown(attention, today);
@@ -160,7 +193,12 @@ export default async function DashboardPage({
       ) : null}
 
       <FinancialPrivacy>
-        <AttentionAgenda rows={agendaRows} summary={attentionSummary} total={attentionTotal} />
+        <AttentionAgenda
+          money={money}
+          rows={agendaRows}
+          summary={attentionSummary}
+          total={attentionTotal}
+        />
 
         <section
           aria-label="Resumo financeiro"

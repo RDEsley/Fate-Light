@@ -5991,6 +5991,69 @@ summary.action-row__head {
   background: var(--warning-soft);
 }
 
+.attention-agenda__totals {
+  display: grid;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  list-style: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+
+.attention-agenda__total {
+  display: flex;
+  min-height: 2.75rem;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  background: var(--surface);
+  padding: 0.55rem 0.85rem;
+  color: inherit;
+  transition: background-color 140ms ease;
+}
+
+.attention-agenda__total:hover,
+.attention-agenda__total:focus-visible {
+  background: var(--canvas);
+}
+
+.attention-agenda__total small {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.attention-agenda__total strong {
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+}
+
+.attention-agenda__total span {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.attention-agenda__total[data-tone="negative"] strong {
+  color: var(--negative);
+}
+
+.attention-agenda__total[data-tone="warning"] strong {
+  color: var(--warning);
+}
+
+.attention-agenda__total[data-tone="positive"] strong {
+  color: var(--positive);
+}
+
+.attention-agenda__total[data-zero="true"] strong {
+  color: var(--muted);
+}
+
 .attention-agenda__list {
   margin: 0;
   padding: 0;
