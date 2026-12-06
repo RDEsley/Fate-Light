@@ -93,7 +93,7 @@ export function percentToHundredths(value: string): number {
 export type CommissionTerms = {
   /** Percentual em pontos (2,5% = 2.5), com até duas casas. */
   rate: number;
-  /** Limite mensal em reais, com até duas casas. */
+  /** Limite mensal em reais, com até duas casas. Zero quando a comissão vale sobre tudo. */
   threshold: number;
 };
 
@@ -103,11 +103,26 @@ export type CommissionTerms = {
  * não digitou.
  */
 export function readCommissionTerms(threshold: string, rate: string): CommissionTerms | null {
-  const thresholdMatch = /^(\d{1,13})(?:\.(\d{1,2}))?$/.exec(threshold.trim());
+  // Limite em branco é comissão sobre o valor inteiro: limite zero.
+  const thresholdMatch = /^(\d{1,13})(?:\.(\d{1,2}))?$/.exec(threshold.trim() || "0");
   const rateHundredths = percentToHundredths(rate);
   if (!thresholdMatch || rateHundredths <= 0 || rateHundredths > 10_000) return null;
   return {
     rate: rateHundredths / 100,
     threshold: Number(`${thresholdMatch[1]}.${(thresholdMatch[2] ?? "").padEnd(2, "0")}`),
   };
+}
+
+/**
+ * Comissão simples: percentual sobre um valor de referência informado na hora (vendas do mês,
+ * verba gerida, o que o contrato disser). Sem limite: é o caso comum, e serve a qualquer
+ * faixa de valor. `null` quando falta valor ou o percentual é inválido.
+ */
+export function computePercentCommission(
+  baseCents: number | null,
+  rateHundredths: number,
+): number | null {
+  if (baseCents === null || baseCents <= 0) return null;
+  const result = computeExcessCommission({ baseCents, rateHundredths, thresholdCents: 0 });
+  return result ? result.commissionCents : null;
 }

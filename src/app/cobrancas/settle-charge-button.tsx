@@ -13,9 +13,13 @@ import { FormMore } from "@/components/ui/form-panel";
 import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/modal";
 import { MoneyField } from "@/components/ui/money-field";
+import { PercentField } from "@/components/ui/percent-field";
 import { SelectField } from "@/components/ui/select-field";
 import { maxFiscalDocumentBytes } from "@/features/documents/fiscal-document";
 import { additionalNatureOptions } from "@/features/mvp/additional-fee";
+import { computePercentCommission, percentToHundredths } from "@/features/mvp/commission";
+import { formatCurrency, formatPercent } from "@/features/mvp/format";
+import { centsToCanonical } from "@/features/mvp/money";
 import { paymentMethodOptions } from "@/features/mvp/payment-methods";
 
 import { PaymentDateField } from "./payment-date-field";
@@ -41,6 +45,18 @@ export function SettleChargeButton({
 }) {
   const [open, setOpen] = useState(false);
   const [extraCents, setExtraCents] = useState(0);
+  // Comissão costuma vir junto da mensalidade: "x% sobre o valor y". O percentual calcula o
+  // extra na hora, para qualquer valor; o servidor recebe só o resultado, como no valor fixo.
+  const [extraMode, setExtraMode] = useState<"fixed" | "percent">("fixed");
+  const [baseCents, setBaseCents] = useState<number | null>(null);
+  const [rate, setRate] = useState("");
+  const rateHundredths = percentToHundredths(rate);
+  const percentCents = computePercentCommission(baseCents, rateHundredths);
+  const effectiveExtra = extraMode === "percent" ? (percentCents ?? 0) : extraCents;
+  const percentDescription =
+    percentCents && baseCents
+      ? `Comissão de ${formatPercent(rateHundredths / 100)} sobre ${formatCurrency(baseCents / 100)}`
+      : "";
   const close = () => setOpen(false);
 
   // Sem dinheiro envolvido, forma de pagamento e comprovante seriam perguntas vazias: um clique
@@ -104,34 +120,75 @@ export function SettleChargeButton({
                 da cobrança não muda.
               </span>
             </p>
-            <div className="form-grid sm:grid-cols-2">
+            <div aria-label="Como informar o valor a mais" className="filter-pills" role="group">
+              {(
+                [
+                  ["fixed", "Valor fixo"],
+                  ["percent", "Percentual sobre um valor"],
+                ] as const
+              ).map(([mode, label]) => (
+                <button
+                  aria-pressed={extraMode === mode}
+                  key={mode}
+                  onClick={() => setExtraMode(mode)}
+                  type="button"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {extraMode === "fixed" ? (
               <MoneyField
+                defaultValue={extraCents ? centsToCanonical(extraCents) : null}
                 label="Valor adicional"
                 name="extraAmount"
                 onCentsChange={(cents) => setExtraCents(cents ?? 0)}
                 optional
               />
-              {extraCents > 0 ? (
+            ) : (
+              <>
+                <div className="form-grid sm:grid-cols-2">
+                  <MoneyField
+                    hint="O valor sobre o qual a comissão é calculada, como as vendas ou a verba do mês."
+                    label="Valor de referência"
+                    name="extraBase"
+                    onCentsChange={setBaseCents}
+                  />
+                  <PercentField label="Percentual" name="extraRate" onCanonicalChange={setRate} />
+                </div>
+                <input name="extraAmount" type="hidden" value={centsToCanonical(percentCents)} />
+                <output aria-live="polite" className="price-summary">
+                  <span className="price-summary__label">
+                    <Icon className="size-4" name="receipt" /> Comissão
+                  </span>
+                  <strong className="tabular-nums">
+                    {percentCents ? formatCurrency(percentCents / 100) : "—"}
+                  </strong>
+                </output>
+              </>
+            )}
+            {effectiveExtra > 0 ? (
+              <div className="form-grid sm:grid-cols-2">
                 <SelectField
                   defaultValue="revenue"
                   label="O valor adicional é"
                   name="extraNature"
                   options={additionalNatureOptions}
                 />
-              ) : (
-                <input name="extraNature" type="hidden" value="revenue" />
-              )}
-            </div>
-            {extraCents > 0 ? (
-              <TextField
-                hint="Aparece na lista de cobranças. Sem descrição, fica “Valor adicional recebido”."
-                label="Descrição do valor adicional"
-                maxLength={200}
-                name="extraDescription"
-                optional
-                placeholder="Ex.: comissão por aumento de vendas"
-              />
-            ) : null}
+                <TextField
+                  defaultValue={extraMode === "percent" ? percentDescription : ""}
+                  hint="Aparece na lista de cobranças. Sem descrição, fica “Valor adicional recebido”."
+                  key={extraMode === "percent" ? percentDescription : "fixed"}
+                  label="Descrição do valor adicional"
+                  maxLength={200}
+                  name="extraDescription"
+                  optional
+                  placeholder="Ex.: comissão por aumento de vendas"
+                />
+              </div>
+            ) : (
+              <input name="extraNature" type="hidden" value="revenue" />
+            )}
           </FormMore>
           <div className="modal-panel__actions -mx-[1.15rem] mt-1 -mb-[0.35rem]">
             <button className="modal-cancel" onClick={close} type="button">
