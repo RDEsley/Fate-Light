@@ -1,5 +1,5 @@
 import { expenseCategoryLabel } from "@/features/mvp/expense-categories";
-import { persistedToCents } from "@/features/mvp/money";
+import { ownRevenueCents } from "@/features/mvp/schemas";
 
 import { csvCents, csvDate, csvInstantDate, csvMoney } from "./csv";
 
@@ -101,17 +101,6 @@ function openStatusLabel(status: string, dueDate: string | null, today: string) 
   return chargeStatusLabels[status] ?? status;
 }
 
-/**
- * Receita própria em centavos: valor da empresa mais o adicional quando ele é receita (ADR-0001 e
- * ADR-0018). É a mesma conta do painel, sem somar reais em ponto flutuante.
- */
-export function chargeOwnRevenueCents(charge: ChargeCsvSource) {
-  const revenue = persistedToCents(charge.company_revenue) ?? 0;
-  const fee =
-    charge.additional_fee_is_revenue === false ? 0 : (persistedToCents(charge.additional_fee) ?? 0);
-  return revenue + fee;
-}
-
 export function chargeCsvRow(charge: ChargeCsvSource, timeZone: string, today: string) {
   return [
     charge.clients?.name ?? "",
@@ -122,7 +111,7 @@ export function chargeCsvRow(charge: ChargeCsvSource, timeZone: string, today: s
     csvInstantDate(charge.paid_at, timeZone),
     csvInstantDate(charge.cancelled_at, timeZone),
     charge.payment_method ?? "",
-    csvCents(chargeOwnRevenueCents(charge)),
+    csvCents(ownRevenueCents(charge)),
     csvMoney(charge.media_budget),
     csvMoney(charge.additional_fee),
     yesNo(charge.additional_fee_is_revenue !== false),
