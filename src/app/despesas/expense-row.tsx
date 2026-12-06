@@ -11,6 +11,8 @@ import {
 import { RecordCell, RecordRow } from "@/components/ui/record-row";
 import { daysBetween, formatCurrency, formatDatePtBr } from "@/features/mvp/format";
 
+import { PaymentDateCorrection } from "@/app/cobrancas/payment-date-correction";
+
 import { EditExpenseButton } from "./edit-expense-button";
 import { SettleExpenseButton } from "./settle-expense-button";
 
@@ -129,6 +131,10 @@ export function ExpenseRow({
         ) : null}
       </dl>
       {expense.notes ? <p className="service-note">{expense.notes}</p> : null}
+
+      {paid && expense.paidAt ? (
+        <PaymentDateCorrection paidOn={expense.paidAt} record="expense" recordId={expense.id} />
+      ) : null}
 
       {paid ? (
         <FiscalDocumentPanel

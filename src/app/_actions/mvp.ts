@@ -812,6 +812,30 @@ export async function updateExpense(_state: ActionState, formData: FormData): Pr
   statusRedirect(`/despesas?focus=${data.id}`, "expense-updated");
 }
 
+/** Mesma correção da cobrança paga (ADR-0031), para a despesa paga num dia errado. */
+export async function correctExpensePaymentDate(formData: FormData) {
+  const values = paymentDateCorrectionSchema.safeParse({
+    id: formData.get("id"),
+    paidOn: formData.get("paidOn"),
+  });
+  const returnTo = resolveFinancialReturnTo(formData.get("returnTo"), "/despesas");
+  if (!values.success) statusRedirect(returnTo, "invalid");
+  const { supabase, workspaceTimezone } = await requireWorkspaceContext();
+  if (!acceptedPaidOn(values.data.paidOn, workspaceTimezone)) {
+    statusRedirect(returnTo, "payment-date-invalid");
+  }
+  const { error } = await supabase.rpc("correct_expense_payment_date", {
+    p_expense_id: values.data.id,
+    p_paid_on: values.data.paidOn,
+  });
+  if (error) statusRedirect(returnTo, "error");
+  revalidateFinancialSurfaces({ includeExpenses: true });
+  statusRedirect(
+    returnTo === "/despesas" ? `/despesas?focus=${values.data.id}` : returnTo,
+    "payment-date-corrected",
+  );
+}
+
 export async function markExpensePaid(formData: FormData) {
   const id = identifierSchema.safeParse(formData.get("id"));
   // A baixa também sai da central de alertas; o retorno volta para onde o clique nasceu.

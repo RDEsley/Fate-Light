@@ -18,7 +18,7 @@ vi.mock("@/lib/auth/workspace-context", () => ({
   })),
 }));
 
-import { correctChargePaymentDate } from "@/app/_actions/mvp";
+import { correctChargePaymentDate, correctExpensePaymentDate } from "@/app/_actions/mvp";
 
 const chargeId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const clientId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -81,6 +81,45 @@ describe("correção da data de pagamento", () => {
 
     await expect(correctChargePaymentDate(correction("2026-02-09"))).rejects.toThrow(
       "REDIRECT:/cobrancas?status=error",
+    );
+  });
+});
+
+describe("correção da data de pagamento da despesa", () => {
+  beforeEach(() => {
+    mocks.redirect.mockReset();
+    mocks.revalidatePath.mockReset();
+    mocks.rpc.mockReset();
+    mocks.redirect.mockImplementation((path: string) => {
+      throw new Error(`REDIRECT:${path}`);
+    });
+  });
+
+  it("corrige pela RPC e volta para a despesa aberta", async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: null });
+
+    await expect(correctExpensePaymentDate(correction("2026-02-09"))).rejects.toThrow(
+      `REDIRECT:/despesas?focus=${chargeId}&status=payment-date-corrected`,
+    );
+    expect(mocks.rpc).toHaveBeenCalledWith("correct_expense_payment_date", {
+      p_expense_id: chargeId,
+      p_paid_on: "2026-02-09",
+    });
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/dashboard");
+  });
+
+  it("recusa data no futuro sem chamar o banco", async () => {
+    await expect(correctExpensePaymentDate(correction("2999-01-01"))).rejects.toThrow(
+      "REDIRECT:/despesas?status=payment-date-invalid",
+    );
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("avisa erro quando o banco recusa", async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: "42501", message: "denied" } });
+
+    await expect(correctExpensePaymentDate(correction("2026-02-09"))).rejects.toThrow(
+      "REDIRECT:/despesas?status=error",
     );
   });
 });
