@@ -44,6 +44,14 @@ describe("money helpers", () => {
     expect(persistedToCents(null)).toBeNull();
     expect(persistedToCents("")).toBeNull();
   });
+
+  it("preserva o sinal de valor persistido negativo, em texto ou número", () => {
+    // O texto "-5.00" virava 500: o sinal era removido e nunca reaplicado.
+    expect(persistedToCents("-5.00")).toBe(-500);
+    expect(persistedToCents("-0.10")).toBe(-10);
+    expect(persistedToCents(-5)).toBe(-500);
+    expect(persistedToCents("-5.00")).toBe(persistedToCents(-5));
+  });
 });
 
 describe("MoneyField", () => {
