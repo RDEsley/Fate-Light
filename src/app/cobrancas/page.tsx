@@ -7,6 +7,7 @@ import { AccountShell } from "@/app/_components/account-shell";
 import { SearchTruncatedNote } from "@/app/_components/search-truncated-note";
 import { MvpStatusMessage } from "@/app/_components/mvp-status-message";
 import { DueSummaryStrip } from "@/components/ui/due-summary-strip";
+import { FormPanel } from "@/components/ui/form-panel";
 import { Icon } from "@/components/ui/icon";
 import { RecordGroup, RecordList } from "@/components/ui/record-row";
 import { SearchClearField } from "@/components/ui/search-clear-field";
@@ -14,7 +15,7 @@ import { newestResolvedFirst } from "@/features/charges/resolution-order";
 import { clientEntityTypeLabel } from "@/features/clients/entity-schemas";
 import { toFiscalDocumentKind } from "@/features/documents/fiscal-document";
 import { paidSinceForMonth, summarizeDue } from "@/features/mvp/due-summary";
-import { isoDateInTimeZone, isoDateOfInstant } from "@/features/mvp/format";
+import { addDays, isoDateInTimeZone, isoDateOfInstant } from "@/features/mvp/format";
 import {
   appendIdInFilter,
   isPageBeyondEnd,
@@ -26,23 +27,29 @@ import { preloadAttentionItems } from "@/features/alerts/attention";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
+import { ChargeClientPicker } from "./charge-client-picker";
 import { ChargeRow, chargeListColumns, chargeListLabels } from "./charge-row";
 import { FocusCharge } from "./focus-charge";
 
 export const metadata: Metadata = { title: "Cobranças" };
 
+// Vencidas e próximos 7 dias são recortes das pendentes, com os mesmos nomes de Despesas.
 const stateFilters = [
   ["all", "Todas"],
   ["pending", "Pendentes"],
+  ["overdue", "Vencidas"],
+  ["next7", "Próximos 7 dias"],
   ["paid", "Pagas"],
   ["cancelled", "Canceladas"],
 ] as const;
+type StateFilter = (typeof stateFilters)[number][0];
 const pageSize = 50;
 
 export default async function ChargesPage({
   searchParams,
 }: {
   searchParams: Promise<{
+    action?: string;
     clientId?: string;
     entity?: string;
     focus?: string;
@@ -57,9 +64,10 @@ export default async function ChargesPage({
   const query = parameters.q?.trim().slice(0, 80) ?? "";
   const filteredClientId = uuidParameter(parameters.clientId);
   const filteredEntityId = uuidParameter(parameters.entity);
-  const state = ["pending", "paid", "cancelled"].includes(parameters.state ?? "")
-    ? parameters.state!
-    : "all";
+  const state: StateFilter =
+    stateFilters.find(([value]) => value === parameters.state)?.[0] ?? "all";
+  const today = isoDateInTimeZone(context.workspaceTimezone);
+  const nextWeek = addDays(today, 7);
   const page = Math.max(1, Number.parseInt(parameters.page ?? "1", 10) || 1);
   const firstRow = (page - 1) * pageSize;
   const chargeColumns =
@@ -74,7 +82,11 @@ export default async function ChargesPage({
   // ele vem, o recorte vai no banco — filtrar em memória depois do `limit` fazia "Pagas"
   // mostrar só o que sobrasse das 100 resolvidas mais recentes, que podiam ser todas
   // canceladas.
-  const buildRequest = (status: "cancelled" | "paid" | "pending", paginated = false) => {
+  const buildRequest = (
+    status: "cancelled" | "paid" | "pending",
+    paginated = false,
+    window: "next7" | "overdue" | null = null,
+  ) => {
     let request = context.supabase
       .from("charges")
       .select(chargeColumns, { count: "exact" })
@@ -86,6 +98,8 @@ export default async function ChargesPage({
       });
     if (filteredClientId) request = request.eq("client_id", filteredClientId);
     if (filteredEntityId) request = request.eq("client_entity_id", filteredEntityId);
+    if (window === "overdue") request = request.lt("due_date", today);
+    if (window === "next7") request = request.gte("due_date", today).lte("due_date", nextWeek);
     request = paginated
       ? request.range(firstRow, firstRow + pageSize - 1)
       : request.limit(status === "pending" ? 200 : 100);
@@ -120,12 +134,14 @@ export default async function ChargesPage({
             pending: Math.max(0, (open.count ?? 0) - 200),
           },
         }))
-      : buildRequest(state as "cancelled" | "paid" | "pending", true).then((result) => ({
+      : (state === "overdue" || state === "next7"
+          ? buildRequest("pending", true, state)
+          : buildRequest(state, true)
+        ).then((result) => ({
           ...result,
           hidden: null,
         }));
 
-  const today = isoDateInTimeZone(context.workspaceTimezone);
   // Totais do topo: todas as pendentes e as pagas do mês, sem o corte de 200 da lista. Seguem
   // o filtro de cliente/empresa, não a busca de texto.
   const summaryRows = (status: "paid" | "pending") => (from: number, to: number) => {
@@ -139,19 +155,35 @@ export default async function ChargesPage({
     if (filteredEntityId) request = request.eq("client_entity_id", filteredEntityId);
     return request.order("id").range(from, to);
   };
-  const [{ data: charges, error, count, hidden }, { data: entityRows }, pendingTotals, paidTotals] =
-    await Promise.all([
-      chargesRequest,
-      // Empresas ativas de todos os clientes: a edição da cobrança oferece a troca.
+  const [
+    { data: charges, error, count, hidden },
+    { data: entityRows },
+    pendingTotals,
+    paidTotals,
+    { data: clientRows },
+  ] = await Promise.all([
+    chargesRequest,
+    // Empresas ativas de todos os clientes: a edição da cobrança oferece a troca.
+    context.supabase
+      .from("client_entities")
+      .select("id, client_id, display_name, entity_type")
+      .eq("workspace_id", context.workspaceId)
+      .is("archived_at", null)
+      .order("display_name"),
+    fetchAllRows(summaryRows("pending")),
+    fetchAllRows(summaryRows("paid")),
+    // Clientes para "Nova cobrança": escolher aqui e continuar na ficha.
+    fetchAllRows((from, to) =>
       context.supabase
-        .from("client_entities")
-        .select("id, client_id, display_name, entity_type")
+        .from("clients")
+        .select("id, name, trade_name, commercial_status")
         .eq("workspace_id", context.workspaceId)
         .is("archived_at", null)
-        .order("display_name"),
-      fetchAllRows(summaryRows("pending")),
-      fetchAllRows(summaryRows("paid")),
-    ]);
+        .order("name")
+        .order("id")
+        .range(from, to),
+    ),
+  ]);
   const summary =
     pendingTotals.error || paidTotals.error
       ? null
@@ -183,7 +215,7 @@ export default async function ChargesPage({
 
   return (
     <AccountShell
-      description="Acompanhe cobranças pendentes e resolvidas. Para criar uma nova, abra a ficha do cliente."
+      description="Acompanhe cobranças pendentes e resolvidas e receba sem sair da lista."
       title="Cobranças"
     >
       <MvpStatusMessage status={parameters.status} />
@@ -196,6 +228,25 @@ export default async function ChargesPage({
           <Icon className="size-4" name="upload" /> Conciliar extrato do banco
         </Link>
       </div>
+
+      <FormPanel
+        className="mb-4"
+        defaultOpen={parameters.action === "new-charge"}
+        description="Escolha o cliente e continue na ficha dele"
+        id="nova-cobranca"
+        title="Nova cobrança"
+        tone="warning"
+      >
+        <ChargeClientPicker
+          clients={clientRows.map((client) => ({
+            id: client.id,
+            name: client.name,
+            status: client.commercial_status,
+            tradeName: client.trade_name,
+          }))}
+          defaultClientId={filteredClientId ?? undefined}
+        />
+      </FormPanel>
 
       <form className="panel-card mb-4 grid gap-3 p-3! sm:grid-cols-[1fr_auto]" method="get">
         <label className="relative">
