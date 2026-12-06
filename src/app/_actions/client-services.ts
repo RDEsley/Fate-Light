@@ -147,7 +147,9 @@ export async function applyServiceToClient(
   revalidatePath("/servicos");
   revalidatePath("/cobrancas");
   revalidatePath("/dashboard");
-  redirect(`/clientes/${clientId.data}?status=${status}` as Route);
+  // A ficha é longa e a cobrança gerada fica em "Cobranças pendentes": a âncora leva direto a
+  // ela, em vez de devolver a pessoa ao topo para procurar o que acabou de criar.
+  redirect(`/clientes/${clientId.data}?status=${status}#cobrancas-pendentes` as Route);
 }
 
 /**
