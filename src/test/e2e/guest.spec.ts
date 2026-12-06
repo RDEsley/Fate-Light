@@ -61,6 +61,21 @@ test.describe("modo visitante", () => {
     }
   });
 
+  test("o cartão de receita recebida abre Cobranças no mesmo período", async ({ page }) => {
+    await page.getByRole("link", { name: /Receita própria recebida/ }).click();
+    await expect(page).toHaveURL(
+      /\/cobrancas\?state=paid&from=\d{4}-\d{2}-01&to=\d{4}-\d{2}-\d{2}/,
+    );
+    await expect(page.getByRole("button", { name: /Período/ })).toContainText(" a ");
+    await expect(page.getByRole("link", { name: "Limpar período" })).toBeVisible();
+    // Os dados fictícios têm pagamentos de meses atrás: o recorte do mês mostra menos linhas.
+    const rows = page.locator("#conteudo .record-row");
+    const inPeriod = await rows.count();
+    await page.getByRole("link", { name: "Limpar período" }).click();
+    await expect(page).toHaveURL(/\/cobrancas\?state=paid$/);
+    await expect.poll(() => rows.count()).toBeGreaterThan(inPeriod);
+  });
+
   test("as ações do topo de Alertas não estouram a largura do celular", async ({ page }) => {
     await page.setViewportSize({ height: 900, width: 360 });
     await page.goto("/alertas");
