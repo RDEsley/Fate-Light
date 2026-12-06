@@ -1,4 +1,4 @@
-# ADR-0031 — Correção da data de pagamento de cobrança paga
+# ADR-0031 — Correção da data de pagamento de cobrança e despesa pagas
 
 Status: aceita em 2026-12-06.
 Complementa: [ADR-0023](0023-payment-date-on-settlement.md),
@@ -25,14 +25,16 @@ e a receita podia cair no mês errado até a correção.
   desde que ainda esteja na data antiga.
 - Na interface, a correção fica recolhida nos detalhes da cobrança paga ("Corrigir data do
   pagamento"), em Cobranças e na ficha do cliente.
+- Despesas pagas ganham a RPC equivalente `public.correct_expense_payment_date(p_expense_id,
+  p_paid_on)`, com as mesmas regras. Só `paid_at` muda: valor, vencimento, forma de pagamento e
+  série mensal ficam como estão. A correção fica nos detalhes da despesa paga, em Despesas.
 
 ## Consequências
 
-- Os totais por período (painel, Cobranças, histórico) passam a refletir o dia corrigido.
-- A correção não deixa um registro próprio no histórico de atividades: a cobrança mostra só a
+- Os totais por período (painel, Cobranças, Despesas, histórico) passam a refletir o dia
+  corrigido.
+- A correção não deixa um registro próprio no histórico de atividades: o registro mostra só a
   data atual.
-- Despesas pagas continuam sem essa correção. Se for preciso, uma RPC equivalente segue o
-  mesmo desenho.
 
 ## Alternativas consideradas
 
@@ -42,4 +44,5 @@ e a receita podia cair no mês errado até a correção.
 
 ## Verificação
 
-pgTAP `correct_paid_charge_payment_date_test.sql`; Vitest da ação `correctChargePaymentDate`.
+pgTAP `correct_paid_charge_payment_date_test.sql` e `correct_paid_expense_payment_date_test.sql`;
+Vitest das ações `correctChargePaymentDate` e `correctExpensePaymentDate`.
