@@ -121,8 +121,14 @@ function ContactCard({
         </a>
       ) : null}
       {contact.email ? (
-        <a className="client-detail-link text-sm break-all" href={`mailto:${contact.email}`}>
-          <Icon className="size-3.5" name="mail" /> {contact.email}
+        // Uma linha só, cortada no fim: quebrar o e-mail no meio dificultava a leitura.
+        <a
+          className="client-detail-link flex min-w-0 items-center gap-1 text-sm"
+          href={`mailto:${contact.email}`}
+          title={contact.email}
+        >
+          <Icon className="size-3.5 shrink-0" name="mail" />
+          <span className="truncate">{contact.email}</span>
         </a>
       ) : null}
       {readOnly ? null : (
