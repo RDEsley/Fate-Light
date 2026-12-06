@@ -27,13 +27,30 @@ describe("cobrança de entrada no serviço", () => {
 });
 
 describe("calculadora de comissão na cobrança avulsa", () => {
+  it("calcula o percentual sobre qualquer valor, sem exigir limite", async () => {
+    const user = userEvent.setup();
+    render(<ChargeForm clientId={clientId} services={[]} />);
+
+    await user.click(screen.getByRole("checkbox", { name: /comissão por percentual/i }));
+    await user.type(screen.getByLabelText(/Valor de referência/), "1000000");
+    await user.type(screen.getByLabelText(/^Percentual/), "5");
+    // Sem limite, os dias do período não se aplicam e nem aparecem.
+    expect(screen.queryByLabelText(/^Dias cobertos/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Usar R\$\s500,00/ }));
+
+    expect(document.querySelector('input[name="companyRevenue"]')).toHaveValue("500.00");
+    expect((document.querySelector('input[name="description"]') as HTMLInputElement).value).toMatch(
+      /^Comissão de 5% sobre R\$\s10\.000,00$/,
+    );
+  });
+
   it("avisa quando não há excedente e não oferece valor", async () => {
     const user = userEvent.setup();
     render(<ChargeForm clientId={clientId} services={[]} />);
 
-    await user.click(screen.getByRole("checkbox", { name: /comissão sobre excedente/i }));
-    await user.type(screen.getByLabelText(/Faturamento do mês/), "2000000");
-    await user.type(screen.getByLabelText(/Limite mensal/), "3000000");
+    await user.click(screen.getByRole("checkbox", { name: /comissão por percentual/i }));
+    await user.type(screen.getByLabelText(/Valor de referência/), "2000000");
+    await user.type(screen.getByLabelText(/Descontar um limite/), "3000000");
     await user.type(screen.getByLabelText(/^Percentual/), "2");
 
     expect(screen.getByText(/não há comissão a cobrar/i)).toBeInTheDocument();
@@ -44,9 +61,9 @@ describe("calculadora de comissão na cobrança avulsa", () => {
     const user = userEvent.setup();
     render(<ChargeForm clientId={clientId} services={[]} />);
 
-    await user.click(screen.getByRole("checkbox", { name: /comissão sobre excedente/i }));
-    await user.type(screen.getByLabelText(/Faturamento do mês/), "3500000");
-    await user.type(screen.getByLabelText(/Limite mensal/), "3000000");
+    await user.click(screen.getByRole("checkbox", { name: /comissão por percentual/i }));
+    await user.type(screen.getByLabelText(/Valor de referência/), "3500000");
+    await user.type(screen.getByLabelText(/Descontar um limite/), "3000000");
     await user.type(screen.getByLabelText(/^Percentual/), "2");
     await user.click(screen.getByRole("button", { name: /^Usar/ }));
 
@@ -63,10 +80,10 @@ describe("calculadora de comissão na cobrança avulsa", () => {
       />,
     );
 
-    await user.click(screen.getByRole("checkbox", { name: /comissão sobre excedente/i }));
+    await user.click(screen.getByRole("checkbox", { name: /comissão por percentual/i }));
     expect(document.querySelector('input[name="commissionThreshold"]')).toHaveValue("30000.00");
-    expect(screen.getByRole("checkbox", { name: /Lembrar limite e percentual/ })).toBeChecked();
-    await user.type(screen.getByLabelText(/Faturamento do mês/), "3500000");
+    expect(screen.getByRole("checkbox", { name: /Lembrar percentual e limite/ })).toBeChecked();
+    await user.type(screen.getByLabelText(/Valor de referência/), "3500000");
     await user.click(screen.getByRole("button", { name: /^Usar/ }));
 
     expect(document.querySelector('input[name="companyRevenue"]')).toHaveValue("100.00");
@@ -76,9 +93,9 @@ describe("calculadora de comissão na cobrança avulsa", () => {
     const user = userEvent.setup();
     render(<ChargeForm clientId={clientId} services={[]} />);
 
-    await user.click(screen.getByRole("checkbox", { name: /comissão sobre excedente/i }));
-    await user.type(screen.getByLabelText(/Faturamento do mês/), "4000000");
-    await user.type(screen.getByLabelText(/Limite mensal/), "3000000");
+    await user.click(screen.getByRole("checkbox", { name: /comissão por percentual/i }));
+    await user.type(screen.getByLabelText(/Valor de referência/), "4000000");
+    await user.type(screen.getByLabelText(/Descontar um limite/), "3000000");
     await user.type(screen.getByLabelText(/^Percentual/), "2");
     await user.type(screen.getByLabelText(/^Dias cobertos/), "28");
 
@@ -93,10 +110,10 @@ describe("calculadora de comissão na cobrança avulsa", () => {
     const user = userEvent.setup();
     render(<ChargeForm clientId={clientId} services={[]} />);
 
-    await user.click(screen.getByRole("checkbox", { name: /comissão sobre excedente/i }));
-    const base = screen.getByLabelText(/Faturamento do mês/);
+    await user.click(screen.getByRole("checkbox", { name: /comissão por percentual/i }));
+    const base = screen.getByLabelText(/Valor de referência/);
     await user.type(base, "3500000");
-    await user.type(screen.getByLabelText(/Limite mensal/), "3000000");
+    await user.type(screen.getByLabelText(/Descontar um limite/), "3000000");
     await user.type(screen.getByLabelText(/^Percentual/), "2");
     await user.click(screen.getByRole("button", { name: /^Usar/ }));
     expect(screen.queryByText(/diferente da comissão/)).not.toBeInTheDocument();
