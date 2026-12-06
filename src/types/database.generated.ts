@@ -416,6 +416,101 @@ export type Database = {
           },
         ]
       }
+      client_contracts: {
+        Row: {
+          archived_at: string | null
+          auto_renews: boolean
+          client_id: string
+          created_at: string
+          created_by: string
+          document_mime: string | null
+          document_path: string | null
+          document_size: number | null
+          ends_on: string | null
+          id: string
+          minimum_term: string | null
+          notes: string | null
+          reminder_alert_id: string | null
+          starts_on: string
+          termination_fee: string | null
+          title: string
+          updated_at: string
+          updated_by: string
+          workspace_id: string
+        }
+        Insert: {
+          archived_at?: string | null
+          auto_renews?: boolean
+          client_id: string
+          created_at?: string
+          created_by?: string
+          document_mime?: string | null
+          document_path?: string | null
+          document_size?: number | null
+          ends_on?: string | null
+          id?: string
+          minimum_term?: string | null
+          notes?: string | null
+          reminder_alert_id?: string | null
+          starts_on: string
+          termination_fee?: string | null
+          title?: string
+          updated_at?: string
+          updated_by?: string
+          workspace_id: string
+        }
+        Update: {
+          archived_at?: string | null
+          auto_renews?: boolean
+          client_id?: string
+          created_at?: string
+          created_by?: string
+          document_mime?: string | null
+          document_path?: string | null
+          document_size?: number | null
+          ends_on?: string | null
+          id?: string
+          minimum_term?: string | null
+          notes?: string | null
+          reminder_alert_id?: string | null
+          starts_on?: string
+          termination_fee?: string | null
+          title?: string
+          updated_at?: string
+          updated_by?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_contracts_client_fk"
+            columns: ["workspace_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "client_directory"
+            referencedColumns: ["workspace_id", "id"]
+          },
+          {
+            foreignKeyName: "client_contracts_client_fk"
+            columns: ["workspace_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["workspace_id", "id"]
+          },
+          {
+            foreignKeyName: "client_contracts_reminder_fk"
+            columns: ["workspace_id", "reminder_alert_id"]
+            isOneToOne: false
+            referencedRelation: "manual_alerts"
+            referencedColumns: ["workspace_id", "id"]
+          },
+          {
+            foreignKeyName: "client_contracts_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_entities: {
         Row: {
           archived_at: string | null
