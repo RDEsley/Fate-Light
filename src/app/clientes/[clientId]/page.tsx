@@ -312,6 +312,18 @@ export default async function ClientDetailsPage({
     status: entry.commercial_status,
     tradeName: entry.trade_name,
   }));
+  // Atalhos para as seções da ficha, na ordem em que aparecem; seções vazias não entram.
+  const sectionLinks = [
+    client.notes || client.details ? { id: "observacoes", label: "Notas" } : null,
+    clientAlerts?.length ? { id: "lembretes", label: "Lembretes" } : null,
+    visiblePendingCharges.length
+      ? { id: "cobrancas-pendentes", label: `Pendentes · ${visiblePendingCharges.length}` }
+      : null,
+    { id: "servicos", label: "Serviços" },
+    historyCharges.length ? { id: "historico-cobrancas", label: "Histórico" } : null,
+    { id: "contatos", label: "Contatos" },
+    { id: "contratos", label: "Contratos" },
+  ].filter((link) => link !== null);
 
   return (
     <AccountShell
@@ -566,63 +578,45 @@ export default async function ClientDetailsPage({
         ) : null}
       </section>
 
-      <ClientContactsSection
-        clientId={client.id}
-        contacts={(contactRows ?? []).map((contact) => ({
-          email: contact.email,
-          id: contact.id,
-          label: contact.role,
-          name: contact.name,
-          phone: contact.phone,
-        }))}
-        readOnly={archived}
-      />
+      <nav aria-label="Seções da ficha" className="section-jump">
+        {sectionLinks.map((link) => (
+          <a href={`#${link.id}`} key={link.id}>
+            {link.label}
+          </a>
+        ))}
+      </nav>
 
-      <ClientContractsSection
-        clientId={client.id}
-        contracts={(contractRows ?? []).map((contract) => ({
-          autoRenews: contract.auto_renews,
-          endsOn: contract.ends_on,
-          hasDocument: Boolean(contract.document_path),
-          id: contract.id,
-          minimumTerm: contract.minimum_term,
-          notes: contract.notes,
-          startsOn: contract.starts_on,
-          terminationFee: contract.termination_fee,
-          title: contract.title,
-        }))}
-        readOnly={archived}
-        today={today}
-        unavailable={Boolean(contractsError)}
-      />
-
-      {client.notes ? (
+      {client.notes || client.details ? (
         <section className="panel-card mt-4" id="observacoes">
           <div className="section-heading mb-3">
-            <span className="section-heading__icon bg-warning-soft text-warning">
-              <Icon name="info" />
+            <span
+              className={
+                client.notes
+                  ? "section-heading__icon bg-warning-soft text-warning"
+                  : "section-heading__icon bg-brand-soft text-brand-strong"
+              }
+            >
+              <Icon name={client.notes ? "info" : "file"} />
             </span>
             <div>
-              <h2>Observações de atenção</h2>
-              <p>O que você marcou para ficar de olho neste cliente.</p>
+              <h2>Notas do cliente</h2>
+              <p>O que ficar de olho e o que já foi combinado com ele.</p>
             </div>
           </div>
-          <p className="client-notes">{client.notes}</p>
-        </section>
-      ) : null}
-
-      {client.details ? (
-        <section className="panel-card mt-4" id="descricao">
-          <div className="section-heading mb-3">
-            <span className="section-heading__icon bg-brand-soft text-brand-strong">
-              <Icon name="file" />
-            </span>
-            <div>
-              <h2>Descrição e acordos</h2>
-              <p>Contexto, combinados e histórico do relacionamento.</p>
-            </div>
+          <div className="grid gap-3">
+            {client.notes ? (
+              <div>
+                <h3 className="client-notes__title">Atenção</h3>
+                <p className="client-notes">{client.notes}</p>
+              </div>
+            ) : null}
+            {client.details ? (
+              <div id="descricao">
+                <h3 className="client-notes__title">Descrição e acordos</h3>
+                <p className="client-details">{client.details}</p>
+              </div>
+            ) : null}
           </div>
-          <p className="client-details">{client.details}</p>
         </section>
       ) : null}
 
@@ -691,107 +685,6 @@ export default async function ClientDetailsPage({
           </ul>
         </section>
       ) : null}
-
-      <section className="panel-card mt-4" id="servicos">
-        <div className="section-heading mb-4">
-          <span className="section-heading__icon bg-violet-soft text-violet">
-            <Icon name="briefcase" />
-          </span>
-          <div>
-            <h2>Serviços</h2>
-            <p>Ao aplicar um serviço, a cobrança correspondente é criada automaticamente.</p>
-          </div>
-        </div>
-
-        {billable ? (
-          <FormPanel
-            defaultOpen={openServiceForm}
-            description="Do catálogo ou personalizado para este cliente"
-            id="adicionar-servico"
-            title="Adicionar serviço"
-          >
-            <ServiceApplicationForm
-              catalog={catalogOptions}
-              clientId={client.id}
-              defaultEntityId={focusedEntityId ?? undefined}
-              entities={entityOptions}
-            />
-          </FormPanel>
-        ) : (
-          <p className="helper-note">
-            <Icon className="size-4" name="info" />
-            {archived ? (
-              "Desarquive o cliente para voltar a aplicar serviços."
-            ) : (
-              <span>
-                Clientes em <ClientStatusChip status={client.commercial_status} /> não recebem novos
-                serviços. Mude a situação comercial para continuar.
-              </span>
-            )}
-          </p>
-        )}
-
-        {visibleServices.length ? (
-          <div className="service-grid mt-4">
-            {visibleServices.map((service) => (
-              <ServiceCard
-                catalog={catalogOptions}
-                clientId={client.id}
-                duration={serviceDuration(service.start_date, service.ended_at)}
-                entityName={
-                  service.client_entity_id
-                    ? (entityNames.get(service.client_entity_id) ?? null)
-                    : null
-                }
-                key={service.id}
-                service={{
-                  additionalFee: Number(service.additional_fee),
-                  additionalFeeIsRevenue: service.additional_fee_is_revenue,
-                  adjustmentIntervalMonths: service.adjustment_interval_months,
-                  adjustmentRate:
-                    service.adjustment_rate === null ? null : Number(service.adjustment_rate),
-                  billingType: service.billing_type as BillingFrequency,
-                  catalogServiceId: service.service_id,
-                  description: service.description,
-                  discountType: service.discount_type as "fixed" | "none" | "percentage",
-                  discountValue: Number(service.discount_value),
-                  hasPayments: (chargeTotals.get(service.id)?.paidCharges ?? 0) > 0,
-                  id: service.id,
-                  installmentCount: service.installment_count,
-                  listPrice: Number(service.list_price),
-                  mediaBudget: Number(service.media_budget),
-                  name: service.name,
-                  nextAdjustmentDate: service.next_adjustment_date,
-                  nextDueDate: service.next_due_date,
-                  notes: service.notes,
-                  ...(chargeTotals.get(service.id) ?? emptyTotals),
-                  promotionalCycles: service.promotional_cycles,
-                  promotionalCyclesUsed: service.promotional_cycles_used,
-                  promotionalPrice:
-                    service.promotional_price === null ? null : Number(service.promotional_price),
-                  startDate: service.start_date,
-                  status: service.status,
-                }}
-                today={today}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="empty-state mt-4">
-            <span className="empty-state__icon">
-              <Icon name="briefcase" />
-            </span>
-            <strong>
-              {focusedEntityId ? "Nenhum serviço nesta empresa/marca" : "Nenhum serviço ainda"}
-            </strong>
-            <p>
-              {focusedEntityId
-                ? "Os serviços vinculados a ela aparecem aqui."
-                : "Adicione o primeiro para começar a gerar cobranças."}
-            </p>
-          </div>
-        )}
-      </section>
 
       {visiblePendingCharges.length ? (
         <section className="panel-card mt-4" id="cobrancas-pendentes">
@@ -899,6 +792,107 @@ export default async function ClientDetailsPage({
         </section>
       ) : null}
 
+      <section className="panel-card mt-4" id="servicos">
+        <div className="section-heading mb-4">
+          <span className="section-heading__icon bg-violet-soft text-violet">
+            <Icon name="briefcase" />
+          </span>
+          <div>
+            <h2>Serviços</h2>
+            <p>Ao aplicar um serviço, a cobrança correspondente é criada automaticamente.</p>
+          </div>
+        </div>
+
+        {billable ? (
+          <FormPanel
+            defaultOpen={openServiceForm}
+            description="Do catálogo ou personalizado para este cliente"
+            id="adicionar-servico"
+            title="Adicionar serviço"
+          >
+            <ServiceApplicationForm
+              catalog={catalogOptions}
+              clientId={client.id}
+              defaultEntityId={focusedEntityId ?? undefined}
+              entities={entityOptions}
+            />
+          </FormPanel>
+        ) : (
+          <p className="helper-note">
+            <Icon className="size-4" name="info" />
+            {archived ? (
+              "Desarquive o cliente para voltar a aplicar serviços."
+            ) : (
+              <span>
+                Clientes em <ClientStatusChip status={client.commercial_status} /> não recebem novos
+                serviços. Mude a situação comercial para continuar.
+              </span>
+            )}
+          </p>
+        )}
+
+        {visibleServices.length ? (
+          <div className="service-grid mt-4">
+            {visibleServices.map((service) => (
+              <ServiceCard
+                catalog={catalogOptions}
+                clientId={client.id}
+                duration={serviceDuration(service.start_date, service.ended_at)}
+                entityName={
+                  service.client_entity_id
+                    ? (entityNames.get(service.client_entity_id) ?? null)
+                    : null
+                }
+                key={service.id}
+                service={{
+                  additionalFee: Number(service.additional_fee),
+                  additionalFeeIsRevenue: service.additional_fee_is_revenue,
+                  adjustmentIntervalMonths: service.adjustment_interval_months,
+                  adjustmentRate:
+                    service.adjustment_rate === null ? null : Number(service.adjustment_rate),
+                  billingType: service.billing_type as BillingFrequency,
+                  catalogServiceId: service.service_id,
+                  description: service.description,
+                  discountType: service.discount_type as "fixed" | "none" | "percentage",
+                  discountValue: Number(service.discount_value),
+                  hasPayments: (chargeTotals.get(service.id)?.paidCharges ?? 0) > 0,
+                  id: service.id,
+                  installmentCount: service.installment_count,
+                  listPrice: Number(service.list_price),
+                  mediaBudget: Number(service.media_budget),
+                  name: service.name,
+                  nextAdjustmentDate: service.next_adjustment_date,
+                  nextDueDate: service.next_due_date,
+                  notes: service.notes,
+                  ...(chargeTotals.get(service.id) ?? emptyTotals),
+                  promotionalCycles: service.promotional_cycles,
+                  promotionalCyclesUsed: service.promotional_cycles_used,
+                  promotionalPrice:
+                    service.promotional_price === null ? null : Number(service.promotional_price),
+                  startDate: service.start_date,
+                  status: service.status,
+                }}
+                today={today}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="empty-state mt-4">
+            <span className="empty-state__icon">
+              <Icon name="briefcase" />
+            </span>
+            <strong>
+              {focusedEntityId ? "Nenhum serviço nesta empresa/marca" : "Nenhum serviço ainda"}
+            </strong>
+            <p>
+              {focusedEntityId
+                ? "Os serviços vinculados a ela aparecem aqui."
+                : "Adicione o primeiro para começar a gerar cobranças."}
+            </p>
+          </div>
+        )}
+      </section>
+
       {historyCharges.length ? (
         <section className="panel-card mt-4" id="historico-cobrancas">
           <div className="section-heading mb-4">
@@ -968,6 +962,36 @@ export default async function ClientDetailsPage({
           />
         </section>
       ) : null}
+
+      <ClientContactsSection
+        clientId={client.id}
+        contacts={(contactRows ?? []).map((contact) => ({
+          email: contact.email,
+          id: contact.id,
+          label: contact.role,
+          name: contact.name,
+          phone: contact.phone,
+        }))}
+        readOnly={archived}
+      />
+
+      <ClientContractsSection
+        clientId={client.id}
+        contracts={(contractRows ?? []).map((contract) => ({
+          autoRenews: contract.auto_renews,
+          endsOn: contract.ends_on,
+          hasDocument: Boolean(contract.document_path),
+          id: contract.id,
+          minimumTerm: contract.minimum_term,
+          notes: contract.notes,
+          startsOn: contract.starts_on,
+          terminationFee: contract.termination_fee,
+          title: contract.title,
+        }))}
+        readOnly={archived}
+        today={today}
+        unavailable={Boolean(contractsError)}
+      />
 
       {archived ? null : (
         <ClientWhatsAppCard
