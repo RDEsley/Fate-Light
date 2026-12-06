@@ -17,6 +17,8 @@ const messages: Record<string, string> = {
   "delay-recorded": "Motivo do atraso registrado no histórico.",
   paid: "Pagamento registrado. Se era um ciclo de serviço recorrente, o próximo já está agendado.",
   "payment-date-invalid": "A data do pagamento não pode estar no futuro.",
+  "payment-date-corrected":
+    "Data do pagamento corrigida. Os totais do período já consideram o novo dia.",
   "paid-deleted":
     "Registro pago excluído. A receita ou o custo saiu do dashboard e as notas fiscais anexadas foram removidas.",
   "paid-deleted-storage-pending":

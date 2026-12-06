@@ -77,6 +77,8 @@ const messages: Record<string, string> = {
   "charge-updated": "Cobrança atualizada.",
   paid: "Pagamento registrado neste cliente.",
   "payment-date-invalid": "A data do pagamento não pode estar no futuro.",
+  "payment-date-corrected":
+    "Data do pagamento corrigida. Os totais do período já consideram o novo dia.",
   "paid-deleted": "Registro pago excluído. A receita saiu do histórico.",
   "paid-deleted-storage-pending":
     "Registro excluído, mas um anexo privado ficou pendente de limpeza.",
