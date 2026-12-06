@@ -224,7 +224,9 @@ Consolidada em 2026-09-08:
 - Administração global básica entra no MVP, sem impersonation.
 - Importação é transacional, idempotente e orientada por cabeçalhos.
 - Empresa/marca é entidade filha opcional do cliente (ADR-0020); não cria natureza financeira nova.
-- Contabilidade formal, emissão fiscal, OFX, convites e monetização estão fora do MVP.
+- Contabilidade formal, emissão fiscal, convites e monetização estão fora do MVP. A conciliação
+  por extrato OFX entrou depois (0.37.0) só como sugestão: a baixa acontece no que o usuário
+  confirmar.
 
 ## Hipóteses de importação que exigem confirmação
 
@@ -256,8 +258,9 @@ Esses pontos devem ser decididos antes da fase que os implementa, sem bloquear a
 - Períodos contábeis, postagem, estorno contábil e saldos de abertura.
 - Papéis funcionais `admin` e `member` no workspace.
 - Notificações por e-mail/push (lembretes de cobrança pelo WhatsApp entram pelo ADR-0024).
-- Conciliação bancária e OFX.
-- Exportações XLSX/PDF e relatórios contábeis.
+- Conciliação bancária automática (o extrato OFX só sugere baixas, que o usuário confirma).
+- Exportações XLSX/PDF e relatórios contábeis. Cobranças e Despesas exportam CSV com os filtros
+  da tela (RF-15).
 
 ## Processo para novas decisões
 

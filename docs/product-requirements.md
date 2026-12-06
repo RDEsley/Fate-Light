@@ -217,7 +217,7 @@ Critério de aceite: uma conta global sem vínculo de workspace recebe zero linh
 
 - Contabilidade formal, livros contábeis, fechamento, balanços e escrituração.
 - Emissão fiscal.
-- Conciliação bancária ou OFX.
+- Conciliação bancária automática. O extrato OFX só sugere baixas, que o usuário confirma.
 - Conversão de moedas.
 - Convites e permissões de `admin`/`member` do workspace.
 - E-mail/push de alertas.
