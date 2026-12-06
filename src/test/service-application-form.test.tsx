@@ -134,6 +134,13 @@ describe("formulário de serviço do cliente", () => {
     expect(screen.getByText("Reajuste a cada 12 meses")).toBeInTheDocument();
   });
 
+  it("abre a edição sem expandir preço e agenda, para o formulário caber na tela", () => {
+    render(<ServiceApplicationForm catalog={catalog} clientId={clientId} service={service} />);
+
+    const more = screen.getByText("Personalizar preço e agenda").closest("details")!;
+    expect(more).not.toHaveAttribute("open");
+  });
+
   it("não oferece na edição o que a edição não altera", () => {
     render(<ServiceApplicationForm catalog={catalog} clientId={clientId} service={service} />);
 

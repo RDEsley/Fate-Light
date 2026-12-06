@@ -96,11 +96,13 @@ export default async function EditClientPage({ params, searchParams }: EditClien
   if (!client) notFound();
   if (client.archived_at) redirect(`/clientes/${client.id}`);
 
-  const priorRevenueEntries = (priorRevenueCharges ?? []).map((charge) => ({
-    amount: Number(charge.company_revenue),
-    date: charge.due_date,
-    id: charge.id,
-  }));
+  // Receita anterior entra paga e cobrança paga sempre tem vencimento (ADR-0032); o filtro só
+  // deixa isso explícito para o tipo.
+  const priorRevenueEntries = (priorRevenueCharges ?? []).flatMap((charge) =>
+    charge.due_date
+      ? [{ amount: Number(charge.company_revenue), date: charge.due_date, id: charge.id }]
+      : [],
+  );
 
   // Empresas/marcas do cliente (ADR-0020), com os sinais de cada cartão derivados das
   // listas já carregadas; nada aqui pede uma consulta por entidade.

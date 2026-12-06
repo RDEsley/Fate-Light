@@ -509,8 +509,9 @@ export function ServiceApplicationForm({
         </div>
       </div>
 
+      {/* Fechado também na edição: aberto, o formulário não cabia na tela. Campo inválido aqui
+          dentro reabre o bloco sozinho (Form). */}
       <FormMore
-        defaultOpen={editing}
         description="Desconto, promoção, reajuste e repasses"
         title="Personalizar preço e agenda"
       >
