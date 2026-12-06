@@ -1581,7 +1581,8 @@ summary::-webkit-details-marker {
 /* Abaixo de lg a navegação e o botão de acessibilidade ficam fixos no rodapé: o
    calendário rola para cima dos dois, sem esconder o Aplicar. */
 @media (max-width: 1023.98px) {
-  .date-calendar {
+  .date-calendar,
+  .category-field .client-combobox__popover {
     scroll-margin-bottom: 9.5rem;
   }
 }
@@ -1842,6 +1843,12 @@ summary::-webkit-details-marker {
   display: flex;
   align-items: center;
   gap: 0.2rem;
+}
+
+/* No modal o painel rola e cortava a lista flutuante: ali ela abre no fluxo e empurra os campos. */
+.modal-panel .category-field .client-combobox__popover {
+  position: static;
+  margin-top: 0.4rem;
 }
 
 .category-field__choice[aria-pressed="true"] {

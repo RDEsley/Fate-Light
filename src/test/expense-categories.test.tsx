@@ -83,4 +83,15 @@ describe("categorias de despesa (ADR-0034)", () => {
     );
     expect(screen.getByLabelText("Categoria")).toHaveValue("");
   });
+
+  it("mostra a categoria criada assim que a página manda a lista nova", () => {
+    const { rerender } = render(<ExpenseCategoryField options={buildExpenseCategoryOptions()} />);
+    rerender(
+      <ExpenseCategoryField
+        options={buildExpenseCategoryOptions([{ id: "cat-2", name: "Viagens" }])}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Lista de categorias" }));
+    expect(screen.getByRole("button", { name: "Viagens" })).toBeInTheDocument();
+  });
 });
