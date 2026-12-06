@@ -203,6 +203,7 @@ Consolidada em 2026-09-08:
 | ADR-0032 | Cobrança sem data prevista | Aceita | [ADR](adr/0032-charges-without-due-date.md) |
 | ADR-0033 | Parcelas de venda única tratadas em conjunto | Aceita | [ADR](adr/0033-installment-bulk-actions.md) |
 | ADR-0034 | Categorias de despesa criadas pelo usuário | Aceita | [ADR](adr/0034-custom-expense-categories.md) |
+| ADR-0035 | Previsão de caixa é projeção, não lançamento | Aceita | [ADR](adr/0035-cash-forecast-is-not-a-posting.md) |
 
 ## Outras decisões consolidadas
 
