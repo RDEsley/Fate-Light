@@ -5,6 +5,453 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.51.1] - 2026-12-06
+
+### Fixed
+
+- A lista de categorias de despesa não é mais cortada no modal de edição nem fica atrás da
+  navegação do celular.
+- Categoria criada aparece na lista sem recarregar a página.
+- Nome de categoria com "\*" não casa mais com outra categoria salva.
+
+## [0.51.0] - 2026-12-06
+
+### Added
+
+- Categoria da despesa aceita digitação: escolha uma opção ou digite uma nova, que fica salva na
+  lista com a primeira letra maiúscula (ADR-0034).
+- Categorias criadas pelo usuário têm um "x" para sair da lista; as despesas que já as usam não
+  mudam.
+
+### Changed
+
+- "Nova cobrança" passa a ficar abaixo da busca, como nas outras listas.
+
+## [0.50.0] - 2026-12-06
+
+### Added
+
+- Cobranças "Sem data prevista": ficam pendentes em Alertas e em Cobranças (filtro "Sem data"),
+  sem nunca vencer, até serem pagas ou ganharem data (ADR-0032).
+- Excluir uma parcela pendente permite escolher entre só ela e todas as pendentes da venda
+  parcelada (ADR-0033).
+- Venda única que ficou sem cobrança mostra aviso e gera as parcelas de novo.
+
+### Changed
+
+- Ficha do cliente reordenada (Serviços, Cobranças, Histórico, Lembretes, Contatos, Contratos,
+  WhatsApp, Opções avançadas), com Arquivar na barra do topo.
+- Editar serviço abre com "Personalizar preço e agenda" recolhido.
+
+## [0.49.0] - 2026-12-06
+
+### Added
+
+- Despesas: "Corrigir data do pagamento" nos detalhes da despesa paga, sem excluir e lançar de
+  novo, pela RPC `correct_expense_payment_date` (ADR-0031).
+
+## [0.48.0] - 2026-12-06
+
+### Added
+
+- Painel: agenda única de atenção no lugar das seis listas e gráfico dos últimos seis meses
+  (receita própria, despesas pagas e resultado), com a verba de mídia à parte.
+- Cobranças: painel "Nova cobrança" com escolha do cliente e filtros "Vencidas" e
+  "Próximos 7 dias". Despesas: filtro "Vencidas".
+
+### Changed
+
+- Ficha do cliente com nova ordem das seções, notas unificadas e atalhos para cada seção.
+
+## [0.47.0] - 2026-12-06
+
+### Added
+
+- Cobrança paga: corrigir a data do pagamento sem excluir e relançar (ADR-0031). Requer a
+  migration `20261206135601_correct_paid_charge_payment_date`.
+- Cobranças e Despesas: resumo no topo com vencidas, a vencer e recebido/pago no mês.
+
+### Changed
+
+- Botão de acessibilidade na barra do topo, sem cobrir as listas.
+- Selos do cartão de cliente com nome ("2 serviços", "1 vencida"); e-mail do contato em uma
+  linha e cartões de contato e contrato mais largos.
+
+### Fixed
+
+- Classes de tamanho e peso voltam a valer nos botões.
+
+## [0.46.0] - 2026-12-06
+
+### Added
+
+- Contratos na ficha do cliente: vigência, prazo mínimo, multa, renovação automática,
+  observações e anexo privado, com lembrete em Alertas 30 dias antes do fim.
+
+### Changed
+
+- Exclusão, transferência e "EXCLUIR TUDO" passam a considerar contratos.
+
+## [0.45.0] - 2026-12-05
+
+### Added
+
+- Recebimento com o modo "Percentual sobre um valor": a comissão é calculada na hora e entra
+  como extra já pago.
+- Calculadora da cobrança avulsa por percentual, com limite opcional.
+
+## [0.44.0] - 2026-12-05
+
+### Added
+
+- Ficha do cliente com contatos adicionais rotulados (WhatsApp, fixo, financeiro e outros).
+- Data opcional nas observações de atenção, que cria um lembrete em Alertas.
+
+## [0.43.1] - 2026-12-05
+
+### Fixed
+
+- A lista de clientes deixa de contar como vencidas as cobranças de serviços pausados, como o
+  painel já fazia (ADR-0015). Nova migration da view `client_directory`, coberta por pgTAP.
+
+## [0.43.0] - 2026-12-05
+
+### Added
+
+- Busca de clientes e empresas/marcas ignora acentos ("sergio" acha "Sérgio"), também na busca
+  relacionada das listas e no aviso de cadastro duplicado (extensão `unaccent` e coluna gerada
+  `search_text`).
+
+## [0.42.0] - 2026-12-05
+
+### Added
+
+- Aviso de possível duplicidade ao criar cliente ou empresa/marca (nome, e-mail, telefone, site,
+  CPF/CNPJ), inclusive em empresas de outros clientes; salva só depois da confirmação.
+- Domínios: "Renovado por 1 ano" avança o vencimento em um clique, sem renovar duas vezes por
+  engano.
+
+### Fixed
+
+- Busca de clientes encontra documento e telefone sem pontuação.
+- Cobranças: baixa repetida avisa que a cobrança já estava recebida.
+- Anexos: o registro sai antes do arquivo; falha na limpeza vira aviso.
+- Salvar as configurações da empresa não desfaz mais a antecedência dos alertas alterada no
+  Perfil.
+
+## [0.41.4] - 2026-12-05
+
+### Fixed
+
+- Importação: os avisos da prévia apontam a aba e a linha reais da planilha, e linhas em branco
+  no CSV não deslocam mais a numeração.
+- Importação: receita, verba de mídia ou adicional negativos são recusados em cobranças e
+  serviços, em vez de virarem valor positivo; despesa com sinal de menos é aceita com aviso.
+- Histórico: a busca pelo nome encontra a atividade de clientes arquivados e avisa quando o
+  resultado pode estar incompleto.
+
+## [0.41.3] - 2026-12-05
+
+### Security
+
+- `minimatch` 11.0.10, que corrige um alerta de dependência de gravidade baixa.
+
+## [0.41.2] - 2026-12-05
+
+### Fixed
+
+- O painel deixa de contar cobranças de serviço pausado como alerta, e a divisão entre atrasados
+  e a vencer sai da lista de Alertas e soma o total.
+- A busca encontra clientes arquivados e avisa quando o resultado está incompleto.
+
+### Changed
+
+- Índices para três chaves estrangeiras compostas.
+
+## [0.41.1] - 2026-12-05
+
+### Fixed
+
+- Vínculo com item arquivado do catálogo aparece na edição do serviço.
+- Busca pela razão social da empresa/marca em Cobranças, Despesas e Domínios.
+- O painel informa a janela real dos itens a vencer.
+
+## [0.41.0] - 2026-12-05
+
+### Added
+
+- Edição do serviço do cliente permite trocar ou remover o vínculo com o catálogo.
+
+## [0.40.1] - 2026-12-05
+
+### Fixed
+
+- A migration que renomeia as cobranças pendentes junto com o serviço autoriza antes de travar a
+  linha.
+
+## [0.40.0] - 2026-12-05
+
+### Added
+
+- Renomear um serviço do cliente renomeia também as cobranças pendentes dele.
+- A busca da lista de clientes encontra marcas, descrição e links.
+
+### Fixed
+
+- Clientes mostra um erro, e não uma página 404, quando a consulta falha.
+- Campos de número inteiro não corrigem mais o valor enquanto ele é digitado.
+- O painel mostra o mesmo total de alertas abertos da central.
+- O selo de cortesia fica separado do botão de confirmar.
+- Gerenciadores de senha deixam de preencher os campos de busca.
+
+## [0.39.2] - 2026-12-04
+
+### Fixed
+
+- Ciclo de R$ 0 fica fora do contador e das listas de vencidas do painel e do cartão do cliente,
+  e os lembretes do WhatsApp ignoram cobranças de valor zero.
+
+## [0.39.1] - 2026-12-04
+
+### Fixed
+
+- O valor que vem de antes do período, no painel, é calculado em centavos.
+- Ciclo de cortesia de R$ 0 aparece neutro no cartão do serviço, na lista e nos alertas.
+- Links repetidos na ficha do cliente não duplicam chaves.
+
+## [0.39.0] - 2026-12-04
+
+### Added
+
+- Clientes: campo "Descrição e acordos", separado das observações de atenção.
+- Cobranças: ciclo de R$ 0 aparece como "A confirmar" e é confirmado com um clique.
+- Serviços: atalho de cortesia e promoção encerrada como nota discreta.
+- Comissão: limite e percentual lembrados por cliente.
+
+### Changed
+
+- Botão flutuante de acessibilidade menor dentro do sistema.
+
+## [0.38.0] - 2026-12-04
+
+### Changed
+
+- Painel: "Receita própria pendente" inclui cobranças vencidas de meses anteriores e mostra
+  quanto vem de antes do período.
+- Clientes: o cartão mostra dois contatos e guarda o resto em "Mais".
+- Serviços: ciclo vencido e não pago aparece como em atraso, e a observação do serviço fica
+  visível no cartão.
+
+## [0.37.0] - 2026-12-04
+
+### Added
+
+- Cobranças → Conciliar extrato: lê o OFX do banco no navegador, sugere a cobrança de cada
+  entrada e dá baixa só no que for confirmado. Só valor exato vira sugestão, e a pré-marcação
+  exige nome ou CPF/CNPJ do pagador, data coerente e nenhum concorrente.
+- Pagamento já registrado não é sugerido de novo, e o servidor confere valor e situação de cada
+  cobrança antes da baixa.
+
+## [0.36.0] - 2026-12-04
+
+### Added
+
+- Cadastro do cliente com CPF/CNPJ (dígitos verificadores conferidos), responsável e endereço de
+  faturamento, exibidos na ficha.
+
+### Fixed
+
+- Calendários com linhas ARIA, navegação por setas, nome de dia legível e foco devolvido ao
+  campo ao escolher ou fechar.
+- Botão de notificações com nome acessível coerente com o selo visível.
+- O seletor de período rola acima da navegação fixa no celular.
+
+## [0.35.0] - 2026-12-04
+
+### Added
+
+- Intervalo personalizado no painel, com seletor acessível por teclado.
+- Links extras e rótulos padronizados na ficha do cliente.
+
+## [0.34.1] - 2026-12-04
+
+### Fixed
+
+- A calculadora de comissão fica mais rígida, e a entrada não pode se sobrepor ao primeiro
+  ciclo.
+
+## [0.34.0] - 2026-12-04
+
+### Added
+
+- Entrada opcional ao aplicar um serviço e calculadora de comissão sobre o excedente.
+
+### Changed
+
+- Campos de texto crescem com o conteúdo, e o botão de acessibilidade não cobre mais ações.
+
+## [0.33.1] - 2026-12-04
+
+### Fixed
+
+- O preenchimento automático do navegador não troca mais o nome do cliente pelo do usuário.
+
+## [0.33.0] - 2026-12-03
+
+### Added
+
+- Ao receber uma cobrança, dá para registrar um valor adicional (comissão, bônus, reembolso)
+  como receita própria ou repasse. Ele vira um lançamento à parte, já pago e ligado à cobrança de
+  origem; a cobrança quitada não muda (ADR-0030).
+- A central de alertas mostra os avisos de comprovante.
+
+## [0.32.0] - 2026-12-03
+
+### Added
+
+- A foto de perfil aparece no botão do perfil, no topo de todas as telas; sem foto continuam as
+  iniciais.
+
+## [0.31.1] - 2026-12-03
+
+### Removed
+
+- Função `convert_manual_alert_to_expense`, helpers, tipos, mensagens e regras CSS sem uso.
+
+## [0.31.0] - 2026-12-03
+
+### Added
+
+- A baixa de despesa pergunta a forma de pagamento, e a despesa paga a mostra. As formas são as
+  mesmas das cobranças.
+
+### Changed
+
+- Seletor de arquivo em português no comprovante, na nota fiscal, na baixa de despesa e na foto
+  de perfil.
+
+## [0.30.1] - 2026-12-03
+
+### Fixed
+
+- Seções do perfil e das configurações não passam mais da largura do celular.
+
+## [0.30.0] - 2026-12-03
+
+### Added
+
+- Central de alertas com um único "Criar": lembrete, despesa ou cobrança.
+- Nota fiscal opcional ao pagar despesa, inclusive pela central.
+- Lembretes da ficha do cliente podem ser resolvidos e excluídos ali.
+
+### Changed
+
+- "Transformar em despesa" sai da interface, e a edição do lembrete não mexe em valores.
+- Calendário inteiro dentro dos diálogos e ações da central com a mesma largura.
+
+## [0.29.0] - 2026-12-02
+
+### Security
+
+- Funções privilegiadas filtram pelo workspace antes de travar a linha; id de outro workspace
+  responde como inexistente.
+- CSP com nonce por pedido, sem `'unsafe-inline'` em `script-src`.
+- A importação recusa `.xlsx` que descompacta além de 64 MB.
+- Testes pgTAP de isolamento entre workspaces para as funções que não tinham.
+- Política de segurança com canal de relato privado e riscos residuais.
+
+## [0.28.0] - 2026-12-02
+
+### Added
+
+- Troca e remoção da foto de perfil, em bucket privado com acesso só do próprio usuário.
+
+## [0.27.0] - 2026-12-02
+
+### Added
+
+- Lembretes viram despesa pelo mesmo formulário de despesa, numa única operação no banco
+  (ADR-0029).
+
+### Fixed
+
+- As listas dos seletores passam por cima do restante da página e cabem na tela.
+
+## [0.26.1] - 2026-12-02
+
+### Fixed
+
+- A troca de senha aceita a sessão recém-aberta por link de e-mail (recuperação, código ou link
+  mágico) quando o cookie assinado não existe.
+
+## [0.26.0] - 2026-12-02
+
+### Changed
+
+- Agenda recorrente sem lacunas: cancelar, pausar, retomar ou quitar fora de ordem não deixa
+  serviço ativo sem cobrança (ADR-0028).
+- Cobranças pagas ficam imutáveis também pela API.
+- WhatsApp em lotes seguros, com o token da Meta no Vault.
+- Listas completas e resolução atômica de lembretes.
+
+### Security
+
+- A troca de senha sem a senha atual exige recuperação recente.
+
+## [0.25.3] - 2026-12-01
+
+### Fixed
+
+- Lembrete por WhatsApp sem confirmação da Meta não é reenviado.
+
+### Removed
+
+- Quitação em lote sem uso na API, que não agendava o próximo ciclo.
+
+## [0.25.2] - 2026-12-01
+
+### Fixed
+
+- Cobranças de serviço e despesas mensais mantêm o vencimento dos dias 29, 30 e 31 depois de um
+  mês curto; remarcar a data recomeça a série no novo dia (ADR-0027). Vencimentos existentes não
+  mudam.
+
+## [0.25.1] - 2026-12-01
+
+### Fixed
+
+- Lembretes recorrentes mantêm o dia original, e adiar não desloca a série.
+- A limpeza do workspace cobre empresas, marcas e lembretes.
+- Transferir ou consolidar cliente leva lembretes e histórico do WhatsApp.
+- A importação aceita CSV do Excel em português, e o modelo volta a ser publicado.
+- A busca aceita vírgula, parênteses e aspas.
+- O WhatsApp não mistura workspaces e não abandona envios depois de uma falha.
+
+## [0.25.0] - 2026-12-01
+
+### Added
+
+- Novas repetições de lembrete: a cada 2 semanas, 2, 3 e 6 meses.
+- Lembretes avulsos podem ser editados e excluídos na central de alertas.
+- A ficha do cliente lista os lembretes dele e permite criar um novo já vinculado.
+
+### Changed
+
+- Alertas e reajustes abrem e destacam o registro certo.
+- Lembretes pelo WhatsApp viraram um painel recolhido no fim da ficha.
+
+## [0.24.1] - 2026-12-01
+
+### Security
+
+- `cross-spawn` atualizado para 7.1.2.
+
+## [0.24.0] - 2026-12-01
+
+### Fixed
+
+- A imagem de cabeçalho dos lembretes do WhatsApp é publicada em endereço https.
+
 ## [0.23.0] - 2026-11-23
 
 ### Changed
@@ -434,7 +881,6 @@ projeto. O versionamento segue SemVer.
 ### Security
 
 - Gates de qualidade, isolamento de banco e fluxo autenticado verdes na publicação.
-
 
 ## [0.6.1] - 2026-08-24
 
