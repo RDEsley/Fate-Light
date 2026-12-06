@@ -22,6 +22,8 @@ export type ClientSummaryCardProps = {
   links: unknown;
   name: string;
   notes: string | null;
+  /** Valor bruto vencido, o que o cliente deve. */
+  overdueAmount: number;
   overdueCharges: number;
   /** Tempo desde o primeiro pagamento; `null` enquanto o cliente não pagou nada. */
   partnership: Partnership | null;
@@ -49,6 +51,7 @@ export function ClientSummaryCard({
   links,
   name,
   notes,
+  overdueAmount,
   overdueCharges,
   partnership,
   phone,
@@ -179,12 +182,13 @@ export function ClientSummaryCard({
           ) : null}
           {overdueCharges ? (
             <Link
-              aria-label={`${countLabel(overdueCharges, "vencida", "vencidas")}: cobrança(s) em atraso. Abrir pendentes`}
+              aria-label={`${countLabel(overdueCharges, "vencida", "vencidas")}, ${formatCurrency(overdueAmount)} em atraso. Abrir vencidas`}
               className="client-card-signal is-critical"
-              href={`/cobrancas?clientId=${clientId}&state=pending`}
-              title={`${overdueCharges} cobrança(s) vencida(s)`}
+              href={`/cobrancas?clientId=${clientId}&state=overdue`}
+              title={`${overdueCharges} cobrança(s) vencida(s), ${formatCurrency(overdueAmount)} em atraso`}
             >
-              <Icon name="alert" /> {countLabel(overdueCharges, "vencida", "vencidas")}
+              <Icon name="alert" /> {countLabel(overdueCharges, "vencida", "vencidas")} ·{" "}
+              {formatCurrency(overdueAmount)}
             </Link>
           ) : null}
           {expiringDomains ? (

@@ -7,8 +7,11 @@ const clientQuerySchema = z.object({
   state: z
     .enum(["all", "budget", "pending", "active", "inactive", "blacklist", "archived"])
     .catch("all"),
-  /** `entities` recorta a lista nos clientes que já têm empresa/marca cadastrada. */
-  view: z.enum(["all", "entities"]).catch("all"),
+  /**
+   * `entities` recorta a lista nos clientes que já têm empresa/marca cadastrada; `overdue`, nos
+   * que têm cobrança vencida, com quem deve mais primeiro.
+   */
+  view: z.enum(["all", "entities", "overdue"]).catch("all"),
 });
 
 export function parseClientQuery(parameters: Record<string, string | undefined>) {

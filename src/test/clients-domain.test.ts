@@ -234,6 +234,9 @@ describe("client domain boundaries", () => {
     expect(clientListHref(parseClientQuery({ view: "entities" }), 2)).toBe(
       "/clientes?view=entities&page=2",
     );
+    expect(clientListHref(parseClientQuery({ view: "overdue" }), 2)).toBe(
+      "/clientes?view=overdue&page=2",
+    );
     expect(parseClientQuery({ page: "inválida", state: "forjado" })).toMatchObject({
       page: 1,
       state: "all",

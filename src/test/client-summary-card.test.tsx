@@ -22,6 +22,7 @@ const baseProps = {
   links: [],
   name: "Padaria do João",
   notes: "Prefere Pix",
+  overdueAmount: 1350,
   overdueCharges: 1,
   partnership: {
     text: "Parceria há 1 ano e 2 meses",
@@ -50,10 +51,10 @@ describe("ClientSummaryCard", () => {
       "href",
       `/clientes/${clientId}#empresas`,
     );
-    expect(screen.getByRole("link", { name: /vencida/i })).toHaveAttribute(
-      "href",
-      `/cobrancas?clientId=${clientId}&state=pending`,
-    );
+    // Leva às vencidas, não a todas as pendentes, e diz quanto está em atraso.
+    const overdue = screen.getByRole("link", { name: /vencida/i });
+    expect(overdue).toHaveAttribute("href", `/cobrancas?clientId=${clientId}&state=overdue`);
+    expect(overdue).toHaveTextContent(/1 vencida · R\$\s1\.350,00/);
     expect(screen.getByRole("link", { name: /domínio/i })).toHaveAttribute(
       "href",
       `/dominios?clientId=${clientId}&state=expiring`,
