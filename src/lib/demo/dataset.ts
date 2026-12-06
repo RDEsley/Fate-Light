@@ -205,6 +205,24 @@ export function buildDemoDataset(today: string) {
     website: null,
   }));
 
+  // Contatos adicionais da ficha: telefones e e-mails só em faixas reservadas a exemplo.
+  const clientContacts: Row<"client_contacts">[] = [
+    { email: null, name: "Ana Exemplo", phone: "(11) 98888-1011", role: "WhatsApp" },
+    {
+      email: "financeiro@paodourado.example",
+      name: "Carlos do financeiro",
+      phone: null,
+      role: "Financeiro",
+    },
+  ].map((contact, index) => ({
+    ...audit,
+    ...contact,
+    archived_at: null,
+    client_id: client(1),
+    id: id(13, index + 1),
+    is_primary: false,
+  }));
+
   const catalogItem = (
     index: number,
     name: string,
@@ -899,6 +917,7 @@ export function buildDemoDataset(today: string) {
     activity_events: activityEvents,
     charges,
     client_directory: clientDirectory,
+    client_contacts: clientContacts,
     client_entities: clientEntities,
     client_services: clientServices,
     clients,

@@ -10,6 +10,10 @@ const messages: Record<string, string> = {
     "Cliente consolidado. Serviços, cobranças, despesas e domínios agora vivem sob a nova empresa/marca.",
   "client-data-transferred":
     "Dados transferidos. Serviços, cobranças, despesas, domínios, contatos e empresas/marcas agora estão no cliente de destino.",
+  "contact-archived": "Contato removido da ficha. O histórico de alterações continua guardado.",
+  "contact-created": "Contato adicionado.",
+  "contact-error": "Não foi possível salvar o contato.",
+  "contact-updated": "Contato atualizado.",
   created: "Cliente criado com segurança.",
   "entities-error":
     "Cliente criado, mas as empresas e marcas não puderam ser salvas. Cadastre-as em Editar cliente.",
