@@ -14,6 +14,15 @@ const messages: Record<string, string> = {
   "contact-created": "Contato adicionado.",
   "contact-error": "Não foi possível salvar o contato.",
   "contact-updated": "Contato atualizado.",
+  "contract-archived": "Contrato arquivado. O registro e o anexo continuam guardados.",
+  "contract-created": "Contrato adicionado.",
+  "contract-document-error":
+    "Contrato salvo, mas o anexo não foi enviado. Edite o contrato e anexe de novo.",
+  "contract-document-missing": "Não foi possível abrir o anexo deste contrato.",
+  "contract-error": "Não foi possível salvar o contrato.",
+  "contract-reminder-error":
+    "Contrato salvo, mas o lembrete do fim não foi criado. Crie-o em Alertas.",
+  "contract-updated": "Contrato atualizado.",
   created: "Cliente criado com segurança.",
   "created-with-reminder": "Cliente criado. O lembrete da observação já está em Alertas.",
   "notes-reminder-error":
@@ -102,7 +111,9 @@ export function ClientStatusMessage({ status }: { status?: string }) {
   const proofOnlyFailed =
     status === "paid-proof-error" ||
     status === "service-created-entry-failed" ||
-    status === "notes-reminder-error";
+    status === "notes-reminder-error" ||
+    status === "contract-document-error" ||
+    status === "contract-reminder-error";
   const isError =
     !proofOnlyFailed &&
     (status?.includes("error") ||

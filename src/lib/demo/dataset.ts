@@ -223,6 +223,27 @@ export function buildDemoDataset(today: string) {
     is_primary: false,
   }));
 
+  // Um contrato fictício que termina em breve, para a ficha mostrar o aviso.
+  const clientContracts: Row<"client_contracts">[] = [
+    {
+      ...audit,
+      archived_at: null,
+      auto_renews: true,
+      client_id: client(1),
+      document_mime: null,
+      document_path: null,
+      document_size: null,
+      ends_on: day(20),
+      id: id(14, 1),
+      minimum_term: "6 meses",
+      notes: "Reajuste anual pelo IPCA.",
+      reminder_alert_id: null,
+      starts_on: day(-345),
+      termination_fee: "1 mensalidade",
+      title: "Gestão de tráfego pago",
+    },
+  ];
+
   const catalogItem = (
     index: number,
     name: string,
@@ -918,6 +939,7 @@ export function buildDemoDataset(today: string) {
     charges,
     client_directory: clientDirectory,
     client_contacts: clientContacts,
+    client_contracts: clientContracts,
     client_entities: clientEntities,
     client_services: clientServices,
     clients,
