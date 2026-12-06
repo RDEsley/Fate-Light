@@ -1837,6 +1837,42 @@ summary::-webkit-details-marker {
   font-size: 0.68rem;
 }
 
+/* Categoria da despesa (ADR-0034): opção com o "x" de remover ao lado, fora do botão. */
+.category-field__item {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.category-field__choice[aria-pressed="true"] {
+  background: var(--brand-soft);
+  font-weight: 800;
+}
+
+.category-field__remove,
+.category-field__toggle {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  place-items: center;
+  border-radius: 0.65rem;
+  color: var(--muted);
+}
+
+.category-field__remove:hover:not(:disabled) {
+  background: var(--negative-soft);
+  color: var(--negative);
+}
+
+.category-field__toggle:hover {
+  color: var(--brand-strong);
+}
+
+.category-field__remove:disabled {
+  opacity: 0.5;
+}
+
 .client-combobox__avatar {
   display: grid;
   width: 1.9rem;

@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+import {
+  expenseCategoryNameMax,
+  isDefaultExpenseCategory,
+  normalizeExpenseCategory,
+} from "./expense-categories";
 import { billingFrequencyValues } from "./recurrence";
 
 /**
@@ -200,17 +205,30 @@ export const chargeEditSchema = z
     path: ["companyRevenue"],
   });
 
-const expenseCategory = z.enum([
-  "tools",
-  "artificial_intelligence",
-  "agents",
-  "staff_contractors",
-  "domains",
-  "hosting",
-  "software",
-  "marketing",
-  "other",
-]);
+/**
+ * Categoria padrão ou nome próprio (ADR-0034). O texto chega normalizado: "hospedagem" vira o
+ * código `hosting` e o nome novo ganha a primeira letra maiúscula.
+ */
+const expenseCategory = z
+  .string()
+  .transform(normalizeExpenseCategory)
+  .pipe(
+    z
+      .string()
+      .min(1, "Escolha ou digite uma categoria.")
+      .refine(
+        (value) => isDefaultExpenseCategory(value) || value.length >= 2,
+        "Use pelo menos 2 caracteres na categoria.",
+      )
+      .refine(
+        (value) => value.length <= expenseCategoryNameMax,
+        `Use até ${expenseCategoryNameMax} caracteres na categoria.`,
+      )
+      .refine(
+        (value) => isDefaultExpenseCategory(value) || /^[\p{L}\p{N}]/u.test(value),
+        "Comece a categoria com uma letra ou número.",
+      ),
+  );
 
 /** Edição de despesa a pagar: só o que corrige o lançamento, sem mudar sua natureza. */
 export const expenseEditSchema = z.object({
