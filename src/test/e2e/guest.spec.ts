@@ -78,6 +78,14 @@ test.describe("modo visitante", () => {
     await expect.poll(() => rows.count()).toBeGreaterThan(inPeriod);
   });
 
+  test("o painel projeta entradas e saídas dos próximos três meses", async ({ page }) => {
+    const forecast = page.getByRole("region", { name: "Previsão de caixa" });
+    await expect(forecast.locator(".cash-forecast__month")).toHaveCount(3);
+    await expect(forecast.getByText(/\(a partir de hoje\)/)).toBeVisible();
+    // Os serviços fictícios ativos geram ciclos que ainda não são cobranças.
+    await expect(forecast.getByText(/Ainda não lançado/).first()).toBeVisible();
+  });
+
   test("exporta em CSV as cobranças que a tela mostra, com o mesmo período", async ({ page }) => {
     await page.getByRole("link", { name: /Receita própria recebida/ }).click();
     await expect(page).toHaveURL(/\/cobrancas\?state=paid&from=/);

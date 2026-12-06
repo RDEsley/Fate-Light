@@ -6067,6 +6067,95 @@ summary.action-row__head {
   color: var(--muted);
 }
 
+/* Previsão de caixa do painel: um cartão por mês, lado a lado a partir do tablet. */
+.cash-forecast {
+  display: grid;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  list-style: none;
+}
+
+.cash-forecast__month {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+  padding: 0.9rem 1rem;
+}
+
+.cash-forecast__month h3 {
+  margin: 0 0 0.6rem;
+  font-size: 0.9rem;
+  font-weight: 900;
+}
+
+.cash-forecast__month dl {
+  display: grid;
+  margin: 0;
+  gap: 0.3rem;
+}
+
+.cash-forecast__month dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.cash-forecast__month dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.cash-forecast__month dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.cash-forecast__month dd[data-tone="positive"] {
+  color: var(--positive);
+}
+
+.cash-forecast__month dd[data-tone="negative"] {
+  color: var(--negative);
+}
+
+.cash-forecast__balance {
+  margin-top: 0.2rem;
+  border-top: 1px dashed var(--line);
+  padding-top: 0.45rem;
+}
+
+.cash-forecast__balance dd {
+  font-size: 1.1rem;
+  font-weight: 900;
+}
+
+.cash-forecast__note {
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.cash-forecast__outside {
+  display: flex;
+  align-items: flex-start;
+  margin: 0.9rem 0 0;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.cash-forecast__outside a {
+  color: var(--foreground);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .attention-agenda__list {
   margin: 0;
   padding: 0;

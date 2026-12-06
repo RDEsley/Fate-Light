@@ -17,12 +17,14 @@ import { getAttentionItems, preloadAttentionItems } from "@/features/alerts/atte
 import { toAlertRows } from "@/features/alerts/board";
 import { attentionBreakdown, describeAttentionBreakdown } from "@/features/alerts/breakdown";
 import { agendaMoney } from "@/features/dashboard/agenda-money";
+import { cashForecast } from "@/features/dashboard/forecast";
 import { recentMonths, trendPoint } from "@/features/dashboard/trend";
 import { persistedToCents } from "@/features/mvp/money";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 import { AttentionAgenda } from "./attention-agenda";
+import { CashForecastPanel } from "./cash-forecast";
 import { FinancialPrivacy } from "./financial-privacy";
 import { PeriodRangePicker } from "./period-range-picker";
 import { TrendChart } from "./trend-chart";
@@ -96,6 +98,51 @@ export default async function DashboardPage({
         .range(from, to),
     ),
   ]);
+  // Previsão de caixa: pendentes, serviços ativos e despesas que fazem parte de série ativa.
+  // Leitura pura; a projeção é calculada aqui e nada é gravado (ADR-0035).
+  const forecastRequest = Promise.all([
+    fetchAllRows((from, to) =>
+      context.supabase
+        .from("charges")
+        .select(
+          "id, due_date, company_revenue, additional_fee, additional_fee_is_revenue, billing_day, client_service_id, client_services(status)",
+        )
+        .eq("workspace_id", context.workspaceId)
+        .eq("status", "pending")
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllRows((from, to) =>
+      context.supabase
+        .from("client_services")
+        .select(
+          "id, status, billing_type, next_due_date, company_revenue, additional_fee, additional_fee_is_revenue, promotional_price, promotional_cycles, promotional_cycles_used, clients(commercial_status)",
+        )
+        .eq("workspace_id", context.workspaceId)
+        .eq("status", "active")
+        .neq("billing_type", "single")
+        .order("id")
+        .range(from, to),
+    ),
+    // Pendentes e séries ativas em duas consultas: a pendente de uma série vem nas duas e é
+    // juntada pelo `id` abaixo, para não ser contada duas vezes.
+    ...[
+      { column: "status", value: "pending" },
+      { column: "recurrence_active", value: true },
+    ].map(({ column, value }) =>
+      fetchAllRows((from, to) =>
+        context.supabase
+          .from("expenses")
+          .select(
+            "id, amount, due_date, status, billing_day, recurrence_group_id, recurrence_active, recurrence_frequency",
+          )
+          .eq("workspace_id", context.workspaceId)
+          .eq(column, value)
+          .order("id")
+          .range(from, to),
+      ),
+    ),
+  ]);
   const [
     { data: summary, error: summaryError },
     { data: openSummary, error: openSummaryError },
@@ -130,10 +177,29 @@ export default async function DashboardPage({
   // O número do topo é o mesmo da tela Alertas (e do sino): antes o painel somava só
   // vencidos e os próximos 7 dias, sem lembretes nem reajustes, e os dois números divergiam.
   // A busca já foi disparada por preloadAttentionItems; aqui só reaproveita o resultado.
-  const [attention, [agendaCharges, agendaExpenses]] = await Promise.all([
-    getAttentionItems(context),
-    agendaRequest,
-  ]);
+  const [
+    attention,
+    [agendaCharges, agendaExpenses],
+    [forecastCharges, forecastServices, pendingExpenses, seriesExpenses],
+  ] = await Promise.all([getAttentionItems(context), agendaRequest, forecastRequest]);
+  const forecastError = Boolean(
+    forecastCharges.error ||
+    forecastServices.error ||
+    pendingExpenses.error ||
+    seriesExpenses.error,
+  );
+  const forecast = forecastError
+    ? null
+    : cashForecast({
+        charges: forecastCharges.data,
+        expenses: [
+          ...new Map(
+            [...pendingExpenses.data, ...seriesExpenses.data].map((row) => [row.id, row]),
+          ).values(),
+        ],
+        services: forecastServices.data,
+        today,
+      });
   const money =
     agendaCharges.error || agendaExpenses.error
       ? null
@@ -147,7 +213,7 @@ export default async function DashboardPage({
   const agendaRows = toAlertRows(attention.items, today).filter(
     (row) => row.bucket === "overdue" || row.bucket === "week",
   );
-  const hasError = Boolean(summaryError || openSummaryError || trendError);
+  const hasError = Boolean(summaryError || openSummaryError || trendError || forecastError);
   // Os cartões abrem a lista no mesmo recorte que somaram. "Todo o período" não tem início, e o
   // pendente é "aberto até o fim do período", sem início também.
   const periodQuery = period === "all" ? "" : `&from=${start}&to=${end}`;
@@ -247,6 +313,8 @@ export default async function DashboardPage({
             prominent
           />
         </section>
+
+        {forecast ? <CashForecastPanel forecast={forecast} /> : null}
 
         <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(20rem,.65fr)]">
           <TrendChart mediaPeriodCents={mediaPeriodCents} points={trend} />
