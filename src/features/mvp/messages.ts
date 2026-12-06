@@ -112,6 +112,9 @@ export function databaseErrorMessage(error: { code?: string; message?: string } 
   if (raw.includes("active workspace owner required")) {
     return "Sua sessão perdeu a permissão para esta ação. Entre novamente.";
   }
+  if (raw.includes("recurring service charge requires a due date")) {
+    return "Cobrança de serviço recorrente precisa de vencimento: é dele que sai o próximo ciclo.";
+  }
   if (raw.includes("charges_values_check")) {
     return "Os valores da cobrança não podem ser negativos.";
   }

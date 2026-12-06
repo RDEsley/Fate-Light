@@ -20,6 +20,11 @@ import { decodeStatement, maxStatementBytes, parseOfx } from "@/features/reconci
 import { SubmitButton } from "../../_components/submit-button";
 import { settleStatementMatches } from "./actions";
 
+/** Cobrança sem data prevista (ADR-0032) também pode ser conciliada; só não tem vencimento. */
+function dueNote(dueDate: string | null) {
+  return dueDate ? `vence ${formatDatePtBr(dueDate)}` : "sem data prevista";
+}
+
 type Choice = { chargeId: string; checked: boolean };
 
 type Reading = {
@@ -210,7 +215,7 @@ export function StatementReconciler({
                     cells={
                       <RecordCell
                         label="Cobrança"
-                        note={charge ? `vence ${formatDatePtBr(charge.dueDate)}` : undefined}
+                        note={charge ? dueNote(charge.dueDate) : undefined}
                       >
                         {charge ? charge.clientName : "—"}
                       </RecordCell>
@@ -331,8 +336,11 @@ function MatchDetails({
     <div className="grid gap-3 text-sm">
       {chosen ? (
         <p>
-          Paga <strong>{chosen.description}</strong> de {chosen.clientName}, com vencimento em{" "}
-          {formatDatePtBr(chosen.dueDate)}.
+          Paga <strong>{chosen.description}</strong> de {chosen.clientName},{" "}
+          {chosen.dueDate
+            ? `com vencimento em ${formatDatePtBr(chosen.dueDate)}`
+            : "sem data prevista"}
+          .
         </p>
       ) : null}
       {match.duplicateOf ? (
@@ -372,8 +380,7 @@ function MatchDetails({
               if (!charge) return null;
               return (
                 <option key={candidate.chargeId} value={candidate.chargeId}>
-                  {charge.clientName} · {charge.description} · vence{" "}
-                  {formatDatePtBr(charge.dueDate)}
+                  {charge.clientName} · {charge.description} · {dueNote(charge.dueDate)}
                   {candidate.nameScore ? " · nome confere" : ""}
                 </option>
               );

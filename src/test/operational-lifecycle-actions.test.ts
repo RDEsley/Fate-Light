@@ -39,6 +39,7 @@ import {
   reactivateDomain,
   renewDomain,
   restoreServiceCycle,
+  restoreSingleServiceCharges,
   setClientServiceState,
 } from "@/app/_actions/mvp";
 import { initialActionState } from "@/lib/forms/action-state";
@@ -333,6 +334,65 @@ describe("operational lifecycle actions", () => {
 
     await expect(deleteOperationalRecord(formData)).rejects.toThrow(
       `REDIRECT:/clientes/${clientId}?status=deleted`,
+    );
+  });
+
+  it("exclui todas as parcelas pendentes quando a escolha pede", async () => {
+    lifecycleMocks.rpc.mockResolvedValue({
+      data: { deleted: 3, service_removed: false, status: "deleted" },
+      error: null,
+    });
+    const formData = new FormData();
+    formData.set("clientId", clientId);
+    formData.set("id", recordId);
+    formData.set("recordType", "charge");
+    formData.set("scope", "installments");
+
+    await expect(deleteOperationalRecord(formData)).rejects.toThrow(
+      `REDIRECT:/clientes/${clientId}?status=installments-deleted`,
+    );
+    expect(lifecycleMocks.rpc).toHaveBeenCalledTimes(1);
+    expect(lifecycleMocks.rpc).toHaveBeenCalledWith("delete_pending_installments", {
+      p_charge_id: recordId,
+    });
+  });
+
+  it("avisa quando as parcelas levaram o serviço junto ou foram barradas", async () => {
+    const formData = new FormData();
+    formData.set("id", recordId);
+    formData.set("recordType", "charge");
+    formData.set("scope", "installments");
+
+    lifecycleMocks.rpc.mockResolvedValue({
+      data: { deleted: 4, service_removed: true, status: "deleted" },
+      error: null,
+    });
+    await expect(deleteOperationalRecord(formData)).rejects.toThrow(
+      "REDIRECT:/cobrancas?status=installments-deleted-service",
+    );
+
+    lifecycleMocks.rpc.mockResolvedValue({ data: { status: "blocked" }, error: null });
+    await expect(deleteOperationalRecord(formData)).rejects.toThrow(
+      "REDIRECT:/cobrancas?status=delete-blocked",
+    );
+  });
+
+  it("recria as parcelas de uma venda única que ficou sem cobrança", async () => {
+    const formData = new FormData();
+    formData.set("clientId", clientId);
+    formData.set("id", recordId);
+
+    lifecycleMocks.rpc.mockResolvedValue({ data: "restored", error: null });
+    await expect(restoreSingleServiceCharges(formData)).rejects.toThrow(
+      `REDIRECT:/clientes/${clientId}?status=service-charges-restored`,
+    );
+    expect(lifecycleMocks.rpc).toHaveBeenCalledWith("restore_single_service_charges", {
+      p_service_id: recordId,
+    });
+
+    lifecycleMocks.rpc.mockResolvedValue({ data: "blocked", error: null });
+    await expect(restoreSingleServiceCharges(formData)).rejects.toThrow(
+      `REDIRECT:/clientes/${clientId}?status=service-charges-blocked`,
     );
   });
 

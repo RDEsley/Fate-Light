@@ -223,6 +223,7 @@ export function CheckboxField({
   defaultChecked,
   fieldKey,
   name,
+  onCheckedChange,
   required = false,
   value,
 }: {
@@ -232,6 +233,8 @@ export function CheckboxField({
   /** Chave do erro quando o `name` se repete (uma caixa por documento, por exemplo). */
   fieldKey?: string;
   name: string;
+  /** Para quem precisa reagir à marcação, como um campo que se desliga junto. */
+  onCheckedChange?: (checked: boolean) => void;
   required?: boolean;
   value?: string;
 }) {
@@ -247,7 +250,10 @@ export function CheckboxField({
           data-field={fieldKey}
           defaultChecked={defaultChecked}
           name={name}
-          onChange={feedback.clear}
+          onChange={(event) => {
+            feedback.clear();
+            onCheckedChange?.(event.target.checked);
+          }}
           required={required}
           type="checkbox"
           value={value}

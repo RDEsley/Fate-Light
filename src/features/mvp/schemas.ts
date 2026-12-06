@@ -163,13 +163,19 @@ export const chargeSchema = z
     clientId: identifierSchema,
     companyRevenue: moneyFromForm,
     description: z.string().trim().min(2).max(200),
-    dueDate: z.string().date(),
+    /** Nulo: sem data prevista (ADR-0032). */
+    dueDate: z.string().date().nullable(),
     mediaBudget: moneyFromForm,
     notes: optionalText(5000),
     paymentMethod: optionalText(80),
   })
   .refine((value) => value.companyRevenue + value.mediaBudget + value.additionalFee > 0, {
     path: ["companyRevenue"],
+  })
+  // "Já paga" usa o vencimento como data do pagamento: sem data não há o que registrar.
+  .refine((value) => !value.alreadyPaid || value.dueDate !== null, {
+    message: "Cobrança já paga precisa da data do pagamento.",
+    path: ["dueDate"],
   })
   .refine((value) => !value.alreadyPaid || value.paymentMethod.length >= 2, {
     path: ["paymentMethod"],
@@ -185,7 +191,7 @@ export const chargeEditSchema = z
     additionalFeeIsRevenue: additionalFeeNature,
     companyRevenue: moneyFromForm,
     description: z.string().trim().min(2).max(200),
-    dueDate: z.string().date(),
+    dueDate: z.string().date().nullable(),
     id: identifierSchema,
     mediaBudget: moneyFromForm,
     notes: optionalText(5000),

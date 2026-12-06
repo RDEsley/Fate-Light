@@ -13,8 +13,14 @@ describe("demo dataset", () => {
     const { data } = setup();
 
     const pending = data.charges.filter((charge) => charge.status === "pending");
-    expect(pending.some((charge) => charge.due_date < today)).toBe(true);
-    expect(pending.some((charge) => charge.due_date > today)).toBe(true);
+    expect(pending.some((charge) => charge.due_date !== null && charge.due_date < today)).toBe(
+      true,
+    );
+    expect(pending.some((charge) => charge.due_date !== null && charge.due_date > today)).toBe(
+      true,
+    );
+    // Sem data prevista (ADR-0032) também aparece na demonstração.
+    expect(pending.some((charge) => charge.due_date === null)).toBe(true);
     // O painel abre no mês corrente: precisa haver pagamento registrado hoje.
     expect(data.charges.some((charge) => charge.paid_at?.startsWith(today))).toBe(true);
     expect(data.expenses.some((expense) => expense.status === "paid")).toBe(true);
@@ -240,7 +246,9 @@ describe("demo client — leitura", () => {
       })
       .maybeSingle();
     const openUntilMonthEnd = data.charges.filter(
-      (charge) => charge.status === "pending" && charge.due_date <= "2026-10-31",
+      // Sem data não entra no período, como `null` na RPC.
+      (charge) =>
+        charge.status === "pending" && charge.due_date !== null && charge.due_date <= "2026-10-31",
     );
     expect(open?.own_pending).toBe(
       openUntilMonthEnd.reduce(

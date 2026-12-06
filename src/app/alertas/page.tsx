@@ -130,6 +130,8 @@ export default async function AlertsPage({
   }));
   const today = isoDateInTimeZone(context.workspaceTimezone);
   const rows = toAlertRows(attention.items, today);
+  // Sem data prevista não tem dia para ir à agenda.
+  const calendarRows = rows.filter((row) => row.bucket !== "undated");
   const feedback = status ? (statusMessages[status] ?? statusMessages.error) : null;
   const clientOptions = (clients ?? []).map((client) => ({
     id: client.id,
@@ -145,7 +147,7 @@ export default async function AlertsPage({
     <AccountShell
       actions={
         <div className="flex flex-wrap gap-2">
-          {rows.length ? <CalendarExport rows={rows} /> : null}
+          {calendarRows.length ? <CalendarExport rows={calendarRows} /> : null}
           <Link className="button button--secondary" href="/perfil#alertas">
             <Icon className="size-4" name="settings" /> Config. alertas
           </Link>

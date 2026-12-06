@@ -354,6 +354,8 @@ const invalidDateMessage = "Informe uma data válida no formato DD/MM/AAAA.";
 export function DateField({
   className,
   defaultValue,
+  disabled = false,
+  disabledPlaceholder,
   error,
   hint,
   label,
@@ -364,6 +366,13 @@ export function DateField({
 }: {
   className?: string;
   defaultValue?: string;
+  /**
+   * Desligado não envia data nem é obrigatório; o que já foi digitado fica guardado para quando
+   * o campo voltar.
+   */
+  disabled?: boolean;
+  /** Texto no lugar da data enquanto o campo está desligado. */
+  disabledPlaceholder?: string;
   error?: string;
   hint?: string;
   label: string;
@@ -462,7 +471,7 @@ export function DateField({
       ref={rootRef}
     >
       <span className="date-field">
-        <input name={name} type="hidden" value={dateValue} />
+        {disabled ? null : <input name={name} type="hidden" value={dateValue} />}
         <input
           aria-controls={calendarId}
           aria-describedby={feedback.error ? errorId : undefined}
@@ -472,6 +481,7 @@ export function DateField({
           autoComplete="off"
           data-field={name}
           data-required-message="Informe a data."
+          disabled={disabled}
           id={`${calendarId}-input`}
           inputMode="numeric"
           maxLength={10}
@@ -494,16 +504,16 @@ export function DateField({
             }
             setOpen(true);
           }}
-          placeholder="DD/MM/AAAA"
+          placeholder={disabled ? (disabledPlaceholder ?? "DD/MM/AAAA") : "DD/MM/AAAA"}
           ref={inputRef}
-          required={required}
+          required={required && !disabled}
           role="combobox"
           type="text"
-          value={displayValue}
+          value={disabled ? "" : displayValue}
         />
         <Icon className="date-field__icon pointer-events-none size-4" name="calendar" />
       </span>
-      {open ? (
+      {open && !disabled ? (
         <span
           aria-label={`Escolher ${label.toLocaleLowerCase("pt-BR")}`}
           className="date-calendar"

@@ -13,22 +13,21 @@ export function ChoiceChips({
   defaultValue,
   label,
   name,
+  onValueChange,
   options,
 }: {
   className?: string;
   defaultValue: string;
   label: string;
   name: string;
+  /** Para quem precisa reagir à escolha, como o diálogo que a leva ao formulário. */
+  onValueChange?: (value: string) => void;
   options: { label: string; value: string }[];
 }) {
   const labelId = useId();
 
   return (
-    <div
-      aria-labelledby={labelId}
-      className={classNames("field", className)}
-      role="radiogroup"
-    >
+    <div aria-labelledby={labelId} className={classNames("field", className)} role="radiogroup">
       <span className="field__label" id={labelId}>
         {label}
       </span>
@@ -38,6 +37,7 @@ export function ChoiceChips({
             <input
               defaultChecked={option.value === defaultValue}
               name={name}
+              onChange={() => onValueChange?.(option.value)}
               type="radio"
               value={option.value}
             />
