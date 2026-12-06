@@ -15,6 +15,7 @@ import { cancellationReasons, ownRevenue } from "@/features/mvp/schemas";
 import { CancelChargeForm } from "./cancel-charge-form";
 import { DelayReasonForm } from "./delay-reason-form";
 import { EditChargeButton } from "./edit-charge-button";
+import { PaymentDateCorrection } from "./payment-date-correction";
 import { SettleChargeButton } from "./settle-charge-button";
 
 const cancellationLabels = new Map<string, string>(cancellationReasons.map(([v, l]) => [v, l]));
@@ -205,6 +206,13 @@ export function ChargeRow({
 
       {charge.status === "paid" ? (
         <>
+          {charge.paidAt ? (
+            <PaymentDateCorrection
+              chargeId={charge.id}
+              paidOn={charge.paidAt}
+              returnTo={returnTo}
+            />
+          ) : null}
           <FiscalDocumentPanel
             documents={(charge.documents ?? []).filter((item) => item.kind === "payment_proof")}
             entityId={charge.id}
