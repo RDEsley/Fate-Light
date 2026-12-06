@@ -70,7 +70,9 @@ export default async function ExpensesPage({
   const state = ["pending", "paid"].includes(parameters.state ?? "") ? parameters.state! : "all";
   // `due=next7` é o destino do card "Despesas nos próximos 7 dias" do dashboard: mesmo
   // recorte que a RPC do painel conta, para o número e a lista nunca se contradizerem.
-  const dueWindow = parameters.due === "next7" ? "next7" : "all";
+  // `due=overdue` é o mesmo recorte de "Vencidas" em Cobranças: pendente com vencimento passado.
+  const dueWindow =
+    parameters.due === "next7" ? "next7" : parameters.due === "overdue" ? "overdue" : "all";
   const today = isoDateInTimeZone(context.workspaceTimezone);
   const nextWeek = addDays(today, 7);
   const filteredClientId = uuidParameter(parameters.clientId);
@@ -156,6 +158,10 @@ export default async function ExpensesPage({
     if (dueWindow === "next7") {
       request = request.gte("due_date", today).lte("due_date", nextWeek);
     }
+    if (dueWindow === "overdue") {
+      request = request.lt("due_date", today);
+      if (!status) request = request.eq("status", "pending");
+    }
     return paginated
       ? request.range(firstRow, firstRow + pageSize - 1)
       : request.limit(status === "pending" ? pendingLimit : paidLimit);
@@ -227,14 +233,21 @@ export default async function ExpensesPage({
         </button>
         <nav aria-label="Filtrar despesas" className="client-filter-pills sm:col-span-2">
           {stateFilters.map(([value, label]) => (
+            // "Vencidas" já é um recorte das pendentes: escolher uma situação sai dele.
             <Link
-              aria-current={state === value ? "page" : undefined}
-              href={expenseHref(1, value)}
+              aria-current={state === value && dueWindow !== "overdue" ? "page" : undefined}
+              href={expenseHref(1, value, dueWindow === "overdue" ? "all" : dueWindow)}
               key={value}
             >
               {label}
             </Link>
           ))}
+          <Link
+            aria-current={dueWindow === "overdue" ? "page" : undefined}
+            href={expenseHref(1, "all", dueWindow === "overdue" ? "all" : "overdue")}
+          >
+            Vencidas
+          </Link>
           <Link
             aria-current={dueWindow === "next7" ? "page" : undefined}
             href={expenseHref(1, state, dueWindow === "next7" ? "all" : "next7")}
