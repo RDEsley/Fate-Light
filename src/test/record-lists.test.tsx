@@ -3,6 +3,7 @@ import { vi } from "vitest";
 
 vi.mock("@/app/_actions/mvp", () => ({
   correctChargePaymentDate: vi.fn(),
+  correctExpensePaymentDate: vi.fn(),
   cancelCharge: vi.fn(),
   cancelDomain: vi.fn(),
   deleteDomain: vi.fn(),
@@ -347,6 +348,10 @@ describe("expense row", () => {
     expect(screen.getByText("Não se repete")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Excluir paga" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Parar mensal" })).not.toBeInTheDocument();
+    // A data errada do pagamento se corrige aqui, sem excluir e lançar de novo.
+    const correction = screen.getByText("Corrigir data do pagamento").closest("details")!;
+    expect(within(correction).getByLabelText(/data do pagamento/i)).toHaveValue("06/10/2026");
+    expect(correction.querySelector('input[name="returnTo"]')).toHaveValue("/despesas");
   });
 });
 
