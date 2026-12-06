@@ -227,9 +227,15 @@ export default async function DashboardPage({
                 label="Nova cobrança"
                 color="warning"
               />
-              <QuickAction href="/despesas" icon="wallet" label="Nova despesa" color="negative" />
+              {/* Os atalhos chegam com o formulário aberto, como "Nova cobrança". */}
               <QuickAction
-                href="/dominios"
+                href={"/despesas?action=new-expense#nova-despesa" as Route}
+                icon="wallet"
+                label="Nova despesa"
+                color="negative"
+              />
+              <QuickAction
+                href={"/dominios?action=new-domain#novo-dominio" as Route}
                 icon="globe"
                 label="Acompanhar domínio"
                 color="violet"

@@ -49,6 +49,18 @@ test.describe("modo visitante", () => {
     }
   });
 
+  test("os atalhos de novo registro do painel chegam com o formulário aberto", async ({ page }) => {
+    for (const [label, panel] of [
+      ["Nova cobrança", "#nova-cobranca"],
+      ["Nova despesa", "#nova-despesa"],
+      ["Acompanhar domínio", "#novo-dominio"],
+    ] as const) {
+      await page.goto("/dashboard");
+      await page.getByRole("link", { name: label }).click();
+      await expect(page.locator(panel)).toHaveAttribute("open", "");
+    }
+  });
+
   test("as ações do topo de Alertas não estouram a largura do celular", async ({ page }) => {
     await page.setViewportSize({ height: 900, width: 360 });
     await page.goto("/alertas");
