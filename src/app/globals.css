@@ -5629,6 +5629,16 @@ summary.action-row__head {
   font-weight: 850;
 }
 
+/* Correção eventual (ex.: data do pagamento): mesma forma, sem o vermelho de atraso. */
+.delay-reason-disclosure--neutral {
+  border-color: var(--line);
+  background: var(--surface);
+}
+
+.delay-reason-disclosure--neutral > summary {
+  color: var(--muted);
+}
+
 .delay-reason-disclosure__chevron {
   flex: none;
   transition: transform 160ms ease;

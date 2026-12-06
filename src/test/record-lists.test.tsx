@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { vi } from "vitest";
 
 vi.mock("@/app/_actions/mvp", () => ({
+  correctChargePaymentDate: vi.fn(),
   cancelCharge: vi.fn(),
   cancelDomain: vi.fn(),
   deleteDomain: vi.fn(),

@@ -607,6 +607,36 @@ export async function settleChargesInBulk(formData: FormData) {
   statusRedirect(returnTo, settled === charges.length ? "bulk-paid" : "bulk-partial");
 }
 
+const paymentDateCorrectionSchema = z.object({ id: identifierSchema, paidOn: z.iso.date() });
+
+/**
+ * Corrige o dia em que uma cobrança paga foi recebida (ADR-0031). Antes, um dia errado na
+ * baixa obrigava a excluir a cobrança paga e lançá-la de novo. Só a data muda: valor, forma de
+ * pagamento, vencimento e agenda do serviço ficam como estão.
+ */
+export async function correctChargePaymentDate(formData: FormData) {
+  const values = paymentDateCorrectionSchema.safeParse({
+    id: formData.get("id"),
+    paidOn: formData.get("paidOn"),
+  });
+  const returnTo = resolveFinancialReturnTo(formData.get("returnTo"), "/cobrancas");
+  if (!values.success) statusRedirect(returnTo, "invalid");
+  const { supabase, workspaceTimezone } = await requireWorkspaceContext();
+  if (!acceptedPaidOn(values.data.paidOn, workspaceTimezone)) {
+    statusRedirect(returnTo, "payment-date-invalid");
+  }
+  const { error } = await supabase.rpc("correct_charge_payment_date", {
+    p_charge_id: values.data.id,
+    p_paid_on: values.data.paidOn,
+  });
+  if (error) statusRedirect(returnTo, "error");
+  revalidateFinancialSurfaces({ includeCharges: true });
+  statusRedirect(
+    returnTo === "/cobrancas" ? `/cobrancas?focus=${values.data.id}` : returnTo,
+    "payment-date-corrected",
+  );
+}
+
 export async function recordChargeDelayReason(formData: FormData) {
   const values = delayReasonSchema.safeParse({
     code: formData.get("code"),
