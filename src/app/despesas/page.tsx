@@ -6,6 +6,7 @@ import { Fragment } from "react";
 import { AccountShell } from "@/app/_components/account-shell";
 import { SearchTruncatedNote } from "@/app/_components/search-truncated-note";
 import { MvpStatusMessage } from "@/app/_components/mvp-status-message";
+import { DueSummaryStrip } from "@/components/ui/due-summary-strip";
 import { FocusRecord } from "@/components/ui/focus-record";
 import { FormPanel } from "@/components/ui/form-panel";
 import { Icon } from "@/components/ui/icon";
@@ -27,6 +28,7 @@ import {
 } from "@/features/search/list-query";
 import { findRelatedRecords } from "@/features/search/related-records";
 import { preloadAttentionItems } from "@/features/alerts/attention";
+import { paidSinceForMonth, summarizeDue } from "@/features/mvp/due-summary";
 import { expenseCategoryLabels, expenseCategoryOptions } from "@/features/mvp/expense-categories";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
@@ -78,8 +80,21 @@ export default async function ExpensesPage({
 
   // A busca por cliente/empresa olha também os arquivados; as listas abaixo são dos seletores.
   const relatedRequest = findRelatedRecords(context.supabase, context.workspaceId, query);
+  // Totais do topo: todas as pendentes e as pagas do mês, sem o corte da lista. Seguem o
+  // filtro de cliente/empresa, não a busca de texto.
+  const summaryRows = (status: "paid" | "pending") => (from: number, to: number) => {
+    let request = context.supabase
+      .from("expenses")
+      .select("id, amount, due_date, paid_at")
+      .eq("workspace_id", context.workspaceId)
+      .eq("status", status);
+    if (status === "paid") request = request.gte("paid_at", paidSinceForMonth(today));
+    if (filteredClientId) request = request.eq("client_id", filteredClientId);
+    if (filteredEntityId) request = request.eq("client_entity_id", filteredEntityId);
+    return request.order("id").range(from, to);
+  };
   // Listas de apoio dos seletores, inteiras: o PostgREST corta cada pedido em 1.000.
-  const [{ data: clients }, { data: entityRows }] = await Promise.all([
+  const [{ data: clients }, { data: entityRows }, pendingTotals, paidTotals] = await Promise.all([
     fetchAllRows((from, to) =>
       context.supabase
         .from("clients")
@@ -101,7 +116,18 @@ export default async function ExpensesPage({
         .order("id")
         .range(from, to),
     ),
+    fetchAllRows(summaryRows("pending")),
+    fetchAllRows(summaryRows("paid")),
   ]);
+  const summary =
+    pendingTotals.error || paidTotals.error
+      ? null
+      : summarizeDue(
+          pendingTotals.data.map((row) => ({ amount: row.amount, due_date: row.due_date })),
+          paidTotals.data.map((row) => ({ amount: row.amount, paid_at: row.paid_at })),
+          today,
+          context.workspaceTimezone,
+        );
 
   const searchParts = query ? textSearchParts(["description", "category", "notes"], query) : [];
   const related = await relatedRequest;
@@ -177,6 +203,7 @@ export default async function ExpensesPage({
     >
       <MvpStatusMessage status={parameters.status} />
       <FocusRecord targetId={parameters.focus ? `expense-${parameters.focus}` : undefined} />
+      {summary ? <DueSummaryStrip paidLabel="Pago no mês" summary={summary} /> : null}
       <form className="panel-card mb-4 grid gap-3 p-3! sm:grid-cols-[1fr_auto]" method="get">
         <label className="relative">
           <span className="sr-only">Buscar despesas</span>
