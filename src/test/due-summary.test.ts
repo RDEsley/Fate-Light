@@ -50,6 +50,36 @@ describe("resumo de vencimentos", () => {
     expect(summary.upcoming).toEqual({ cents: 10_000, count: 1 });
   });
 
+  it("soma a receita própria separada do bruto quando as linhas a informam", () => {
+    // Bruto R$ 3.500 com receita própria R$ 1.500: o painel mostra 1.500 e Cobranças, que
+    // antes só somava o bruto, mostrava 3.500 sem explicar a diferença.
+    const summary = summarizeDue(
+      [
+        { amount: "3500.00", due_date: "2026-12-02", revenue: 1500 },
+        { amount: "600.00", due_date: "2026-12-10", revenue: 450 },
+      ],
+      [{ amount: "2100.00", paid_at: "2026-12-03T15:00:00.000Z", revenue: 900 }],
+      "2026-12-06",
+      "America/Sao_Paulo",
+    );
+    expect(summary.overdue).toEqual({ cents: 350_000, count: 1 });
+    expect(summary.revenueCents).toEqual({
+      overdue: 150_000,
+      paidThisMonth: 90_000,
+      upcoming: 45_000,
+    });
+  });
+
+  it("não inventa receita própria quando as linhas não a informam (Despesas)", () => {
+    const summary = summarizeDue(
+      [{ amount: "10.00", due_date: "2026-12-01" }],
+      [],
+      "2026-12-06",
+      "America/Sao_Paulo",
+    );
+    expect(summary.revenueCents).toBeUndefined();
+  });
+
   it("busca os pagamentos com um dia de folga antes do mês", () => {
     expect(paidSinceForMonth("2026-12-06")).toBe("2026-11-30T00:00:00.000Z");
   });
@@ -68,5 +98,21 @@ describe("resumo de vencimentos", () => {
     expect(screen.getByText("Vencidas · 4")).toBeInTheDocument();
     expect(screen.getByText(/6\.830,00/)).toBeInTheDocument();
     expect(screen.getByText("Recebido no mês").parentElement).toHaveAttribute("data-zero", "true");
+  });
+
+  it("mostra a receita própria sob o bruto só quando os dois diferem", () => {
+    render(
+      createElement(DueSummaryStrip, {
+        paidLabel: "Recebido no mês",
+        summary: {
+          overdue: { cents: 350_000, count: 1 },
+          paidThisMonthCents: 60_000,
+          revenueCents: { overdue: 150_000, paidThisMonth: 60_000, upcoming: 0 },
+          upcoming: { cents: 0, count: 0 },
+        },
+      }),
+    );
+    expect(screen.getByText(/receita R\$\s1\.500,00/)).toBeInTheDocument();
+    expect(screen.getAllByText(/^receita/)).toHaveLength(1);
   });
 });
