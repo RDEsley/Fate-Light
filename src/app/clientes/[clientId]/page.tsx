@@ -36,6 +36,7 @@ import { archiveClient, deleteClient, restoreClient } from "../actions";
 import { ClientStatusMessage } from "../status-message";
 import { ChargeForm } from "./charge-form";
 import { ClientChargeHistory } from "./client-charge-history";
+import { ClientContactsSection } from "./contacts-section";
 import { ClientWhatsAppCard } from "./whatsapp-card";
 import { ConsolidateClientPanel } from "./consolidate-client-panel";
 import { TransferClientPanel } from "./transfer-client-panel";
@@ -100,6 +101,7 @@ export default async function ClientDetailsPage({
     { data: expenseRows },
     { data: otherClients },
     { data: clientAlerts },
+    { data: contactRows },
   ] = await Promise.all([
     context.supabase
       .from("clients")
@@ -187,6 +189,15 @@ export default async function ClientDetailsPage({
       .eq("state", "open")
       .order("due_on")
       .limit(20),
+    // Contatos adicionais ativos; os arquivados ficam só no histórico.
+    context.supabase
+      .from("client_contacts")
+      .select("id, name, role, email, phone")
+      .eq("client_id", clientId.data)
+      .eq("workspace_id", context.workspaceId)
+      .is("archived_at", null)
+      .order("created_at")
+      .limit(50),
   ]);
   // Falha de consulta não é "cliente inexistente": virar 404 escondeu que a coluna nova ainda
   // não estava no banco. O erro sobe para error.tsx, que mostra a mensagem genérica.
@@ -541,6 +552,18 @@ export default async function ClientDetailsPage({
           </div>
         ) : null}
       </section>
+
+      <ClientContactsSection
+        clientId={client.id}
+        contacts={(contactRows ?? []).map((contact) => ({
+          email: contact.email,
+          id: contact.id,
+          label: contact.role,
+          name: contact.name,
+          phone: contact.phone,
+        }))}
+        readOnly={archived}
+      />
 
       {client.notes ? (
         <section className="panel-card mt-4" id="observacoes">
