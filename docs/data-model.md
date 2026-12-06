@@ -248,15 +248,15 @@ Vínculo opcional: `client_entity_id` em `client_services`, `charges`, `expenses
 
 ### `expense_categories`
 
-| Aspecto                | Definição                                                     |
-| ---------------------- | ------------------------------------------------------------- |
-| Finalidade             | Classificar despesas sem criar plano de contas contábil.      |
-| Campos                 | comuns + `name`, `default_nature`, `color null`, `active`.    |
-| FKs/constraints        | `unique(workspace_id,name)` entre ativas; natureza permitida. |
-| Índices                | `(workspace_id,active,name)`.                                 |
-| Arquivamento/histórico | `archived_at`; uso histórico preservado.                      |
-| Workspace/RLS          | Owner do mesmo workspace.                                     |
-| Derivado/não armazenar | Não criar hierarquia ou códigos contábeis no MVP.             |
+| Aspecto                | Definição                                                                                                  |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Finalidade             | Categorias de despesa criadas pelo usuário, oferecidas como opção (ADR-0034).                              |
+| Campos                 | comuns + `name`, `default_nature`, `color null`, `active`.                                                 |
+| FKs/constraints        | `unique(workspace_id,lower(name))` entre ativas; nome de 2 a 60 caracteres, sem começar como código.      |
+| Índices                | `(workspace_id,active,name)`.                                                                              |
+| Arquivamento/histórico | O "x" da lista arquiva; `expenses.category` guarda o texto, sem FK, e não muda.                            |
+| Workspace/RLS          | Owner do mesmo workspace.                                                                                  |
+| Derivado/não armazenar | As nove categorias padrão são códigos fixos em `expenses_category_check`, fora desta tabela.               |
 
 ## 5. Contratos e recorrência
 
