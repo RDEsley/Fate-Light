@@ -208,8 +208,8 @@ export function ChargeRow({
         <>
           {charge.paidAt ? (
             <PaymentDateCorrection
-              chargeId={charge.id}
               paidOn={charge.paidAt}
+              recordId={charge.id}
               returnTo={returnTo}
             />
           ) : null}
