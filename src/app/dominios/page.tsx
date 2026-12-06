@@ -41,6 +41,7 @@ export default async function DomainsPage({
   searchParams,
 }: {
   searchParams: Promise<{
+    action?: string;
     clientId?: string;
     entity?: string;
     focus?: string;
@@ -221,6 +222,8 @@ export default async function DomainsPage({
 
       <FormPanel
         className="mb-5"
+        defaultOpen={parameters.action === "new-domain"}
+        id="novo-dominio"
         description="Acompanhe a expiração e saiba quem paga a renovação"
         title="Novo domínio"
         tone="violet"
