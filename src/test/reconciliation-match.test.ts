@@ -87,6 +87,15 @@ describe("conciliação do extrato", () => {
     expect(match.status).toBe("no-match");
   });
 
+  it("cobrança sem data prevista vale para qualquer data do extrato", () => {
+    const [match] = matchStatement(
+      [entry({ postedOn: "2026-12-04" })],
+      [charge({ dueDate: null, id: "sem-data" })],
+      none,
+    );
+    expect(match.candidates[0]).toMatchObject({ chargeId: "sem-data", daysFromDue: 0 });
+  });
+
   it("atraso longo continua candidato, mas sem pré-marcar", () => {
     const [match] = matchStatement(
       [entry({ postedOn: "2026-12-04" })],

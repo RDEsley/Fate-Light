@@ -48,10 +48,13 @@ export type ChargeRowData = {
   /** Serviço que gerou a cobrança; ausente nas avulsas. */
   clientServiceId?: string | null;
   companyRevenue: number | string;
+  /** Dia em que a cobrança foi aberta, mostrado quando ela não tem data prevista. */
+  createdAt?: string | null;
   delayReason?: string | null;
   description: string;
   documents?: FiscalDocumentItem[];
-  dueDate: string;
+  /** Nulo: sem data prevista (ADR-0032). Nunca vence; segue pendente até ser paga. */
+  dueDate: string | null;
   /** Empresa/marca vinculada, para a edição oferecer a troca. */
   entityId?: string | null;
   entityName?: string | null;
@@ -61,6 +64,8 @@ export type ChargeRowData = {
   notes?: string | null;
   paidAt?: string | null;
   paymentMethod?: string | null;
+  /** Serviço que gerou a cobrança: decide se ela pode ficar sem data e se é parcela. */
+  service?: { billingType: string; installmentCount: number } | null;
   status: string;
 };
 
@@ -92,7 +97,7 @@ export function ChargeRow({
   today: string;
 }) {
   const status =
-    charge.status === "pending" && charge.dueDate < today
+    charge.status === "pending" && charge.dueDate !== null && charge.dueDate < today
       ? "overdue"
       : charge.status in statusLabels
         ? (charge.status as keyof typeof statusLabels)
@@ -110,8 +115,20 @@ export function ChargeRow({
   const amountLabel = gross === 0 ? "Cortesia" : formatCurrency(gross);
   // Ciclo de R$ 0 em aberto não é dívida: "Vencida" em vermelho alarmava sem haver o que cobrar.
   const courtesyOpen = gross === 0 && (status === "pending" || status === "overdue");
-  const lateDays = status === "overdue" && !courtesyOpen ? daysBetween(charge.dueDate, today) : 0;
+  const lateDays =
+    status === "overdue" && !courtesyOpen && charge.dueDate
+      ? daysBetween(charge.dueDate, today)
+      : 0;
   const statusLabel = courtesyOpen ? "A confirmar" : statusLabels[status];
+  // Sem saber o tipo do serviço, vale o mais restrito: ciclo recorrente sempre tem data.
+  const recurring = Boolean(
+    charge.clientServiceId && (charge.service?.billingType ?? "monthly") !== "single",
+  );
+  // Parcela de venda única: excluir pode levar junto as demais pendentes (ADR-0033).
+  const installment =
+    charge.status === "pending" &&
+    charge.service?.billingType === "single" &&
+    charge.service.installmentCount > 1;
   const tone = courtesyOpen ? "muted" : tones[status];
 
   return (
@@ -119,12 +136,22 @@ export function ChargeRow({
       amount={amountLabel}
       amountNote={gross !== revenue ? `receita ${formatCurrency(revenue)}` : undefined}
       cells={
-        <RecordCell
-          label="Vencimento"
-          note={lateDays > 0 ? `há ${lateDays} ${lateDays === 1 ? "dia" : "dias"}` : undefined}
-        >
-          {formatDatePtBr(charge.dueDate)}
-        </RecordCell>
+        charge.dueDate ? (
+          <RecordCell
+            label="Vencimento"
+            note={lateDays > 0 ? `há ${lateDays} ${lateDays === 1 ? "dia" : "dias"}` : undefined}
+          >
+            {formatDatePtBr(charge.dueDate)}
+          </RecordCell>
+        ) : (
+          <RecordCell
+            label="Vencimento"
+            note={charge.createdAt ? `desde ${formatDatePtBr(charge.createdAt)}` : undefined}
+            noteTone="muted"
+          >
+            Sem data
+          </RecordCell>
+        )
       }
       defaultOpen={defaultOpen}
       headingLevel={headingLevel}
@@ -253,6 +280,7 @@ export function ChargeRow({
               id: charge.id,
               mediaBudget: charge.mediaBudget,
               notes: charge.notes,
+              recurring,
             }}
             entities={entities}
             returnTo={returnTo}
@@ -291,12 +319,30 @@ export function ChargeRow({
             <input name="id" type="hidden" value={charge.id} />
             <input name="recordType" type="hidden" value="charge" />
             <ConfirmDialog
+              choice={
+                installment
+                  ? {
+                      label: "O que excluir",
+                      name: "scope",
+                      options: [
+                        { confirmLabel: "Excluir parcela", label: "Só esta parcela", value: "one" },
+                        {
+                          confirmLabel: "Excluir parcelas pendentes",
+                          label: "Todas as parcelas pendentes",
+                          value: "installments",
+                        },
+                      ],
+                    }
+                  : undefined
+              }
               className="service-action service-action--danger"
               confirmLabel="Excluir cobrança"
               confirmation={
                 charge.status === "cancelled"
                   ? "A cobrança cancelada some do sistema sem deixar registro."
-                  : "A cobrança some do sistema sem deixar registro. Se ela existiu de verdade, prefira cancelar para manter o histórico."
+                  : installment
+                    ? "Exclua só esta parcela ou todas as pendentes desta venda, de uma vez. Parcelas pagas continuam no histórico; se nada foi pago, o serviço sai junto. Para manter registro, prefira cancelar."
+                    : "A cobrança some do sistema sem deixar registro. Se ela existiu de verdade, prefira cancelar para manter o histórico."
               }
               icon="trash"
               label="Excluir"

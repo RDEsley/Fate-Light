@@ -5,7 +5,7 @@ import type { AttentionItem } from "./attention";
 
 export type AlertSource = AttentionItem["source"];
 /** Faixas de prazo da central. São uma partição: cada alerta cai em exatamente uma. */
-export type AlertBucket = "later" | "overdue" | "week";
+export type AlertBucket = "later" | "overdue" | "undated" | "week";
 
 /** Mesmos nomes das frequências de cobrança, para as duas agendas falarem a mesma língua. */
 export const alertRecurrenceValues = [
@@ -65,6 +65,7 @@ export type AlertRow = {
   calendarUrl: string;
   /** Cliente a que o lembrete avulso foi vinculado. */
   clientId: string | null;
+  /** No grupo `undated`, é o dia em que a cobrança foi aberta, não um prazo. */
   date: string;
   deadline: { label: string; tone: "danger" | "neutral" | "warning" };
   href: string;
@@ -104,10 +105,11 @@ export const alertSourceOrder: AlertSource[] = [
 export const alertBucketLabels: Record<AlertBucket, string> = {
   later: "Próximos",
   overdue: "Atrasados",
+  undated: "Sem data",
   week: "Esta semana",
 };
 
-const bucketRank: Record<AlertBucket, number> = { later: 2, overdue: 0, week: 1 };
+const bucketRank: Record<AlertBucket, number> = { later: 2, overdue: 0, undated: 3, week: 1 };
 
 /** Vencido antes de hoje é atraso; de hoje até sete dias à frente é "esta semana". */
 export function alertBucket(date: string, today: string): AlertBucket {
@@ -142,11 +144,13 @@ export function toAlertRows(items: AttentionItem[], today: string): AlertRow[] {
   return items
     .map((item) => ({
       amount: item.amount === null || item.amount === undefined ? null : Number(item.amount),
-      bucket: alertBucket(item.date, today),
+      bucket: item.undated ? ("undated" as const) : alertBucket(item.date, today),
       calendarUrl: googleCalendarUrl(item.title, item.meta, item.date),
       clientId: item.clientId ?? null,
       date: item.date,
-      deadline: alertDeadline(item.date, today),
+      deadline: item.undated
+        ? { label: "Sem data", tone: "neutral" as const }
+        : alertDeadline(item.date, today),
       href: item.href,
       id: item.id,
       manualId: item.source === "manual" ? item.id.replace("manual-", "") : undefined,

@@ -70,6 +70,19 @@ describe("alert board rules", () => {
     expect(alertBucket("2026-10-16", today)).toBe("later");
   });
 
+  it("põe a cobrança sem data no fim, sem prazo e sem atraso", () => {
+    const rows = toAlertRows(
+      [...items, item({ date: "2026-01-02", id: "charge-undated", undated: true })],
+      today,
+    );
+
+    expect(rows.at(-1)).toMatchObject({
+      bucket: "undated",
+      deadline: { label: "Sem data", tone: "neutral" },
+      id: "charge-undated",
+    });
+  });
+
   it("descreve o prazo em linguagem de calendário", () => {
     expect(alertDeadline("2026-10-07", today)).toEqual({ label: "Há 1 dia", tone: "danger" });
     expect(alertDeadline("2026-09-29", today)).toEqual({ label: "Há 9 dias", tone: "danger" });

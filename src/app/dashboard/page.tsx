@@ -106,7 +106,10 @@ export default async function DashboardPage({
   const attentionParts = attentionBreakdown(attention, today);
   const attentionSummary = `${describeAttentionBreakdown(attentionParts)}.`;
   // A agenda mostra o que já venceu e o que vence nesta semana; o resto fica na central.
-  const agendaRows = toAlertRows(attention.items, today).filter((row) => row.bucket !== "later");
+  // A agenda é de prazos: o que vence adiante e o que não tem data ficam na central de alertas.
+  const agendaRows = toAlertRows(attention.items, today).filter(
+    (row) => row.bucket === "overdue" || row.bucket === "week",
+  );
   const hasError = Boolean(summaryError || openSummaryError || trendError);
   const firstName = context.fullName.trim().split(/\s+/)[0] || context.fullName;
 

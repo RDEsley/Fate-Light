@@ -7,17 +7,31 @@ import { getAttentionItems } from "@/features/alerts/attention";
 
 type Rows = Record<string, unknown>[];
 
-/** Cliente mínimo: cada tabela devolve as linhas dadas, com `count` igual ao total. */
+/**
+ * Cliente mínimo: cada tabela devolve as linhas dadas, com `count` igual ao total. `is` e `lte`
+ * filtram de verdade, porque a central faz duas consultas de cobranças: com prazo e sem data.
+ */
 function fakeSupabase(tables: Record<string, Rows>) {
   return {
     from: (table: string) => {
-      const rows = tables[table] ?? [];
-      const result = { count: rows.length, data: rows, error: null };
+      let rows = tables[table] ?? [];
       const builder: Record<string, unknown> = {
+        is: (column: string, value: unknown) => {
+          rows = rows.filter((row) => (row[column] ?? null) === value);
+          return builder;
+        },
+        lte: (column: string, value: string) => {
+          rows = rows.filter((row) => {
+            const cell = row[column];
+            return typeof cell === "string" && cell <= value;
+          });
+          return builder;
+        },
         maybeSingle: async () => ({ data: rows[0] ?? null, error: null }),
-        then: (resolve: (value: typeof result) => unknown) => Promise.resolve(resolve(result)),
+        then: (resolve: (value: unknown) => unknown) =>
+          Promise.resolve(resolve({ count: rows.length, data: rows, error: null })),
       };
-      for (const method of ["select", "eq", "lte", "not", "order", "limit"]) {
+      for (const method of ["select", "eq", "not", "order", "limit"]) {
         builder[method] = () => builder;
       }
       return builder;
@@ -33,12 +47,17 @@ function context(tables: Record<string, Rows>) {
   } as never;
 }
 
-const charge = (id: string, serviceStatus: string | null) => ({
+const charge = (
+  id: string,
+  serviceStatus: string | null,
+  dueDate: string | null = "2026-01-10",
+) => ({
   client_entities: null,
   client_services: serviceStatus ? { status: serviceStatus } : null,
   clients: { name: "Padaria Sol" },
+  created_at: "2026-01-05T15:00:00.000Z",
   description: `Cobrança ${id}`,
-  due_date: "2026-01-10",
+  due_date: dueDate,
   gross_total: 100,
   id,
 });
@@ -53,6 +72,30 @@ describe("central de alertas", () => {
     );
 
     expect(attention.items.map((item) => item.id)).toEqual(["charge-ativa", "charge-avulsa"]);
+    expect(attention.total).toBe(2);
+  });
+
+  it("mantém a cobrança sem data pendente, sem prazo, até ser paga", async () => {
+    const attention = await getAttentionItems(
+      context({
+        charges: [
+          charge("vencida", null),
+          charge("sem-data", null, null),
+          charge("sem-data-pausada", "paused", null),
+        ],
+      }),
+    );
+
+    const undated = attention.items.find((item) => item.id === "charge-sem-data");
+    expect(undated).toMatchObject({
+      date: "2026-01-05",
+      meta: "Padaria Sol · sem data prevista",
+      severity: "warning",
+      title: "Cobrança sem data: Cobrança sem-data",
+      undated: true,
+    });
+    expect(attention.items.some((item) => item.id === "charge-sem-data-pausada")).toBe(false);
+    expect(attention.undated).toBe(1);
     expect(attention.total).toBe(2);
   });
 

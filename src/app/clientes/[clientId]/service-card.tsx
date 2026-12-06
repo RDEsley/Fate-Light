@@ -5,6 +5,7 @@ import { useState } from "react";
 import {
   deleteClientService,
   restoreServiceCycle,
+  restoreSingleServiceCharges,
   setClientServiceState,
 } from "@/app/_actions/mvp";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -115,6 +116,13 @@ export function ServiceCard({
   // exclusão da cobrança ou dados antigos): o cartão avisa e oferece repor o ciclo.
   const missingCycle =
     service.status === "active" && service.billingType !== "single" && service.pendingCharges === 0;
+  // Venda única ativa sem pendente nem paga (parcelas excluídas, por exemplo) não aparecia em
+  // Cobranças nem em Alertas: não havia onde receber. O cartão avisa e recria as parcelas.
+  const missingInstallments =
+    service.status === "active" &&
+    service.billingType === "single" &&
+    service.pendingCharges === 0 &&
+    service.paidCharges === 0;
   // Data passada com cobrança aberta é atraso, não data desatualizada: a agenda só avança
   // quando o ciclo é pago. Sem o aviso, "13/09" no cartão parecia erro do sistema.
   const overdue =
@@ -260,6 +268,24 @@ export function ServiceCard({
               <input name="id" type="hidden" value={service.id} />
               <button className="service-action" type="submit">
                 <Icon className="size-4" name="plus" /> Gerar próxima cobrança
+              </button>
+            </form>
+          </div>
+        ) : null}
+        {missingInstallments ? (
+          <div className="service-note service-note--warning mt-3" role="note">
+            <p>
+              <Icon className="size-4" name="alert" /> Serviço ativo sem nenhuma cobrança: ele não
+              aparece em Cobranças nem em Alertas, e não há onde registrar o pagamento.
+            </p>
+            <form action={restoreSingleServiceCharges} className="mt-2">
+              <input name="clientId" type="hidden" value={clientId} />
+              <input name="id" type="hidden" value={service.id} />
+              <button className="service-action" type="submit">
+                <Icon className="size-4" name="plus" />{" "}
+                {service.installmentCount > 1
+                  ? `Gerar as ${service.installmentCount} parcelas`
+                  : "Gerar a cobrança"}
               </button>
             </form>
           </div>

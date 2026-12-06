@@ -5,7 +5,7 @@ import { useActionState, useState } from "react";
 import { createCharge } from "@/app/_actions/mvp";
 import { CheckboxField, FormActions, TextField, ToggleCard } from "@/components/ui/field";
 import { Form } from "@/components/ui/form";
-import { DateField, EntitySelect, type ClientEntityOption } from "@/components/ui/form-controls";
+import { EntitySelect, type ClientEntityOption } from "@/components/ui/form-controls";
 import { FormMore } from "@/components/ui/form-panel";
 import { Icon } from "@/components/ui/icon";
 import { MoneyField } from "@/components/ui/money-field";
@@ -25,6 +25,7 @@ import { paymentMethodOptions } from "@/features/mvp/payment-methods";
 import { initialActionState, submittedValues } from "@/lib/forms/action-state";
 
 import { SubmitButton } from "../../_components/submit-button";
+import { ChargeDueDateField } from "../../cobrancas/charge-due-date-field";
 
 /** A cobrança precisa cobrar alguma coisa; o servidor repete a mesma regra. */
 function validateCharge(formData: FormData): Record<string, string> {
@@ -65,6 +66,7 @@ export function ChargeForm({
   const contextService = services.find((service) => service.id === defaultServiceId);
   const defaultDescription = contextService ? `Ajuste — ${contextService.name}` : "";
   const [alreadyPaid, setAlreadyPaid] = useState(sent.checkbox("alreadyPaid"));
+  const [undated, setUndated] = useState(sent.checkbox("noDueDate"));
   const [additionalCents, setAdditionalCents] = useState<number | null>(
     persistedToCents(sent.text("additionalFee")),
   );
@@ -193,12 +195,11 @@ export function ChargeForm({
           name="companyRevenue"
           onCentsChange={setRevenueCents}
         />
-        <DateField
+        <ChargeDueDateField
           className={hasEntities ? "lg:col-span-6" : "lg:col-span-3"}
+          defaultUndated={undated}
           defaultValue={sent.text("dueDate")}
-          label="Vencimento"
-          name="dueDate"
-          required
+          onUndatedChange={setUndated}
         />
       </div>
 
@@ -320,23 +321,26 @@ export function ChargeForm({
         ) : null}
       </ToggleCard>
 
-      <ToggleCard
-        checked={alreadyPaid}
-        description="Para registrar algo que já aconteceu. Entra quitada, na data de vencimento informada."
-        name="alreadyPaid"
-        onCheckedChange={setAlreadyPaid}
-        title="Esta cobrança já foi paga"
-      >
-        {alreadyPaid ? (
-          <SelectField
-            defaultValue={sent.text("paymentMethod", "Pix")}
-            label="Forma de pagamento"
-            name="paymentMethod"
-            options={paymentMethodOptions}
-          />
-        ) : null}
-      </ToggleCard>
-      {alreadyPaid ? null : <input name="paymentMethod" type="hidden" value="Pix" />}
+      {/* Já paga usa o vencimento como data do pagamento: sem data, a opção não se aplica. */}
+      {undated ? null : (
+        <ToggleCard
+          checked={alreadyPaid}
+          description="Para registrar algo que já aconteceu. Entra quitada, na data de vencimento informada."
+          name="alreadyPaid"
+          onCheckedChange={setAlreadyPaid}
+          title="Esta cobrança já foi paga"
+        >
+          {alreadyPaid ? (
+            <SelectField
+              defaultValue={sent.text("paymentMethod", "Pix")}
+              label="Forma de pagamento"
+              name="paymentMethod"
+              options={paymentMethodOptions}
+            />
+          ) : null}
+        </ToggleCard>
+      )}
+      {alreadyPaid && !undated ? null : <input name="paymentMethod" type="hidden" value="Pix" />}
 
       <FormMore description="Verba de mídia, adicional e observações" title="Opções avançadas">
         <div className={`form-grid sm:grid-cols-2 ${hasAdditional ? "lg:grid-cols-3" : ""}`}>
