@@ -8325,25 +8325,6 @@ html[data-assistant-wide] {
   margin: 0.75rem auto 0.25rem;
 }
 
-.accessibility-toolbar-button {
-  display: grid;
-  width: 2.5rem;
-  height: 2.5rem;
-  place-items: center;
-  border: 1.5px solid rgb(8 127 115 / 0.28);
-  border-radius: 999px;
-  background: var(--brand-soft);
-  color: var(--brand-strong);
-  transition:
-    background-color 150ms ease,
-    color 150ms ease;
-}
-
-.accessibility-toolbar-button:hover,
-.accessibility-toolbar-button[aria-expanded="true"] {
-  background: var(--brand);
-  color: var(--brand-contrast);
-}
 
 .accessibility-panel__badge {
   display: grid;
@@ -8502,4 +8483,11 @@ html[data-assistant-wide] {
 .record-list > .record-list__section:last-child > .record-row:last-child > :last-child,
 .record-list > .record-list__section[data-open="false"]:last-child > .record-list__group {
   border-radius: 0 0 calc(1rem - 2px) calc(1rem - 2px);
+}
+
+/* Seletores de período: fonte arredondada (Nunito), mais "gordinha" que a do resto do sistema. */
+.period-picker,
+.period-presets,
+.list-period-bar {
+  font-family: var(--font-rounded), var(--font-sans);
 }

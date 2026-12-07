@@ -37,6 +37,8 @@ export default async function ServicesPage({
     )
     .eq("workspace_id", context.workspaceId)
     .is("archived_at", null)
+    // Em "Todos", os ativos vêm antes dos inativos.
+    .order("active", { ascending: false })
     .order("name");
   if (query) request = request.or(textSearchOrFilter(["name", "description"], query));
   if (state !== "all") request = request.eq("active", state === "active");

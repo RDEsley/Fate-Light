@@ -5,6 +5,14 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.54.1] - 2026-12-07
+
+### Changed
+
+- Seletores de período em fonte arredondada (Nunito), servida pelo próprio domínio.
+- Domínios: ativos primeiro e cancelados num bloco recolhível no fim da lista.
+- Catálogo em "Todos" e serviços da ficha do cliente: ativos antes dos inativos/encerrados.
+
 ## [0.54.0] - 2026-12-07
 
 ### Changed

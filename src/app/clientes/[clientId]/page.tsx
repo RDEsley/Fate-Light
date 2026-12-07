@@ -295,9 +295,12 @@ export default async function ClientDetailsPage({
     requestedEntityId.success && entityNames.has(requestedEntityId.data)
       ? requestedEntityId.data
       : null;
-  const visibleServices = focusedEntityId
-    ? (services ?? []).filter((service) => service.client_entity_id === focusedEntityId)
-    : (services ?? []);
+  // Serviços em andamento primeiro; encerrados e cancelados descem, na ordem em que chegaram.
+  const visibleServices = (
+    focusedEntityId
+      ? (services ?? []).filter((service) => service.client_entity_id === focusedEntityId)
+      : (services ?? [])
+  ).toSorted((a, b) => Number(a.status !== "active") - Number(b.status !== "active"));
   // O histórico respeita o recorte de empresa/marca escolhido no topo da ficha.
   const historyCharges = (charges ?? []).filter(
     (charge) => !focusedEntityId || charge.client_entity_id === focusedEntityId,

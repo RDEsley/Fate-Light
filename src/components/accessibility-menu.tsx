@@ -166,11 +166,17 @@ export function AccessibilityMenu({ variant = "floating" }: { variant?: "floatin
         aria-controls={panelId}
         aria-expanded={open}
         aria-label="Abrir opções de acessibilidade"
-        className={toolbar ? "accessibility-toolbar-button" : "accessibility-launcher"}
+        // Na barra, o mesmo botão de tela cheia, notificações e valores sensíveis.
+        className={
+          toolbar
+            ? "cartoon-card hover:bg-brand-soft grid size-10 place-items-center"
+            : "accessibility-launcher"
+        }
         onClick={() => setOpen((current) => !current)}
+        title="Acessibilidade"
         type="button"
       >
-        <Icon className={toolbar ? "size-6" : "size-8"} name="accessibility" />
+        <Icon className={toolbar ? "size-[1.1rem]" : "size-8"} name="accessibility" />
       </button>
     </div>
   );

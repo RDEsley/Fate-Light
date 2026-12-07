@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Nunito } from "next/font/google";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 
@@ -8,6 +9,9 @@ import { Toaster } from "@/components/ui/toaster";
 import { publicEnvironment } from "@/config/env/public";
 
 import "./globals.css";
+
+// Fonte arredondada dos seletores de período; o next/font a serve do próprio domínio no build.
+const rounded = Nunito({ subsets: ["latin"], variable: "--font-rounded" });
 
 const appTitle = "Fate Light — Clareza financeira. Caminho certo.";
 const appDescription =
@@ -64,7 +68,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // build sairia com scripts sem nonce e seria bloqueada pelo navegador.
   await connection();
   return (
-    <html data-scroll-behavior="smooth" lang="pt-BR">
+    <html className={rounded.variable} data-scroll-behavior="smooth" lang="pt-BR">
       <body>
         {children}
         <div id="portal-root" />

@@ -66,9 +66,9 @@ export function Icon({ className = "size-5", name, ...properties }: IconProps) {
   const paths: Record<IconName, ReactNode> = {
     accessibility: (
       <>
-        <circle cx="12" cy="12" r="10" />
-        <circle cx="12" cy="6.9" fill="currentColor" r="1.2" />
-        <path d="M6.8 9.6c1.6.6 3.3.9 5.2.9s3.600-.3 5.2-.9M12 10.500v3.500m0 0-2.500 4.300M12 14l2.500 4.300" />
+        {/* Figura de braços abertos (acesso universal), sem o círculo: o botão já é a moldura. */}
+        <circle cx="12" cy="4.5" fill="currentColor" r="2" stroke="none" />
+        <path d="M4.5 8.5c2.5.9 5 1.3 7.5 1.3s5-.4 7.5-1.3M12 9.8v4.7m0 0L9 21m3-6.5L15 21" />
       </>
     ),
     alert: (
