@@ -5,6 +5,12 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.54.1] - 2026-12-07
+
+### Changed
+
+- Seletores de período em fonte arredondada (Nunito), servida pelo próprio domínio.
+
 ## [0.54.0] - 2026-12-07
 
 ### Changed

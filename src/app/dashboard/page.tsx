@@ -236,7 +236,7 @@ export default async function DashboardPage({
         />
         <nav
           aria-label="Período do dashboard"
-          className="grid grid-cols-2 gap-1 rounded-xl bg-[#eef1ed] p-1 sm:flex sm:flex-wrap"
+          className="period-presets grid grid-cols-2 gap-1 rounded-xl bg-[#eef1ed] p-1 sm:flex sm:flex-wrap"
         >
           {periods.map((option) => (
             <Link
