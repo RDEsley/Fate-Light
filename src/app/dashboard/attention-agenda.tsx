@@ -6,6 +6,8 @@ import { alertSources, type AlertRow, type AlertSource } from "@/features/alerts
 import { agendaRows, type AgendaMoney } from "@/features/dashboard/agenda-money";
 import { formatCurrency, formatDatePtBr } from "@/features/mvp/format";
 
+import { AllClearArt } from "@/components/ui/all-clear-art";
+
 const sourceIcons: Record<AlertSource, IconName> = {
   adjustment: "briefcase",
   charge: "receipt",
@@ -68,6 +70,7 @@ export function AttentionAgenda({
           Abrir central de alertas
         </Link>
       </div>
+      {total ? null : <AllClearArt />}
       {money ? <AgendaTotals money={money} /> : null}
       {shown.length ? (
         <ul className="attention-agenda__list">
