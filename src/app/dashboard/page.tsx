@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { Route } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { AccountShell } from "@/app/_components/account-shell";
 import { Icon, type IconName } from "@/components/ui/icon";
@@ -290,9 +291,14 @@ export default async function DashboardPage({
             tone="warning"
             value={formatCurrency(ownPending)}
             helper={
-              carriedPending > 0
-                ? `Abertas até o fim do período · ${formatCurrency(carriedPending)} vêm de antes`
-                : "Abertas até o fim do período · sem verba de mídia"
+              carriedPending > 0 ? (
+                <>
+                  Abertas até o fim do período ·{" "}
+                  <span data-financial-value>{formatCurrency(carriedPending)}</span> vêm de antes
+                </>
+              ) : (
+                "Abertas até o fim do período · sem verba de mídia"
+              )
             }
           />
           <KpiCard
@@ -367,7 +373,7 @@ function KpiCard({
   tone,
   value,
 }: {
-  helper: string;
+  helper: ReactNode;
   href: Route;
   icon: IconName;
   label: string;
