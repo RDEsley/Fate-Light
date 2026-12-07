@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Fragment } from "react";
 
 import { AccountShell } from "@/app/_components/account-shell";
-import { ListPeriodBar } from "@/app/_components/list-period-bar";
+import { ListPeriodBar, ListPeriodNote } from "@/app/_components/list-period-bar";
 import { SearchTruncatedNote } from "@/app/_components/search-truncated-note";
 import { MvpStatusMessage } from "@/app/_components/mvp-status-message";
 import { DueSummaryStrip } from "@/components/ui/due-summary-strip";
 import { FormPanel } from "@/components/ui/form-panel";
 import { Icon } from "@/components/ui/icon";
 import { ListPagination } from "@/components/ui/list-pagination";
-import { RecordGroup, RecordList } from "@/components/ui/record-row";
+import { RecordList } from "@/components/ui/record-row";
+import { CollapsibleRecordGroup } from "@/components/ui/collapsible-record-group";
 import { SearchClearField } from "@/components/ui/search-clear-field";
 import {
   type ChargeDueWindow,
@@ -216,6 +216,56 @@ export default async function ChargesPage({
     redirect(chargeHref(1));
   }
 
+  const renderCharge = (charge: (typeof charges)[number]) => (
+    <ChargeRow
+      key={charge.id}
+      charge={{
+        additionalFee: charge.additional_fee,
+        additionalFeeIsRevenue: charge.additional_fee_is_revenue,
+        cancelReason: charge.cancel_reason,
+        cancelReasonCode: charge.cancel_reason_code,
+        clientId: charge.client_id,
+        clientName: charge.clients?.name,
+        clientServiceId: charge.client_service_id,
+        companyRevenue: charge.company_revenue,
+        createdAt: isoDateOfInstant(charge.created_at, context.workspaceTimezone),
+        delayReason: charge.delay_reason,
+        description: charge.description,
+        documents: (charge.fiscal_documents ?? []).map((document) => ({
+          createdAt: isoDateOfInstant(document.created_at, context.workspaceTimezone),
+          id: document.id,
+          kind: toFiscalDocumentKind(document.kind),
+          mimeType: document.mime_type,
+          sizeBytes: document.size_bytes,
+        })),
+        dueDate: charge.due_date,
+        entityId: charge.client_entity_id,
+        entityName: charge.client_entities?.display_name,
+        grossTotal: charge.gross_total,
+        id: charge.id,
+        mediaBudget: charge.media_budget,
+        notes: charge.notes,
+        paidAt: charge.paid_at ? isoDateOfInstant(charge.paid_at, context.workspaceTimezone) : null,
+        paymentMethod: charge.payment_method,
+        service: charge.client_services
+          ? {
+              billingType: charge.client_services.billing_type,
+              installmentCount: charge.client_services.installment_count,
+            }
+          : null,
+        status: charge.status,
+      }}
+      // O alerta leva até a cobrança: ela já chega aberta, com os detalhes à vista.
+      defaultOpen={parameters.focus === charge.id}
+      entities={entityOptions}
+      returnTo="/cobrancas"
+      today={today}
+    />
+  );
+  // Pendentes primeiro; pagas e canceladas vão para um bloco que dá para recolher.
+  const open = charges.filter((charge) => state !== "all" || charge.status === "pending");
+  const done = state === "all" ? charges.filter((charge) => charge.status !== "pending") : [];
+
   return (
     <AccountShell
       description="Acompanhe cobranças pendentes e resolvidas e receba sem sair da lista."
@@ -242,48 +292,59 @@ export default async function ChargesPage({
         </div>
       </div>
 
-      <form className="panel-card mb-4 grid gap-3 p-3! sm:grid-cols-[1fr_auto]" method="get">
-        <label className="relative">
-          <span className="sr-only">Buscar cobranças</span>
-          <Icon
-            className="text-muted pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-            name="search"
-          />
-          <SearchClearField
-            aria-label="Buscar cobranças"
-            className="min-h-11 w-full rounded-xl pr-4 pl-9 text-sm"
-            defaultValue={query}
-            placeholder="Descrição, cliente, empresa, pagamento..."
-          />
-        </label>
-        {filteredClientId ? <input name="clientId" type="hidden" value={filteredClientId} /> : null}
-        {filteredEntityId ? <input name="entity" type="hidden" value={filteredEntityId} /> : null}
-        {state !== "all" ? <input name="state" type="hidden" value={state} /> : null}
-        {pageSize !== defaultPageSize ? <input name="per" type="hidden" value={pageSize} /> : null}
-        {period?.start ? <input name="from" type="hidden" value={period.start} /> : null}
-        {period?.end ? <input name="to" type="hidden" value={period.end} /> : null}
-        <button className="button button--primary" type="submit">
-          Filtrar
-        </button>
-        <nav aria-label="Filtrar por situação" className="client-filter-pills sm:col-span-2">
-          {chargeStateFilters.map(([value, label]) => (
-            <Link
-              aria-current={state === value ? "page" : undefined}
-              href={chargeHref(1, value)}
-              key={value}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
-        <div className="sm:col-span-2">
+      <form className="panel-card list-filters" method="get">
+        <div className="list-filters__top">
+          <label className="relative">
+            <span className="sr-only">Buscar cobranças</span>
+            <Icon
+              className="text-muted pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+              name="search"
+            />
+            <SearchClearField
+              aria-label="Buscar cobranças"
+              className="min-h-11 w-full rounded-xl pr-4 pl-9 text-sm"
+              defaultValue={query}
+              placeholder="Descrição, cliente, empresa, pagamento..."
+            />
+          </label>
+          {filteredClientId ? (
+            <input name="clientId" type="hidden" value={filteredClientId} />
+          ) : null}
+          {filteredEntityId ? <input name="entity" type="hidden" value={filteredEntityId} /> : null}
+          {state !== "all" ? <input name="state" type="hidden" value={state} /> : null}
+          {pageSize !== defaultPageSize ? (
+            <input name="per" type="hidden" value={pageSize} />
+          ) : null}
+          {period?.start ? <input name="from" type="hidden" value={period.start} /> : null}
+          {period?.end ? <input name="to" type="hidden" value={period.end} /> : null}
           <ListPeriodBar
             baseHref={chargeHref(1, state, false)}
             clearHref={chargeHref(1, state, false)}
-            note="Pendentes pelo vencimento, pagas pelo dia do pagamento."
             period={period}
             today={today}
           />
+          <button className="button button--primary" type="submit">
+            Filtrar
+          </button>
+        </div>
+        <div className="list-filters__chips">
+          <nav aria-label="Filtrar por situação" className="client-filter-pills">
+            {chargeStateFilters.map(([value, label]) => (
+              <Link
+                aria-current={state === value ? "page" : undefined}
+                href={chargeHref(1, value)}
+                key={value}
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+          {period ? (
+            <ListPeriodNote
+              clearHref={chargeHref(1, state, false)}
+              note="Pendentes pelo vencimento, pagas pelo dia do pagamento."
+            />
+          ) : null}
         </div>
       </form>
       {relatedSearch.truncated || relatedSearch.failed ? (
@@ -336,66 +397,21 @@ export default async function ChargesPage({
         </p>
       ) : charges.length ? (
         <RecordList columns={chargeListColumns} head={chargeListLabels}>
-          {charges.map((charge, index) => {
-            // A primeira cobrança já resolvida marca a fronteira entre "a fazer" e
-            // "feito" — é o que mostra para onde a cobrança recém-paga foi.
-            const startsResolved =
-              charge.status !== "pending" && charges[index - 1]?.status === "pending";
-            return (
-              <Fragment key={charge.id}>
-                {startsResolved ? (
-                  <RecordGroup>
-                    <Icon className="size-4" name="check" /> Resolvidas
-                  </RecordGroup>
-                ) : null}
-                <ChargeRow
-                  charge={{
-                    additionalFee: charge.additional_fee,
-                    additionalFeeIsRevenue: charge.additional_fee_is_revenue,
-                    cancelReason: charge.cancel_reason,
-                    cancelReasonCode: charge.cancel_reason_code,
-                    clientId: charge.client_id,
-                    clientName: charge.clients?.name,
-                    clientServiceId: charge.client_service_id,
-                    companyRevenue: charge.company_revenue,
-                    createdAt: isoDateOfInstant(charge.created_at, context.workspaceTimezone),
-                    delayReason: charge.delay_reason,
-                    description: charge.description,
-                    documents: (charge.fiscal_documents ?? []).map((document) => ({
-                      createdAt: isoDateOfInstant(document.created_at, context.workspaceTimezone),
-                      id: document.id,
-                      kind: toFiscalDocumentKind(document.kind),
-                      mimeType: document.mime_type,
-                      sizeBytes: document.size_bytes,
-                    })),
-                    dueDate: charge.due_date,
-                    entityId: charge.client_entity_id,
-                    entityName: charge.client_entities?.display_name,
-                    grossTotal: charge.gross_total,
-                    id: charge.id,
-                    mediaBudget: charge.media_budget,
-                    notes: charge.notes,
-                    paidAt: charge.paid_at
-                      ? isoDateOfInstant(charge.paid_at, context.workspaceTimezone)
-                      : null,
-                    paymentMethod: charge.payment_method,
-                    service: charge.client_services
-                      ? {
-                          billingType: charge.client_services.billing_type,
-                          installmentCount: charge.client_services.installment_count,
-                        }
-                      : null,
-                    status: charge.status,
-                  }}
-                  // O alerta leva até a cobrança: ela já chega aberta, com os detalhes à vista.
-                  defaultOpen={parameters.focus === charge.id}
-                  entities={entityOptions}
-                  returnTo="/cobrancas"
-                  today={today}
-                />
-              </Fragment>
-            );
-          })}
+          {open.map(renderCharge)}
+          {done.length ? (
+            state === "all" ? (
+              <CollapsibleRecordGroup
+                count={done.length}
+                forceOpen={done.some((charge) => charge.id === parameters.focus)}
+                storageKey="charges-resolved"
+                title="Resolvidas"
+              >
+                {done.map(renderCharge)}
+              </CollapsibleRecordGroup>
+            ) : (
+              done.map(renderCharge)
+            )
+          ) : null}
         </RecordList>
       ) : (
         <section className="empty-state">
