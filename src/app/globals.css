@@ -8355,3 +8355,151 @@ html[data-assistant-wide] {
   background: var(--brand-soft);
   color: var(--brand-strong);
 }
+
+/* Filtros de Cobranças e Despesas: busca, período e botão numa linha; recortes embaixo. */
+.list-filters {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem !important;
+}
+
+.list-filters__top {
+  display: grid;
+  gap: 0.6rem;
+}
+
+@media (min-width: 640px) {
+  .list-filters__top {
+    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+}
+
+.list-filters__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.list-filters__divider {
+  display: none;
+  width: 1px;
+  height: 1.4rem;
+  background: var(--line);
+}
+
+@media (min-width: 640px) {
+  .list-filters__divider {
+    display: block;
+  }
+}
+
+.list-filters__note {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.list-filters__note a {
+  color: var(--brand-strong);
+  font-weight: 800;
+}
+
+.list-filters .list-period-bar {
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface-raised);
+  padding: 0.2rem 0.35rem 0.2rem 0.2rem;
+}
+
+.list-filters .list-period-bar[data-active="true"] {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.list-filters .period-picker__trigger {
+  gap: 0.55rem;
+  padding: 0.1rem 0.45rem 0.1rem 0.1rem;
+}
+
+.list-filters .period-picker__trigger > span:first-child {
+  width: 2.1rem;
+  height: 2.1rem;
+}
+
+.list-filters .period-picker__trigger .uppercase {
+  font-size: 0.65rem;
+}
+
+.list-filters .date-calendar {
+  right: 0;
+  left: auto;
+}
+
+.list-period-bar__clear {
+  display: grid;
+  width: 1.9rem;
+  height: 1.9rem;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--muted);
+}
+
+.list-period-bar__clear:hover {
+  background: var(--surface-raised);
+  color: var(--negative);
+}
+
+/* "Pagas" e "Resolvidas" recolhíveis. */
+.record-list__section > .record-list__group {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+  text-align: left;
+}
+
+.record-list__section > .record-list__group:hover {
+  background: #eaeee8;
+}
+
+.record-list__section > .record-list__group:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+.record-list__section > .record-row {
+  border-top: 1px solid var(--line);
+}
+
+.record-list__group-count {
+  border-radius: 999px;
+  background: var(--surface-raised);
+  padding: 0 0.45rem;
+  letter-spacing: 0;
+}
+
+.record-list__group-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+  color: var(--brand-strong);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.record-list__section[data-open="true"] .record-list__group-action svg {
+  transform: rotate(180deg);
+}
+
+.record-list > .record-list__section:last-child > .record-row:last-child > :last-child,
+.record-list > .record-list__section[data-open="false"]:last-child > .record-list__group {
+  border-radius: 0 0 calc(1rem - 2px) calc(1rem - 2px);
+}
