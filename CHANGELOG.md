@@ -12,6 +12,7 @@ projeto. O versionamento segue SemVer.
 - Cobranças e Despesas: busca, período e "Filtrar" numa linha; os recortes ficam numa linha só
   embaixo, e o período ativo ganha destaque e um botão para limpar.
 - Período analisado: rótulo em negrito e datas em peso normal.
+- Seletores de período em fonte arredondada (Nunito), servida pelo próprio domínio.
 
 ### Added
 
