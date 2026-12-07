@@ -388,6 +388,11 @@ As invariantes de soma são validadas na mesma transação por função/trigger 
 
 ### `expenses`
 
+Já implementado ([ADR-0036](adr/0036-expense-scope-and-automatic-payment.md)): `expense_scope`
+(`company`, `personal` ou `third_party`; só `company` entra no resultado), `reimbursed_by`
+(obrigatório apenas em `third_party`) e `auto_pay` (baixa pelo agendador diário no vencimento). A
+ocorrência seguinte de uma série herda os três.
+
 | Aspecto                | Definição                                                                                                                                                                                                                                                                                                                                                    |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Finalidade             | Obrigação ou saída operacional com natureza explícita.                                                                                                                                                                                                                                                                                                       |
