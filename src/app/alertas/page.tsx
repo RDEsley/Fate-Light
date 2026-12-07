@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { AccountShell } from "@/app/_components/account-shell";
 import { Icon } from "@/components/ui/icon";
+import { AllClearArt } from "@/components/ui/all-clear-art";
 import { FocusRecord } from "@/components/ui/focus-record";
 import { FormPanel } from "@/components/ui/form-panel";
 import { StatusToast } from "@/components/ui/toaster";
@@ -144,6 +145,24 @@ export default async function AlertsPage({
   const presetClientId = clientOptions.find((client) => client.id === clientParam)?.id;
   const focusId = rows.some((row) => row.id === focus) ? focus : undefined;
 
+  const creator = (
+    <FormPanel
+      className="mb-5"
+      defaultOpen={Boolean(presetClientId)}
+      description="Lembrete, despesa ou cobrança"
+      id="criar-alerta"
+      title="Criar"
+    >
+      <AlertCreator
+        categoryOptions={categoryOptions}
+        clients={clientOptions}
+        defaultClientId={presetClientId}
+        entities={entityOptions}
+        today={today}
+      />
+    </FormPanel>
+  );
+
   return (
     <AccountShell
       actions={
@@ -159,22 +178,6 @@ export default async function AlertsPage({
     >
       {feedback ? <StatusToast message={feedback.message} tone={feedback.tone} /> : null}
       <FocusRecord targetId={focusId} />
-      <FormPanel
-        className="mb-5"
-        defaultOpen={Boolean(presetClientId)}
-        description="Lembrete, despesa ou cobrança"
-        id="criar-alerta"
-        title="Criar"
-      >
-        <AlertCreator
-          categoryOptions={categoryOptions}
-          clients={clientOptions}
-          defaultClientId={presetClientId}
-          entities={entityOptions}
-          today={today}
-        />
-      </FormPanel>
-
       {attention.total > rows.length ? (
         <p className="helper-note mb-4" role="status">
           <Icon className="size-4" name="info" />
@@ -190,17 +193,21 @@ export default async function AlertsPage({
           rows={rows}
           today={today}
           total={attention.total}
-        />
+        >
+          {creator}
+        </AlertBoard>
       ) : (
-        <section className="empty-state">
-          <span className="empty-state__icon">
-            <Icon name="check" />
-          </span>
-          <strong>Tudo em dia por aqui</strong>
-          <p>
-            Quando uma cobrança, despesa ou domínio se aproximar do vencimento, ele aparecerá aqui.
-          </p>
-        </section>
+        <>
+          {creator}
+          <section className="empty-state">
+            <AllClearArt />
+            <strong>Tudo em dia por aqui</strong>
+            <p>
+              Quando uma cobrança, despesa ou domínio se aproximar do vencimento, ele aparecerá
+              aqui.
+            </p>
+          </section>
+        </>
       )}
     </AccountShell>
   );

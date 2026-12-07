@@ -104,8 +104,11 @@ export function AccessibilityMenu({ variant = "floating" }: { variant?: "floatin
           id={panelId}
           role="dialog"
         >
-          <div className="flex items-start justify-between gap-4 border-b pb-4">
-            <div>
+          <div className="flex items-start justify-between gap-3 border-b pb-4">
+            <span className="accessibility-panel__badge">
+              <Icon className="size-6" name="accessibility" />
+            </span>
+            <div className="mr-auto">
               <p className="font-black">Acessibilidade</p>
               <p className="text-muted mt-1 text-xs">Ajustes salvos neste dispositivo.</p>
             </div>
@@ -163,15 +166,11 @@ export function AccessibilityMenu({ variant = "floating" }: { variant?: "floatin
         aria-controls={panelId}
         aria-expanded={open}
         aria-label="Abrir opções de acessibilidade"
-        className={
-          toolbar
-            ? "cartoon-card hover:bg-brand-soft grid size-10 place-items-center"
-            : "accessibility-launcher"
-        }
+        className={toolbar ? "accessibility-toolbar-button" : "accessibility-launcher"}
         onClick={() => setOpen((current) => !current)}
         type="button"
       >
-        <Icon className={toolbar ? "size-[1.15rem]" : "size-6"} name="accessibility" />
+        <Icon className={toolbar ? "size-6" : "size-8"} name="accessibility" />
       </button>
     </div>
   );

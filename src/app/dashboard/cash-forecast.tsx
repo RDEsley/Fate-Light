@@ -32,19 +32,22 @@ export function CashForecastPanel({ forecast }: { forecast: CashForecast }) {
     overdue.inCents
       ? {
           href: "/cobrancas?state=overdue",
-          text: `${centsToDisplay(overdue.inCents)} a receber em atraso`,
+          amount: centsToDisplay(overdue.inCents),
+          text: "a receber em atraso",
         }
       : null,
     overdue.outCents
       ? {
           href: "/despesas?due=overdue",
-          text: `${centsToDisplay(overdue.outCents)} a pagar em atraso`,
+          amount: centsToDisplay(overdue.outCents),
+          text: "a pagar em atraso",
         }
       : null,
     undatedInCents
       ? {
           href: "/cobrancas?state=undated",
-          text: `${centsToDisplay(undatedInCents)} em cobranças sem data`,
+          amount: centsToDisplay(undatedInCents),
+          text: "em cobranças sem data",
         }
       : null,
   ].filter((item) => item !== null);
@@ -121,8 +124,8 @@ export function CashForecastPanel({ forecast }: { forecast: CashForecast }) {
             {outside.map((item, index) => (
               <span key={item.href}>
                 {index ? (index === outside.length - 1 ? " e " : ", ") : null}
-                <Link data-financial-value href={item.href as Route}>
-                  {item.text}
+                <Link href={item.href as Route}>
+                  <span data-financial-value>{item.amount}</span> {item.text}
                 </Link>
               </span>
             ))}

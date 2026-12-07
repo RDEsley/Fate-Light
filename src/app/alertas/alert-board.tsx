@@ -2,7 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { Fragment, useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 
 import { SubmitButton } from "@/app/_components/submit-button";
 import { SettleChargeButton } from "@/app/cobrancas/settle-charge-button";
@@ -10,6 +10,7 @@ import { SettleExpenseButton } from "@/app/despesas/settle-expense-button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { ClientOption } from "@/components/ui/form-controls";
 import { Icon, type IconName } from "@/components/ui/icon";
+import { ListPagination } from "@/components/ui/list-pagination";
 import { RecordCell, RecordGroup, RecordList, RecordRow } from "@/components/ui/record-row";
 import {
   alertBucketLabels,
@@ -22,6 +23,8 @@ import {
 } from "@/features/alerts/board";
 import { calendarKey } from "@/features/alerts/calendar";
 import { formatCurrency, formatDatePtBr } from "@/features/mvp/format";
+import { foldSearchText } from "@/features/search/list-query";
+import { defaultPageSize } from "@/features/search/pagination";
 
 import { deleteManualAlert, resolveManualAlert, snoozeManualAlert } from "./actions";
 import { useCalendarMarks } from "./calendar-export";
@@ -69,17 +72,20 @@ const snoozeOptions = [
 ];
 
 /**
- * Central de alertas: os cartões do topo são o filtro por prazo, as pílulas filtram por
- * tipo e a lista mostra uma linha por alerta. Tudo é filtrado no navegador — a lista já
+ * Central de alertas: os cartões do topo são o filtro por prazo, a busca e as pílulas filtram
+ * por texto e tipo e a lista mostra uma linha por alerta. Tudo é filtrado no navegador — a lista já
  * veio inteira, então trocar de filtro não custa uma ida ao servidor.
  */
 export function AlertBoard({
+  children,
   clients = [],
   focusId,
   rows,
   today,
   total,
 }: {
+  /** Painel de criação: fica entre os filtros e a lista, como em Cobranças e Despesas. */
+  children?: ReactNode;
   clients?: ClientOption[];
   /** Alerta citado por `?focus=`: a linha já abre e recebe o destaque. */
   focusId?: string;
@@ -89,17 +95,54 @@ export function AlertBoard({
 }) {
   const [bucket, setBucket] = useState<BucketFilter>("all");
   const [source, setSource] = useState<SourceFilter>("all");
+  const [query, setQuery] = useState("");
+  const [size, setSize] = useState<number>(defaultPageSize);
+  // A página do alerta citado já vem escolhida, para ele não ficar escondido na paginação.
+  const [page, setPage] = useState(
+    () =>
+      Math.floor(
+        Math.max(
+          0,
+          rows.findIndex((row) => row.id === focusId),
+        ) / defaultPageSize,
+      ) + 1,
+  );
 
-  const inBucket = bucket === "all" ? rows : rows.filter((row) => row.bucket === bucket);
+  const wanted = foldSearchText(query);
+  const matching = wanted
+    ? rows.filter((row) =>
+        foldSearchText(
+          [
+            row.subject,
+            row.owner,
+            row.notes,
+            alertSources[row.source].label,
+            row.amount === null ? null : formatCurrency(row.amount),
+            formatDatePtBr(row.date),
+          ]
+            .filter(Boolean)
+            .join(" "),
+        ).includes(wanted),
+      )
+    : rows;
+  const inBucket = bucket === "all" ? matching : matching.filter((row) => row.bucket === bucket);
   const visible = source === "all" ? inBucket : inBucket.filter((row) => row.source === source);
   const sources = alertSourceOrder.filter((value) => rows.some((row) => row.source === value));
-  const filtering = bucket !== "all" || source !== "all";
+  const filtering = bucket !== "all" || source !== "all" || Boolean(wanted);
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(visible.length / size)));
+  const shown = visible.slice((currentPage - 1) * size, currentPage * size);
   const countIn = (value: BucketFilter) =>
     value === "all" ? total : rows.filter((row) => row.bucket === value).length;
 
   const clear = () => {
     setBucket("all");
     setSource("all");
+    setQuery("");
+    setPage(1);
+  };
+  const filterBy = (apply: () => void) => {
+    apply();
+    setPage(1);
   };
 
   return (
@@ -114,7 +157,7 @@ export function AlertBoard({
               data-tone={card.tone}
               key={card.value}
               // Clicar de novo no cartão ativo solta o filtro, como um interruptor.
-              onClick={() => setBucket(selected ? "all" : card.value)}
+              onClick={() => filterBy(() => setBucket(selected ? "all" : card.value))}
               type="button"
             >
               <span className="alert-filter__icon">
@@ -129,13 +172,24 @@ export function AlertBoard({
         })}
       </div>
 
+      <label className="panel-card alert-search">
+        <span className="sr-only">Buscar alertas</span>
+        <Icon className="text-muted size-4 shrink-0" name="search" />
+        <input
+          onChange={(event) => filterBy(() => setQuery(event.target.value))}
+          placeholder="Buscar por assunto, cliente, valor ou data..."
+          type="search"
+          value={query}
+        />
+      </label>
+
       {sources.length > 1 || filtering ? (
         <div className="alert-toolbar">
           {sources.length > 1 ? (
             <div aria-label="Filtrar alertas por tipo" className="filter-pills" role="group">
               <button
                 aria-pressed={source === "all"}
-                onClick={() => setSource("all")}
+                onClick={() => filterBy(() => setSource("all"))}
                 type="button"
               >
                 Todos os tipos
@@ -144,7 +198,7 @@ export function AlertBoard({
                 <button
                   aria-pressed={source === value}
                   key={value}
-                  onClick={() => setSource(source === value ? "all" : value)}
+                  onClick={() => filterBy(() => setSource(source === value ? "all" : value))}
                   type="button"
                 >
                   {alertSources[value].plural}
@@ -166,11 +220,13 @@ export function AlertBoard({
         </div>
       ) : null}
 
+      {children}
+
       {visible.length ? (
         <RecordList columns={columns} head={columnLabels}>
-          {visible.map((row, index) => (
+          {shown.map((row, index) => (
             <Fragment key={row.id}>
-              {bucket === "all" && visible[index - 1]?.bucket !== row.bucket ? (
+              {bucket === "all" && shown[index - 1]?.bucket !== row.bucket ? (
                 <RecordGroup>{groupTitles[row.bucket]}</RecordGroup>
               ) : null}
               <AlertListRow
@@ -188,12 +244,22 @@ export function AlertBoard({
             <Icon name="check" />
           </span>
           <strong>Nenhum alerta neste filtro</strong>
-          <p>Não há nada aberto com essa combinação de prazo e tipo.</p>
+          <p>Não há nada aberto com essa combinação de busca, prazo e tipo.</p>
           <button className="button button--secondary button--small" onClick={clear} type="button">
             Limpar filtro
           </button>
         </section>
       )}
+      <ListPagination
+        label="Paginação de alertas"
+        onChange={(target) => {
+          setPage(target.page);
+          setSize(target.size);
+        }}
+        page={currentPage}
+        size={size}
+        total={visible.length}
+      />
     </>
   );
 }

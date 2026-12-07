@@ -8245,3 +8245,113 @@ html[data-assistant-wide] {
   flex-wrap: wrap;
   gap: 0.35rem;
 }
+
+/* Rodapé das listas: tamanho da página, intervalo mostrado e troca de página. */
+.list-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin-top: 1.25rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.list-pagination__sizes,
+.list-pagination__steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.list-pagination a,
+.list-pagination button {
+  display: inline-grid;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  background: var(--surface-raised);
+  padding: 0 0.5rem;
+  color: var(--foreground);
+  font-weight: 800;
+}
+
+.list-pagination a:hover,
+.list-pagination button:hover {
+  background: var(--brand-soft);
+}
+
+.list-pagination [aria-current="true"] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--brand-contrast);
+}
+
+.alert-search {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.9rem;
+  padding: 0.35rem 0.9rem !important;
+}
+
+.alert-search input {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 0.875rem;
+}
+
+.alert-search:focus-within {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.alert-search input:focus-visible {
+  outline: none;
+}
+
+.all-clear-art {
+  display: block;
+  width: min(100%, 17rem);
+  height: auto;
+  margin: 0.75rem auto 0.25rem;
+}
+
+.accessibility-toolbar-button {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 1.5px solid rgb(8 127 115 / 0.28);
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.accessibility-toolbar-button:hover,
+.accessibility-toolbar-button[aria-expanded="true"] {
+  background: var(--brand);
+  color: var(--brand-contrast);
+}
+
+.accessibility-panel__badge {
+  display: grid;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border-radius: 0.9rem;
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
