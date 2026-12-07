@@ -17,6 +17,10 @@ projeto. O versionamento segue SemVer.
 
 - "Pagas" e "Resolvidas" podem ser recolhidas; a escolha fica salva no dispositivo.
 
+### Security
+
+- Confirmação de e-mail: o tipo do link é validado antes de verificar o token (alerta do CodeQL).
+
 ## [0.53.0] - 2026-12-07
 
 ### Added
