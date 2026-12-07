@@ -8245,3 +8245,34 @@ html[data-assistant-wide] {
   flex-wrap: wrap;
   gap: 0.35rem;
 }
+
+.accessibility-toolbar-button {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 1.5px solid rgb(8 127 115 / 0.28);
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.accessibility-toolbar-button:hover,
+.accessibility-toolbar-button[aria-expanded="true"] {
+  background: var(--brand);
+  color: var(--brand-contrast);
+}
+
+.accessibility-panel__badge {
+  display: grid;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border-radius: 0.9rem;
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
