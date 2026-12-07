@@ -9,6 +9,7 @@ import { FocusRecord } from "@/components/ui/focus-record";
 import { FormPanel } from "@/components/ui/form-panel";
 import { ListPagination } from "@/components/ui/list-pagination";
 import { Icon } from "@/components/ui/icon";
+import { CollapsibleRecordGroup } from "@/components/ui/collapsible-record-group";
 import { RecordList } from "@/components/ui/record-row";
 import { SearchClearField } from "@/components/ui/search-clear-field";
 import { clientEntityTypeLabel } from "@/features/clients/entity-schemas";
@@ -107,7 +108,10 @@ export default async function DomainsPage({
     .from("domains")
     .select(domainSelect, { count: "exact" })
     .eq("workspace_id", context.workspaceId)
+    // Ativos antes dos cancelados ("active" < "cancelled"), cada grupo por expiração.
+    .order("status")
     .order("expires_on")
+    .order("id")
     .range(firstRow, firstRow + pageSize - 1);
   if (filteredClientId) domainsRequest = domainsRequest.eq("client_id", filteredClientId);
   if (filteredEntityId) domainsRequest = domainsRequest.eq("client_entity_id", filteredEntityId);
@@ -158,6 +162,34 @@ export default async function DomainsPage({
     ...(focused?.data?.filter((row) => !domains?.some((other) => other.id === row.id)) ?? []),
     ...(domains ?? []),
   ];
+  const renderDomain = (domain: (typeof rows)[number]) => (
+    <DomainCard
+      cancelled={domain.status === "cancelled"}
+      clientName={domain.clients?.name ?? "Cliente"}
+      clients={clientOptions}
+      // O alerta leva até o domínio: ele já chega aberto, com os detalhes à vista.
+      defaultOpen={parameters.focus === domain.id}
+      entities={entityOptions}
+      entityName={domain.client_entities?.display_name ?? null}
+      key={domain.id}
+      today={today}
+      domain={{
+        autoRenew: domain.auto_renew,
+        clientEntityId: domain.client_entity_id,
+        clientId: domain.client_id,
+        cost: domain.cost === null ? null : Number(domain.cost),
+        domain: domain.domain,
+        expiresOn: domain.expires_on,
+        id: domain.id,
+        notes: domain.notes,
+        paymentResponsibility: domain.payment_responsibility,
+        registrar: domain.registrar,
+      }}
+    />
+  );
+  // Ativos primeiro; os cancelados vão para um bloco recolhível no fim.
+  const activeRows = rows.filter((domain) => domain.status !== "cancelled");
+  const cancelledRows = rows.filter((domain) => domain.status === "cancelled");
   const overdue = Number(summary?.overdue ?? 0);
   const dueToday = Number(summary?.due_today ?? 0);
   const dueThisWeek = Number(summary?.due_this_week ?? 0);
@@ -251,31 +283,21 @@ export default async function DomainsPage({
         </p>
       ) : rows.length ? (
         <RecordList columns={domainColumns} head={domainColumnLabels}>
-          {rows.map((domain) => (
-            <DomainCard
-              cancelled={domain.status === "cancelled"}
-              clientName={domain.clients?.name ?? "Cliente"}
-              clients={clientOptions}
-              // O alerta leva até o domínio: ele já chega aberto, com os detalhes à vista.
-              defaultOpen={parameters.focus === domain.id}
-              entities={entityOptions}
-              entityName={domain.client_entities?.display_name ?? null}
-              key={domain.id}
-              today={today}
-              domain={{
-                autoRenew: domain.auto_renew,
-                clientEntityId: domain.client_entity_id,
-                clientId: domain.client_id,
-                cost: domain.cost === null ? null : Number(domain.cost),
-                domain: domain.domain,
-                expiresOn: domain.expires_on,
-                id: domain.id,
-                notes: domain.notes,
-                paymentResponsibility: domain.payment_responsibility,
-                registrar: domain.registrar,
-              }}
-            />
-          ))}
+          {activeRows.map(renderDomain)}
+          {cancelledRows.length ? (
+            state === "all" ? (
+              <CollapsibleRecordGroup
+                count={cancelledRows.length}
+                forceOpen={cancelledRows.some((domain) => domain.id === parameters.focus)}
+                storageKey="domains-cancelled"
+                title="Cancelados"
+              >
+                {cancelledRows.map(renderDomain)}
+              </CollapsibleRecordGroup>
+            ) : (
+              cancelledRows.map(renderDomain)
+            )
+          ) : null}
         </RecordList>
       ) : (
         <section className="empty-state">
