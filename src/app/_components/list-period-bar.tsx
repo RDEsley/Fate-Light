@@ -46,11 +46,11 @@ export function ListPeriodBar({
 }
 
 /** Qual data cada situação usa, para o recorte não parecer arbitrário. */
-export function ListPeriodNote({ clearHref, note }: { clearHref: string; note: string }) {
+export function ListPeriodNote({ note }: { note: string }) {
   return (
     <p className="list-filters__note">
       <Icon className="size-3.5" name="info" />
-      {note} <Link href={clearHref as Route}>Limpar período</Link>
+      {note}
     </p>
   );
 }

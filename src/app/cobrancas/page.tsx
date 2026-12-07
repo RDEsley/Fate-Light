@@ -340,10 +340,7 @@ export default async function ChargesPage({
             ))}
           </nav>
           {period ? (
-            <ListPeriodNote
-              clearHref={chargeHref(1, state, false)}
-              note="Pendentes pelo vencimento, pagas pelo dia do pagamento."
-            />
+            <ListPeriodNote note="Pendentes pelo vencimento, pagas pelo dia do pagamento." />
           ) : null}
         </div>
       </form>
