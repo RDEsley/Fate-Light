@@ -127,8 +127,8 @@ export function PeriodRangePicker({
           <Icon name="calendar" />
         </span>
         <span className="text-left">
-          <span className="block text-xs font-black tracking-wide uppercase">{title}</span>
-          <span className="text-muted flex items-center gap-1 text-xs">
+          <span className="block text-[0.8rem] font-black tracking-wide uppercase">{title}</span>
+          <span className="text-foreground flex items-center gap-1 text-sm font-extrabold">
             {label}
             <Icon className="size-3" name="arrow-down" />
           </span>
