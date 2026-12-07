@@ -7,6 +7,7 @@ import {
 } from "./expense-categories";
 import { persistedToCents } from "./money";
 import { billingFrequencyValues } from "./recurrence";
+import { expenseScopeValues } from "./expense-scope";
 
 /**
  * Aceita decimal canônico ("12.34") ou número.
@@ -242,15 +243,30 @@ const expenseCategory = z
       ),
   );
 
-/** Edição de despesa a pagar: só o que corrige o lançamento, sem mudar sua natureza. */
-export const expenseEditSchema = z.object({
-  amount: money.refine((value) => value > 0),
-  category: expenseCategory,
-  description: z.string().trim().min(2).max(200),
-  dueDate: z.string().date(),
-  id: identifierSchema,
-  notes: optionalText(5000),
-});
+/** Natureza do custo e débito automático (ADR-0036), comuns à criação e à edição. */
+const expenseOwnership = {
+  autoPay: z.boolean().default(false),
+  expenseScope: z.enum(expenseScopeValues).default("company"),
+  reimbursedBy: z.string().trim().max(120).default(""),
+};
+
+const namesReimburser = (value: { expenseScope: string; reimbursedBy: string }) =>
+  value.expenseScope !== "third_party" || value.reimbursedBy.length >= 2;
+
+const reimburserIssue = { message: "Informe quem reembolsa.", path: ["reimbursedBy"] };
+
+/** Edição de despesa a pagar: corrige o lançamento, sem mudar tipo, cliente nem recorrência. */
+export const expenseEditSchema = z
+  .object({
+    amount: money.refine((value) => value > 0),
+    category: expenseCategory,
+    description: z.string().trim().min(2).max(200),
+    dueDate: z.string().date(),
+    id: identifierSchema,
+    notes: optionalText(5000),
+    ...expenseOwnership,
+  })
+  .refine(namesReimburser, reimburserIssue);
 
 export const expenseSchema = z
   .object({
@@ -264,7 +280,9 @@ export const expenseSchema = z
     expenseType: z.enum(["fixed", "variable"]),
     notes: optionalText(5000),
     status: z.enum(["pending", "paid"]),
+    ...expenseOwnership,
   })
+  .refine(namesReimburser, reimburserIssue)
   .refine((value) => !value.enableRecurrence || value.expenseType === "fixed", {
     path: ["enableRecurrence"],
   })

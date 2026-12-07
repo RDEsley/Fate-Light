@@ -1,11 +1,12 @@
 import type { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import type { ListPeriod } from "@/features/search/list-period";
 import { appendIdInFilter, textSearchParts } from "@/features/search/list-query";
+import type { ExpenseScope } from "@/features/mvp/expense-scope";
 
 type WorkspaceContext = Awaited<ReturnType<typeof requireWorkspaceContext>>;
 
 export const expenseSelectColumns =
-  "id, description, notes, category, amount, due_date, status, paid_at, payment_method, expense_type, recurrence_active, recurrence_frequency, recurrence_group_id, clients(name), client_entities(display_name), fiscal_documents(id, kind, created_at, mime_type, size_bytes)";
+  "id, description, notes, category, amount, due_date, status, paid_at, payment_method, expense_type, expense_scope, reimbursed_by, auto_pay, recurrence_active, recurrence_frequency, recurrence_group_id, clients(name), client_entities(display_name), fiscal_documents(id, kind, created_at, mime_type, size_bytes)";
 
 export type ExpenseState = "all" | "paid" | "pending";
 export type ExpenseDueWindow = "all" | "next7" | "overdue";
@@ -21,6 +22,17 @@ export function parseExpenseDueWindow(value: string | null | undefined): Expense
   return value === "next7" || value === "overdue" ? value : "all";
 }
 
+/** Filtros neutros, para buscar um registro específico independentemente do recorte da tela. */
+export const unfiltered = {
+  clientId: null,
+  dueWindow: "all",
+  entityId: null,
+  instants: null,
+  period: null,
+  scope: "all",
+  search: null,
+} as const;
+
 export type ExpenseListFilters = {
   clientId: string | null;
   dueWindow: ExpenseDueWindow;
@@ -29,6 +41,8 @@ export type ExpenseListFilters = {
   instants: { gte: string | null; lt: string | null } | null;
   nextWeek: string;
   period: ListPeriod | null;
+  /** Natureza do custo (ADR-0036); `all` mostra tudo. */
+  scope: ExpenseScope | "all";
   /** Filtro `or` já montado da busca de texto, ou `null` sem busca. */
   search: string | null;
   today: string;
@@ -40,7 +54,7 @@ export function expenseSearchFilter(
   related: { clientIds: string[]; entityIds: string[] },
 ) {
   if (!query) return null;
-  const parts = textSearchParts(["description", "category", "notes"], query);
+  const parts = textSearchParts(["description", "category", "notes", "reimbursed_by"], query);
   appendIdInFilter(parts, "client_id", related.clientIds);
   appendIdInFilter(parts, "client_entity_id", related.entityIds);
   return parts.join(",");
@@ -66,6 +80,7 @@ export function expenseListRequest(
       nullsFirst: false,
     });
   if (status) request = request.eq("status", status);
+  if (filters.scope !== "all") request = request.eq("expense_scope", filters.scope);
   if (filters.clientId) request = request.eq("client_id", filters.clientId);
   if (filters.entityId) request = request.eq("client_entity_id", filters.entityId);
   if (filters.search) request = request.or(filters.search);

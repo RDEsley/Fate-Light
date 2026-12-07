@@ -10,6 +10,7 @@ import {
   type FiscalDocumentItem,
 } from "@/components/ui/fiscal-document-panel";
 import { RecordCell, RecordRow } from "@/components/ui/record-row";
+import { expenseScopeLabel } from "@/features/mvp/expense-scope";
 import { daysBetween, formatCurrency, formatDatePtBr } from "@/features/mvp/format";
 
 import { PaymentDateCorrection } from "@/app/cobrancas/payment-date-correction";
@@ -23,6 +24,8 @@ export const expenseColumnLabels = ["Despesa", "Vencimento", "Tipo", "Situação
 
 export type ExpenseRowData = {
   amount: number | string;
+  /** Débito automático: o agendador dá a baixa no vencimento. */
+  autoPay: boolean;
   category: string;
   categoryLabel: string;
   clientName?: string | null;
@@ -30,6 +33,7 @@ export type ExpenseRowData = {
   documents?: FiscalDocumentItem[];
   dueDate: string;
   entityName?: string | null;
+  expenseScope: string;
   expenseType: string;
   id: string;
   /** Faz parte de uma série mensal (fixa com recorrência). */
@@ -38,6 +42,7 @@ export type ExpenseRowData = {
   paidAt?: string | null;
   paymentMethod?: string | null;
   recurrenceActive: boolean;
+  reimbursedBy?: string | null;
   status: string;
 };
 
@@ -60,7 +65,14 @@ export function ExpenseRow({
   const paid = expense.status === "paid";
   const overdue = !paid && expense.dueDate < today;
   const lateDays = overdue ? daysBetween(expense.dueDate, today) : 0;
-  const owner = [expense.categoryLabel, expense.clientName, expense.entityName]
+  const scopeLabel = expenseScopeLabel(expense.expenseScope, expense.reimbursedBy);
+  const owner = [
+    expense.expenseScope === "company" ? null : scopeLabel,
+    expense.autoPay && !paid ? "Débito automático" : null,
+    expense.categoryLabel,
+    expense.clientName,
+    expense.entityName,
+  ]
     .filter(Boolean)
     .join(" · ");
   const seriesRunning = expense.monthly && expense.recurrenceActive;
@@ -121,6 +133,16 @@ export function ExpenseRow({
               : "Não se repete"}
           </dd>
         </div>
+        <div>
+          <dt>De quem é</dt>
+          <dd>{scopeLabel}</dd>
+        </div>
+        {paid ? null : (
+          <div>
+            <dt>Pagamento automático</dt>
+            <dd>{expense.autoPay ? "No vencimento" : "Não"}</dd>
+          </div>
+        )}
         {paid ? (
           <div>
             <dt>Pagamento</dt>
@@ -151,12 +173,15 @@ export function ExpenseRow({
             categoryOptions={categoryOptions}
             expense={{
               amount: expense.amount,
+              autoPay: expense.autoPay,
               category: expense.category,
               description: expense.description,
               dueDate: expense.dueDate,
+              expenseScope: expense.expenseScope,
               id: expense.id,
               monthly: seriesRunning,
               notes: expense.notes,
+              reimbursedBy: expense.reimbursedBy,
             }}
           />
         )}

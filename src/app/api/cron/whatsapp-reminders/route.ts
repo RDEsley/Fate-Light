@@ -41,6 +41,9 @@ export async function GET(request: Request) {
   // A retenção de 30 dias do assistente não pode depender de alguém usar o assistente. Uma
   // falha aqui não impede os lembretes; ela volta a ser tentada no dia seguinte.
   const { error: purgeError } = await supabase.rpc("purge_expired_agent_data");
+  // Débito automático (ADR-0036): é o mesmo agendamento diário, e uma falha aqui também não
+  // pode segurar os lembretes.
+  const { data: autoPaid, error: autoPayError } = await supabase.rpc("settle_due_auto_expenses");
 
   try {
     const summary = await runReminders({
@@ -70,7 +73,11 @@ export async function GET(request: Request) {
       },
       send: (input) => sendTemplateMessage(input),
     });
-    return NextResponse.json({ ...summary, purged: !purgeError });
+    return NextResponse.json({
+      ...summary,
+      autoPaid: autoPayError ? null : autoPaid,
+      purged: !purgeError,
+    });
   } catch {
     return NextResponse.json({ error: "run_failed" }, { status: 500 });
   }

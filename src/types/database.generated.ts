@@ -1020,6 +1020,7 @@ export type Database = {
       expenses: {
         Row: {
           amount: number
+          auto_pay: boolean
           billing_day: number | null
           category: string
           client_entity_id: string | null
@@ -1028,6 +1029,7 @@ export type Database = {
           created_by: string
           description: string
           due_date: string
+          expense_scope: string
           expense_type: string
           id: string
           notes: string | null
@@ -1037,6 +1039,7 @@ export type Database = {
           recurrence_frequency: string | null
           recurrence_group_id: string | null
           recurrence_sequence: number | null
+          reimbursed_by: string | null
           status: string
           updated_at: string
           updated_by: string
@@ -1044,6 +1047,7 @@ export type Database = {
         }
         Insert: {
           amount: number
+          auto_pay?: boolean
           billing_day?: number | null
           category: string
           client_entity_id?: string | null
@@ -1052,6 +1056,7 @@ export type Database = {
           created_by?: string
           description: string
           due_date: string
+          expense_scope?: string
           expense_type: string
           id?: string
           notes?: string | null
@@ -1061,6 +1066,7 @@ export type Database = {
           recurrence_frequency?: string | null
           recurrence_group_id?: string | null
           recurrence_sequence?: number | null
+          reimbursed_by?: string | null
           status?: string
           updated_at?: string
           updated_by?: string
@@ -1068,6 +1074,7 @@ export type Database = {
         }
         Update: {
           amount?: number
+          auto_pay?: boolean
           billing_day?: number | null
           category?: string
           client_entity_id?: string | null
@@ -1076,6 +1083,7 @@ export type Database = {
           created_by?: string
           description?: string
           due_date?: string
+          expense_scope?: string
           expense_type?: string
           id?: string
           notes?: string | null
@@ -1085,6 +1093,7 @@ export type Database = {
           recurrence_frequency?: string | null
           recurrence_group_id?: string | null
           recurrence_sequence?: number | null
+          reimbursed_by?: string | null
           status?: string
           updated_at?: string
           updated_by?: string
@@ -2177,14 +2186,17 @@ export type Database = {
       create_expense_with_recurrence: {
         Args: {
           p_amount: number
+          p_auto_pay?: boolean
           p_category: string
           p_client_entity_id?: string
           p_client_id?: string
           p_description: string
           p_due_date: string
           p_enable_recurrence?: boolean
+          p_expense_scope?: string
           p_expense_type: string
           p_notes?: string
+          p_reimbursed_by?: string
           p_status: string
         }
         Returns: Json
@@ -2383,6 +2395,7 @@ export type Database = {
         }
         Returns: string
       }
+      settle_due_auto_expenses: { Args: never; Returns: number }
       settle_expense_and_schedule_next: {
         Args: {
           p_expense_id: string

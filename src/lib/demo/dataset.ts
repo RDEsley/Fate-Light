@@ -591,9 +591,11 @@ export function buildDemoDataset(today: string) {
       Partial<Row<"expenses">>,
   ): Row<"expenses"> => ({
     ...audit,
+    auto_pay: false,
     billing_day: Number(values.due_date.slice(8, 10)),
     client_entity_id: null,
     client_id: null,
+    expense_scope: "company",
     expense_type: "fixed",
     id: id(7, index),
     notes: null,
@@ -603,6 +605,7 @@ export function buildDemoDataset(today: string) {
     recurrence_frequency: null,
     recurrence_group_id: null,
     recurrence_sequence: null,
+    reimbursed_by: null,
     status: "pending",
     ...values,
   });
@@ -696,6 +699,24 @@ export function buildDemoDataset(today: string) {
       category: "Coworking",
       description: "Mesa no coworking",
       due_date: day(9),
+    }),
+    // Naturezas fora do resultado da empresa (ADR-0036), uma delas em débito automático.
+    expense(21, {
+      amount: 780,
+      auto_pay: true,
+      category: "other",
+      description: "Consórcio",
+      due_date: day(40),
+      expense_scope: "third_party",
+      reimbursed_by: "Pessoa Exemplo",
+      ...monthly(6, 8),
+    }),
+    expense(22, {
+      amount: 99.9,
+      category: "other",
+      description: "Plano de celular pessoal",
+      due_date: day(44),
+      expense_scope: "personal",
     }),
   ];
 

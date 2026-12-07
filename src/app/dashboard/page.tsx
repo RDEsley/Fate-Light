@@ -138,6 +138,7 @@ export default async function DashboardPage({
             "id, amount, due_date, status, billing_day, recurrence_group_id, recurrence_active, recurrence_frequency",
           )
           .eq("workspace_id", context.workspaceId)
+          .eq("expense_scope", "company")
           .eq(column, value)
           .order("id")
           .range(from, to),
@@ -302,12 +303,12 @@ export default async function DashboardPage({
             }
           />
           <KpiCard
-            href={`/despesas?state=paid${periodQuery}` as Route}
+            href={`/despesas?state=paid&scope=company${periodQuery}` as Route}
             icon="arrow-down"
             label="Despesas pagas"
             tone="negative"
             value={formatCurrency(expensesPaid)}
-            helper="Custos pagos no período"
+            helper="Da empresa · pessoais e repasses ficam fora"
           />
           <KpiCard
             href="/historico"
