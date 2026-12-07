@@ -61,6 +61,18 @@ export type ChargeListFilters = {
  * Período: pendente pelo vencimento, paga pelo dia do pagamento e cancelada pelo dia do
  * cancelamento, no fuso do workspace.
  */
+/** Uma cobrança específica do workspace, fora do recorte da tela (o alvo de um alerta). */
+export function chargeByIdRequest(
+  context: Pick<WorkspaceContext, "supabase" | "workspaceId">,
+  id: string,
+) {
+  return context.supabase
+    .from("charges")
+    .select(chargeSelectColumns)
+    .eq("workspace_id", context.workspaceId)
+    .eq("id", id);
+}
+
 export function chargeListRequest(
   context: Pick<WorkspaceContext, "supabase" | "workspaceId">,
   filters: ChargeListFilters,

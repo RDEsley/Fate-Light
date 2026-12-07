@@ -1,0 +1,57 @@
+"use client";
+
+import { useState } from "react";
+
+import { TextField, ToggleCard } from "@/components/ui/field";
+import { SelectField } from "@/components/ui/select-field";
+import { expenseScopeOptions } from "@/features/mvp/expense-scope";
+
+/** Natureza do custo e quem reembolsa, iguais na criação e na edição (ADR-0036). */
+export function ExpenseScopeFields({
+  className,
+  defaultReimbursedBy,
+  defaultScope,
+}: {
+  className?: string;
+  defaultReimbursedBy: string;
+  defaultScope: string;
+}) {
+  const [scope, setScope] = useState(defaultScope);
+
+  return (
+    <>
+      <SelectField
+        className={className}
+        hint="Pessoal e repasse ficam na lista de despesas, mas fora do resultado da empresa."
+        label="De quem é o custo"
+        name="expenseScope"
+        onValueChange={setScope}
+        options={expenseScopeOptions}
+        value={scope}
+      />
+      {scope === "third_party" ? (
+        <TextField
+          className={className}
+          defaultValue={defaultReimbursedBy}
+          label="Quem reembolsa"
+          maxLength={120}
+          minLength={2}
+          name="reimbursedBy"
+          placeholder="Nome de quem paga para você"
+          required
+        />
+      ) : null}
+    </>
+  );
+}
+
+export function AutoPayField({ defaultChecked }: { defaultChecked: boolean }) {
+  return (
+    <ToggleCard
+      defaultChecked={defaultChecked}
+      description="Débito automático: na manhã da data prevista o sistema marca como paga. Se o banco recusar, ajuste o lançamento."
+      name="autoPay"
+      title="Pagamento automático"
+    />
+  );
+}

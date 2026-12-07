@@ -14,21 +14,25 @@ import { type ExpenseCategoryOption } from "@/features/mvp/expense-categories";
 import { initialActionState, submittedValues } from "@/lib/forms/action-state";
 
 import { ExpenseCategoryField } from "./expense-category-field";
+import { AutoPayField, ExpenseScopeFields } from "./expense-ownership-fields";
 
 export type EditableExpense = {
   amount: number | string;
+  autoPay: boolean;
   category: string;
   description: string;
   dueDate: string;
+  expenseScope: string;
   id: string;
   /** Série mensal ativa: a próxima ocorrência herda valor e dia desta. */
   monthly: boolean;
   notes?: string | null;
+  reimbursedBy?: string | null;
 };
 
 /**
  * Correção de uma despesa ainda não paga, sem sair da lista. Tipo, cliente e recorrência
- * ficam de fora: mudá-los muda a natureza do lançamento, não corrige um dado.
+ * ficam de fora: mudá-los é outro lançamento, não a correção de um dado.
  */
 export function EditExpenseButton({
   categoryOptions,
@@ -121,6 +125,11 @@ function EditExpenseForm({
           defaultValue={sent.text("category", expense.category)}
           options={categoryOptions}
         />
+        <ExpenseScopeFields
+          className="sm:col-span-2"
+          defaultReimbursedBy={sent.text("reimbursedBy", expense.reimbursedBy ?? "")}
+          defaultScope={sent.text("expenseScope", expense.expenseScope)}
+        />
         <TextField
           className="sm:col-span-2"
           defaultValue={sent.text("notes", expense.notes ?? "")}
@@ -132,6 +141,8 @@ function EditExpenseForm({
           rows={3}
         />
       </div>
+
+      <AutoPayField defaultChecked={sent.checkbox("autoPay", expense.autoPay)} />
 
       <div className="modal-panel__actions -mx-[1.15rem] mt-1 -mb-[0.35rem]">
         <button className="modal-cancel" onClick={onCancel} type="button">
