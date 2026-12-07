@@ -83,11 +83,17 @@ export function TrendChart({
                 >
                   {compactMoney(result)}
                 </span>
-                <span className="trend-chart__tip" data-financial-value>
+                <span className="trend-chart__tip">
                   <strong>{point.longLabel}</strong>
-                  <span>Receita {money(point.revenueCents)}</span>
-                  <span>Despesas {money(point.expensesCents)}</span>
-                  <span>Resultado {money(result)}</span>
+                  <span>
+                    Receita <span data-financial-value>{money(point.revenueCents)}</span>
+                  </span>
+                  <span>
+                    Despesas <span data-financial-value>{money(point.expensesCents)}</span>
+                  </span>
+                  <span>
+                    Resultado <span data-financial-value>{money(result)}</span>
+                  </span>
                 </span>
               </div>
             );

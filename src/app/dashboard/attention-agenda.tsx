@@ -84,7 +84,11 @@ export function AttentionAgenda({
                     {[alertSources[row.source].label, row.owner].filter(Boolean).join(" · ")}
                   </small>
                 </span>
-                <span className="attention-agenda__value" data-financial-value>
+                {/* Sem valor, a coluna mostra a data: ela não é um número a esconder. */}
+                <span
+                  className="attention-agenda__value"
+                  data-financial-value={row.amount === null ? undefined : ""}
+                >
                   {row.amount === null ? formatDatePtBr(row.date) : formatCurrency(row.amount)}
                 </span>
               </Link>
