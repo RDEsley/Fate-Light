@@ -5,6 +5,33 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.53.0] - 2026-12-07
+
+### Added
+
+- Despesas: "De quem é o custo" (da empresa, pessoal ou repasse de terceiro, com quem reembolsa) e
+  filtro correspondente. Só o custo da empresa entra em despesas pagas, resultado e previsão de
+  caixa (ADR-0036).
+- Despesas: pagamento automático, ligado ao criar ou editar; o agendador diário dá a baixa no
+  vencimento e registra no histórico.
+- Alertas: busca por assunto, cliente, valor ou data.
+- Listas com 15 linhas por página e opção de 50, 100, 200 ou 500 em Despesas, Cobranças,
+  Domínios, Clientes, Histórico e Alertas.
+- Ilustração quando não há nada pendente, no painel e na central de alertas.
+
+### Changed
+
+- Alertas: "Criar" fica entre os filtros e a lista, como em Cobranças e Despesas.
+- Botão de Acessibilidade redesenhado e período analisado em destaque.
+
+### Fixed
+
+- "Esconder valores" oculta só dinheiro; datas e nomes de meses continuam visíveis.
+
+### Migration
+
+- `20261207135422_expense_scope_and_auto_pay`: aplicar antes de publicar o app.
+
 ## [0.52.0] - 2026-12-06
 
 ### Added
