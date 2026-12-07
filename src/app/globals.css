@@ -8503,3 +8503,10 @@ html[data-assistant-wide] {
 .record-list > .record-list__section[data-open="false"]:last-child > .record-list__group {
   border-radius: 0 0 calc(1rem - 2px) calc(1rem - 2px);
 }
+
+/* Seletores de período: fonte arredondada (Nunito), mais "gordinha" que a do resto do sistema. */
+.period-picker,
+.period-presets,
+.list-period-bar {
+  font-family: var(--font-rounded), var(--font-sans);
+}
