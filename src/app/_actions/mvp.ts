@@ -69,7 +69,16 @@ function parsePaidDeleteResult(data: unknown): {
 
 /** "Descrição" muda de sentido conforme a tela; o resto dos rótulos é comum. */
 const chargeLabels = { description: "Descrição da cobrança" };
-const expenseLabels = { description: "Descrição da despesa" };
+const expenseLabels = { description: "Descrição da despesa", reimbursedBy: "Quem reembolsa" };
+
+/** Campos de natureza e débito automático como chegam do formulário (ADR-0036). */
+function readExpenseOwnership(formData: FormData) {
+  return {
+    autoPay: formData.get("autoPay") === "on",
+    expenseScope: formData.get("expenseScope") ?? undefined,
+    reimbursedBy: formData.get("reimbursedBy") ?? undefined,
+  };
+}
 
 /**
  * Confirma que a empresa/marca escolhida pertence ao cliente e ao workspace da sessão.
@@ -824,6 +833,7 @@ export async function createExpense(_state: ActionState, formData: FormData): Pr
     expenseType: formData.get("expenseType"),
     notes: formData.get("notes"),
     status: formData.get("status"),
+    ...readExpenseOwnership(formData),
   });
   if (!values.success) {
     const { fieldErrors, message } = formErrors(values.error, expenseLabels);
@@ -846,31 +856,39 @@ export async function createExpense(_state: ActionState, formData: FormData): Pr
     });
   }
   const category = await resolveExpenseCategory(supabase, workspaceId, values.data.category);
+  // O nome só existe no repasse: o banco recusa um pagador em custo da empresa ou pessoal.
+  const reimbursedBy = values.data.expenseScope === "third_party" ? values.data.reimbursedBy : null;
 
   if (values.data.enableRecurrence && values.data.expenseType === "fixed") {
     const { error } = await supabase.rpc("create_expense_with_recurrence", {
       p_amount: values.data.amount,
+      p_auto_pay: values.data.autoPay,
       p_category: category.category,
       p_client_entity_id: entity.id ?? undefined,
       p_client_id: clientId ?? undefined,
       p_description: values.data.description,
       p_due_date: values.data.dueDate,
       p_enable_recurrence: true,
+      p_expense_scope: values.data.expenseScope,
       p_expense_type: values.data.expenseType,
       p_notes: optional(values.data.notes) ?? undefined,
+      p_reimbursed_by: reimbursedBy ?? undefined,
       p_status: values.data.status,
     });
     if (error) return rejectSubmission(formData, databaseErrorMessage(error));
   } else {
     const { error } = await supabase.from("expenses").insert({
       amount: values.data.amount,
+      auto_pay: values.data.autoPay,
       category: category.category,
       client_entity_id: entity.id,
       client_id: clientId,
       description: values.data.description,
       due_date: values.data.dueDate,
+      expense_scope: values.data.expenseScope,
       expense_type: values.data.expenseType,
       notes: optional(values.data.notes),
+      reimbursed_by: reimbursedBy,
       // Despesa já paga é ancorada na data informada, como a cobrança já paga: usar "agora"
       // jogava um custo antigo no período de hoje e o resultado do painel não fechava.
       paid_at:
@@ -897,6 +915,7 @@ export async function updateExpense(_state: ActionState, formData: FormData): Pr
     dueDate: formData.get("dueDate"),
     id: formData.get("id"),
     notes: formData.get("notes"),
+    ...readExpenseOwnership(formData),
   });
   if (!values.success) {
     const { fieldErrors, message } = formErrors(values.error, expenseLabels);
@@ -908,10 +927,13 @@ export async function updateExpense(_state: ActionState, formData: FormData): Pr
     .from("expenses")
     .update({
       amount: values.data.amount,
+      auto_pay: values.data.autoPay,
       category: category.category,
       description: values.data.description,
       due_date: values.data.dueDate,
+      expense_scope: values.data.expenseScope,
       notes: optional(values.data.notes),
+      reimbursed_by: values.data.expenseScope === "third_party" ? values.data.reimbursedBy : null,
     })
     .eq("id", values.data.id)
     .eq("workspace_id", workspaceId)

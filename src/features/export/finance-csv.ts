@@ -1,4 +1,5 @@
 import { expenseCategoryLabel } from "@/features/mvp/expense-categories";
+import { expenseScopeLabel } from "@/features/mvp/expense-scope";
 import { ownRevenueCents } from "@/features/mvp/schemas";
 
 import { csvCents, csvDate, csvInstantDate, csvMoney } from "./csv";
@@ -28,11 +29,13 @@ export type ChargeCsvSource = {
 
 export type ExpenseCsvSource = {
   amount: Money;
+  auto_pay: boolean;
   category: string;
   client_entities: { display_name: string } | null;
   clients: { name: string } | null;
   description: string;
   due_date: string | null;
+  expense_scope: string;
   expense_type: string | null;
   fiscal_documents: Documents;
   notes: string | null;
@@ -40,6 +43,7 @@ export type ExpenseCsvSource = {
   payment_method: string | null;
   recurrence_frequency: string | null;
   recurrence_group_id: string | null;
+  reimbursed_by: string | null;
   status: string;
 };
 
@@ -76,6 +80,9 @@ export const expenseCsvHeaders = [
   "Valor",
   "Cliente",
   "Empresa",
+  "De quem é",
+  "Quem reembolsa",
+  "Pagamento automático",
   "Nota fiscal",
   "Comprovante",
   "Observações",
@@ -138,6 +145,9 @@ export function expenseCsvRow(expense: ExpenseCsvSource, timeZone: string, today
     csvMoney(expense.amount),
     expense.clients?.name ?? "",
     expense.client_entities?.display_name ?? "",
+    expenseScopeLabel(expense.expense_scope),
+    expense.reimbursed_by ?? "",
+    expense.auto_pay ? "Sim" : "Não",
     hasDocument(expense.fiscal_documents, "invoice"),
     hasDocument(expense.fiscal_documents, "payment_proof"),
     expense.notes ?? "",

@@ -63,7 +63,14 @@ describe("rota do agendador", () => {
       }),
     );
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ claimed: 0, failed: 0, purged: true, sent: 0 });
+    expect(await response.json()).toEqual({
+      autoPaid: [],
+      claimed: 0,
+      failed: 0,
+      purged: true,
+      sent: 0,
+    });
+    expect(rpc).toHaveBeenCalledWith("settle_due_auto_expenses");
     expect(rpc).toHaveBeenCalledWith("claim_whatsapp_reminders", { p_limit: 25 });
     expect(rpc).toHaveBeenCalledWith("purge_expired_agent_data");
   });
@@ -91,7 +98,11 @@ describe("rota do agendador", () => {
           error: null,
         };
       }
-      if (args[0] === "mark_whatsapp_dispatch" || args[0] === "purge_expired_agent_data") {
+      if (
+        args[0] === "mark_whatsapp_dispatch" ||
+        args[0] === "purge_expired_agent_data" ||
+        args[0] === "settle_due_auto_expenses"
+      ) {
         return { data: null, error: null };
       }
       return { data: null, error: { message: "database unavailable" } };
@@ -118,7 +129,8 @@ describe("rota do agendador", () => {
   });
 
   it("devolve 500 sem detalhes quando o banco falha", async () => {
-    rpc.mockResolvedValueOnce({ data: null, error: { message: "boom" } });
+    // Limpeza e débito automático falham sem derrubar a rodada; a reserva é que a derruba.
+    rpc.mockResolvedValue({ data: null, error: { message: "boom" } });
     const response = await runCron(
       new Request("https://example.invalid/api/cron/whatsapp-reminders", {
         headers: { authorization: `Bearer ${cronSecret}` },

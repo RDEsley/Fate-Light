@@ -19,6 +19,7 @@ import { type ExpenseCategoryOption } from "@/features/mvp/expense-categories";
 import { initialActionState, submittedValues, type ActionState } from "@/lib/forms/action-state";
 
 import { ExpenseCategoryField } from "./expense-category-field";
+import { AutoPayField, ExpenseScopeFields } from "./expense-ownership-fields";
 
 const expenseTypeOptions = [
   {
@@ -127,6 +128,11 @@ export function ExpenseForm({
           name="status"
           options={statusOptions}
         />
+        <ExpenseScopeFields
+          className="sm:col-span-2 lg:col-span-6"
+          defaultReimbursedBy={sent.text("reimbursedBy")}
+          defaultScope={sent.text("expenseScope", "company")}
+        />
         <ClientCombobox
           className={hasEntities ? "sm:col-span-2 lg:col-span-6" : "sm:col-span-2 lg:col-span-12"}
           clients={clients}
@@ -153,6 +159,8 @@ export function ExpenseForm({
           title="Repetir todo mês"
         />
       ) : null}
+
+      <AutoPayField defaultChecked={sent.checkbox("autoPay", false)} />
 
       <TextField
         defaultValue={sent.text("notes", defaults.notes ?? "")}
