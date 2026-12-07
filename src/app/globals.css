@@ -8292,6 +8292,39 @@ html[data-assistant-wide] {
   color: var(--brand-contrast);
 }
 
+.alert-search {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.9rem;
+  padding: 0.35rem 0.9rem !important;
+}
+
+.alert-search input {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 0.875rem;
+}
+
+.alert-search:focus-within {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.alert-search input:focus-visible {
+  outline: none;
+}
+
+.all-clear-art {
+  display: block;
+  width: min(100%, 17rem);
+  height: auto;
+  margin: 0.75rem auto 0.25rem;
+}
+
 .accessibility-toolbar-button {
   display: grid;
   width: 2.5rem;
