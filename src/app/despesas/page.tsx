@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Fragment } from "react";
 
 import { AccountShell } from "@/app/_components/account-shell";
-import { ListPeriodBar } from "@/app/_components/list-period-bar";
+import { ListPeriodBar, ListPeriodNote } from "@/app/_components/list-period-bar";
 import { SearchTruncatedNote } from "@/app/_components/search-truncated-note";
 import { MvpStatusMessage } from "@/app/_components/mvp-status-message";
 import { DueSummaryStrip } from "@/components/ui/due-summary-strip";
@@ -12,7 +11,8 @@ import { FocusRecord } from "@/components/ui/focus-record";
 import { ListPagination } from "@/components/ui/list-pagination";
 import { FormPanel } from "@/components/ui/form-panel";
 import { Icon } from "@/components/ui/icon";
-import { RecordGroup, RecordList } from "@/components/ui/record-row";
+import { RecordList } from "@/components/ui/record-row";
+import { CollapsibleRecordGroup } from "@/components/ui/collapsible-record-group";
 import { SearchClearField } from "@/components/ui/search-clear-field";
 import { clientEntityTypeLabel } from "@/features/clients/entity-schemas";
 import { toFiscalDocumentKind } from "@/features/documents/fiscal-document";
@@ -221,6 +221,52 @@ export default async function ExpensesPage({
     redirect(expenseHref(1));
   }
 
+  const renderExpense = (expense: (typeof expenses)[number]) => (
+    <ExpenseRow
+      key={expense.id}
+      categoryOptions={categoryOptions}
+      // O alerta leva até a despesa: ela já chega aberta, com os detalhes à vista.
+      defaultOpen={parameters.focus === expense.id}
+      expense={{
+        amount: expense.amount,
+        autoPay: expense.auto_pay,
+        category: expense.category,
+        categoryLabel: expenseCategoryLabel(expense.category),
+        clientName: expense.clients?.name,
+        description: expense.description,
+        documents: (expense.fiscal_documents ?? []).map((document) => ({
+          createdAt: isoDateOfInstant(document.created_at, context.workspaceTimezone),
+          id: document.id,
+          kind: toFiscalDocumentKind(document.kind),
+          mimeType: document.mime_type,
+          sizeBytes: document.size_bytes,
+        })),
+        dueDate: expense.due_date,
+        entityName: expense.client_entities?.display_name,
+        expenseScope: expense.expense_scope,
+        expenseType: expense.expense_type,
+        id: expense.id,
+        monthly:
+          expense.expense_type === "fixed" &&
+          Boolean(expense.recurrence_group_id) &&
+          expense.recurrence_frequency === "monthly",
+        notes: expense.notes,
+        paymentMethod: expense.payment_method,
+        paidAt: expense.paid_at
+          ? isoDateOfInstant(expense.paid_at, context.workspaceTimezone)
+          : null,
+        recurrenceActive: Boolean(expense.recurrence_active),
+        reimbursedBy: expense.reimbursed_by,
+        status: expense.status,
+      }}
+      today={today}
+    />
+  );
+  // Pendentes primeiro; as pagas vão para um bloco que dá para recolher.
+  const grouped = state === "all" && dueWindow === "all";
+  const open = expenses.filter((expense) => !grouped || expense.status === "pending");
+  const done = grouped ? expenses.filter((expense) => expense.status !== "pending") : [];
+
   return (
     <AccountShell
       description="Registre custos pagos ou pendentes. Despesas fixas podem repetir todo mês ao serem quitadas."
@@ -239,74 +285,86 @@ export default async function ExpensesPage({
           <Icon className="size-4" name="download" /> Exportar CSV
         </a>
       </div>
-      <form className="panel-card mb-4 grid gap-3 p-3! sm:grid-cols-[1fr_auto]" method="get">
-        <label className="relative">
-          <span className="sr-only">Buscar despesas</span>
-          <Icon
-            className="text-muted pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-            name="search"
-          />
-          <SearchClearField
-            aria-label="Buscar despesas"
-            className="min-h-11 w-full rounded-xl pr-4 pl-9 text-sm"
-            defaultValue={query}
-            placeholder="Descrição, cliente, empresa, categoria..."
-          />
-        </label>
-        {state !== "all" ? <input name="state" type="hidden" value={state} /> : null}
-        {scope !== "all" ? <input name="scope" type="hidden" value={scope} /> : null}
-        {pageSize !== defaultPageSize ? <input name="per" type="hidden" value={pageSize} /> : null}
-        {dueWindow !== "all" ? <input name="due" type="hidden" value={dueWindow} /> : null}
-        {period?.start ? <input name="from" type="hidden" value={period.start} /> : null}
-        {period?.end ? <input name="to" type="hidden" value={period.end} /> : null}
-        {filteredClientId ? <input name="clientId" type="hidden" value={filteredClientId} /> : null}
-        {filteredEntityId ? <input name="entity" type="hidden" value={filteredEntityId} /> : null}
-        <button className="button button--primary" type="submit">
-          Filtrar
-        </button>
-        <nav aria-label="Filtrar despesas" className="client-filter-pills sm:col-span-2">
-          {stateFilters.map(([value, label]) => (
-            // "Vencidas" já é um recorte das pendentes: escolher uma situação sai dele.
-            <Link
-              aria-current={state === value && dueWindow !== "overdue" ? "page" : undefined}
-              href={expenseHref(1, value, dueWindow === "overdue" ? "all" : dueWindow)}
-              key={value}
-            >
-              {label}
-            </Link>
-          ))}
-          <Link
-            aria-current={dueWindow === "overdue" ? "page" : undefined}
-            href={expenseHref(1, "all", dueWindow === "overdue" ? "all" : "overdue")}
-          >
-            Vencidas
-          </Link>
-          <Link
-            aria-current={dueWindow === "next7" ? "page" : undefined}
-            href={expenseHref(1, state, dueWindow === "next7" ? "all" : "next7")}
-          >
-            Próximos 7 dias
-          </Link>
-        </nav>
-        <nav aria-label="Filtrar por natureza" className="client-filter-pills sm:col-span-2">
-          {scopeFilters.map(([value, label]) => (
-            <Link
-              aria-current={scope === value ? "page" : undefined}
-              href={expenseHref(1, state, dueWindow, true, value)}
-              key={value}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
-        <div className="sm:col-span-2">
+      <form className="panel-card list-filters" method="get">
+        <div className="list-filters__top">
+          <label className="relative">
+            <span className="sr-only">Buscar despesas</span>
+            <Icon
+              className="text-muted pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+              name="search"
+            />
+            <SearchClearField
+              aria-label="Buscar despesas"
+              className="min-h-11 w-full rounded-xl pr-4 pl-9 text-sm"
+              defaultValue={query}
+              placeholder="Descrição, cliente, empresa, categoria..."
+            />
+          </label>
+          {state !== "all" ? <input name="state" type="hidden" value={state} /> : null}
+          {scope !== "all" ? <input name="scope" type="hidden" value={scope} /> : null}
+          {pageSize !== defaultPageSize ? (
+            <input name="per" type="hidden" value={pageSize} />
+          ) : null}
+          {dueWindow !== "all" ? <input name="due" type="hidden" value={dueWindow} /> : null}
+          {period?.start ? <input name="from" type="hidden" value={period.start} /> : null}
+          {period?.end ? <input name="to" type="hidden" value={period.end} /> : null}
+          {filteredClientId ? (
+            <input name="clientId" type="hidden" value={filteredClientId} />
+          ) : null}
+          {filteredEntityId ? <input name="entity" type="hidden" value={filteredEntityId} /> : null}
           <ListPeriodBar
             baseHref={expenseHref(1, state, dueWindow, false)}
             clearHref={expenseHref(1, state, dueWindow, false)}
-            note="A pagar pelo vencimento, pagas pelo dia do pagamento."
             period={period}
             today={today}
           />
+          <button className="button button--primary" type="submit">
+            Filtrar
+          </button>
+        </div>
+        <div className="list-filters__chips">
+          <nav aria-label="Filtrar despesas" className="client-filter-pills">
+            {stateFilters.map(([value, label]) => (
+              // "Vencidas" já é um recorte das pendentes: escolher uma situação sai dele.
+              <Link
+                aria-current={state === value && dueWindow !== "overdue" ? "page" : undefined}
+                href={expenseHref(1, value, dueWindow === "overdue" ? "all" : dueWindow)}
+                key={value}
+              >
+                {label}
+              </Link>
+            ))}
+            <Link
+              aria-current={dueWindow === "overdue" ? "page" : undefined}
+              href={expenseHref(1, "all", dueWindow === "overdue" ? "all" : "overdue")}
+            >
+              Vencidas
+            </Link>
+            <Link
+              aria-current={dueWindow === "next7" ? "page" : undefined}
+              href={expenseHref(1, state, dueWindow === "next7" ? "all" : "next7")}
+            >
+              Próximos 7 dias
+            </Link>
+          </nav>
+          <span aria-hidden="true" className="list-filters__divider" />
+          <nav aria-label="Filtrar por natureza" className="client-filter-pills">
+            {scopeFilters.map(([value, label]) => (
+              <Link
+                aria-current={scope === value ? "page" : undefined}
+                href={expenseHref(1, state, dueWindow, true, value)}
+                key={value}
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+          {period ? (
+            <ListPeriodNote
+              clearHref={expenseHref(1, state, dueWindow, false)}
+              note="A pagar pelo vencimento, pagas pelo dia do pagamento."
+            />
+          ) : null}
         </div>
       </form>
       {related.truncated || related.failed ? (
@@ -351,54 +409,21 @@ export default async function ExpensesPage({
         </p>
       ) : expenses.length ? (
         <RecordList columns={expenseColumns} head={expenseColumnLabels}>
-          {expenses.map((expense, index) => (
-            <Fragment key={expense.id}>
-              {/* A primeira paga depois das pendentes marca a fronteira entre "a pagar" e "feito". */}
-              {expense.status === "paid" && expenses[index - 1]?.status === "pending" ? (
-                <RecordGroup>
-                  <Icon className="size-4" name="check" /> Pagas
-                </RecordGroup>
-              ) : null}
-              <ExpenseRow
-                categoryOptions={categoryOptions}
-                // O alerta leva até a despesa: ela já chega aberta, com os detalhes à vista.
-                defaultOpen={parameters.focus === expense.id}
-                expense={{
-                  amount: expense.amount,
-                  autoPay: expense.auto_pay,
-                  category: expense.category,
-                  categoryLabel: expenseCategoryLabel(expense.category),
-                  clientName: expense.clients?.name,
-                  description: expense.description,
-                  documents: (expense.fiscal_documents ?? []).map((document) => ({
-                    createdAt: isoDateOfInstant(document.created_at, context.workspaceTimezone),
-                    id: document.id,
-                    kind: toFiscalDocumentKind(document.kind),
-                    mimeType: document.mime_type,
-                    sizeBytes: document.size_bytes,
-                  })),
-                  dueDate: expense.due_date,
-                  entityName: expense.client_entities?.display_name,
-                  expenseScope: expense.expense_scope,
-                  expenseType: expense.expense_type,
-                  id: expense.id,
-                  monthly:
-                    expense.expense_type === "fixed" &&
-                    Boolean(expense.recurrence_group_id) &&
-                    expense.recurrence_frequency === "monthly",
-                  notes: expense.notes,
-                  paymentMethod: expense.payment_method,
-                  paidAt: expense.paid_at
-                    ? isoDateOfInstant(expense.paid_at, context.workspaceTimezone)
-                    : null,
-                  recurrenceActive: Boolean(expense.recurrence_active),
-                  reimbursedBy: expense.reimbursed_by,
-                  status: expense.status,
-                }}
-                today={today}
-              />
-            </Fragment>
-          ))}
+          {open.map(renderExpense)}
+          {done.length ? (
+            grouped ? (
+              <CollapsibleRecordGroup
+                count={done.length}
+                forceOpen={done.some((expense) => expense.id === parameters.focus)}
+                storageKey="expenses-paid"
+                title="Pagas"
+              >
+                {done.map(renderExpense)}
+              </CollapsibleRecordGroup>
+            ) : (
+              done.map(renderExpense)
+            )
+          ) : null}
         </RecordList>
       ) : (
         <section className="empty-state">
