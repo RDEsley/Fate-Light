@@ -9,7 +9,15 @@ import {
 import { appendNextPath, sanitizeNextPath } from "@/lib/auth/redirects";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
-const acceptedTypes = new Set<EmailOtpType>(["email", "magiclink", "recovery"]);
+const acceptedTypes = ["email", "magiclink", "recovery"] as const satisfies EmailOtpType[];
+
+/**
+ * Tipo do link vindo da URL, reduzido aos aceitos. Ele só escolhe qual verificação pedir: quem
+ * decide se o link vale é o Supabase, que recusa um token usado com o tipo errado.
+ */
+function otpTypeOf(value: string | null) {
+  return acceptedTypes.find((accepted) => accepted === value) ?? null;
+}
 const recoveryPath = "/redefinir-senha";
 
 type SessionResult = {
@@ -42,16 +50,15 @@ function sessionUserId(result: SessionResult) {
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   const tokenHash = request.nextUrl.searchParams.get("token_hash");
-  const type = request.nextUrl.searchParams.get("type") as EmailOtpType | null;
+  const type = otpTypeOf(request.nextUrl.searchParams.get("type"));
   const nextPath = sanitizeNextPath(request.nextUrl.searchParams.get("next"));
   const supabase = await createServerSupabaseClient();
 
-  if (tokenHash && type && acceptedTypes.has(type)) {
-    const result = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
-
-    if (!result.error) {
-      return continueTo(request, nextPath, type === "recovery" ? sessionUserId(result) : null);
-    }
+  const verified =
+    tokenHash && type ? await supabase.auth.verifyOtp({ token_hash: tokenHash, type }) : null;
+  if (verified && !verified.error) {
+    // A prova de recuperação só sai de um token que o Supabase aceitou como de recuperação.
+    return continueTo(request, nextPath, type === "recovery" ? sessionUserId(verified) : null);
   }
 
   if (code) {

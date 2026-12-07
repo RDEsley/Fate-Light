@@ -5,6 +5,22 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.54.0] - 2026-12-07
+
+### Changed
+
+- Cobranças e Despesas: busca, período e "Filtrar" numa linha; os recortes ficam numa linha só
+  embaixo, e o período ativo ganha destaque e um botão para limpar.
+- Período analisado: rótulo em negrito e datas em peso normal.
+
+### Added
+
+- "Pagas" e "Resolvidas" podem ser recolhidas; a escolha fica salva no dispositivo.
+
+### Security
+
+- Confirmação de e-mail: o tipo do link é validado antes de verificar o token (alerta do CodeQL).
+
 ## [0.53.0] - 2026-12-07
 
 ### Added

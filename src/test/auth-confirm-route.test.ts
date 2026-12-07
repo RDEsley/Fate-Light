@@ -96,4 +96,12 @@ describe("auth confirmation route", () => {
     expect(authMocks.verifyOtp).not.toHaveBeenCalled();
     expect(response.headers.get("location")).toBe("https://example.invalid/auth/error");
   });
+
+  it("não verifica token de um tipo que o link não aceita", async () => {
+    const response = await GET(request("token_hash=token&type=invite&next=%2Fredefinir-senha"));
+
+    expect(authMocks.verifyOtp).not.toHaveBeenCalled();
+    expect(response.cookies.get(recoveryProofCookie)).toBeUndefined();
+    expect(response.headers.get("location")).toBe("https://example.invalid/auth/error");
+  });
 });
