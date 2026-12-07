@@ -10,12 +10,14 @@ import { MvpStatusMessage } from "@/app/_components/mvp-status-message";
 import { DueSummaryStrip } from "@/components/ui/due-summary-strip";
 import { FormPanel } from "@/components/ui/form-panel";
 import { Icon } from "@/components/ui/icon";
+import { ListPagination } from "@/components/ui/list-pagination";
 import { RecordGroup, RecordList } from "@/components/ui/record-row";
 import { SearchClearField } from "@/components/ui/search-clear-field";
 import {
   type ChargeDueWindow,
   type ChargeListFilters,
   type ChargeStatus,
+  chargeByIdRequest,
   chargeListRequest,
   chargeSearchFilter,
   chargeStateFilters,
@@ -30,6 +32,12 @@ import { ownRevenue } from "@/features/mvp/schemas";
 import { isPageBeyondEnd, uuidParameter } from "@/features/search/list-query";
 import { parseListPeriod, periodInstants } from "@/features/search/list-period";
 import { findRelatedRecords } from "@/features/search/related-records";
+import {
+  defaultPageSize,
+  pageOfGroups,
+  parsePage,
+  parsePageSize,
+} from "@/features/search/pagination";
 import { preloadAttentionItems } from "@/features/alerts/attention";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
@@ -39,8 +47,6 @@ import { ChargeRow, chargeListColumns, chargeListLabels } from "./charge-row";
 import { FocusCharge } from "./focus-charge";
 
 export const metadata: Metadata = { title: "Cobranças" };
-
-const pageSize = 50;
 
 export default async function ChargesPage({
   searchParams,
@@ -52,6 +58,7 @@ export default async function ChargesPage({
     focus?: string;
     from?: string;
     page?: string;
+    per?: string;
     q?: string;
     state?: string;
     status?: string;
@@ -66,7 +73,8 @@ export default async function ChargesPage({
   const state = parseChargeState(parameters.state);
   const today = isoDateInTimeZone(context.workspaceTimezone);
   const nextWeek = addDays(today, 7);
-  const page = Math.max(1, Number.parseInt(parameters.page ?? "1", 10) || 1);
+  const page = parsePage(parameters.page);
+  const pageSize = parsePageSize(parameters.per);
   const firstRow = (page - 1) * pageSize;
   // Recorte de datas: pendente pelo vencimento, paga pelo dia do pagamento e cancelada pelo dia
   // do cancelamento, no fuso do workspace. É o destino dos cartões do painel.
@@ -90,43 +98,23 @@ export default async function ChargesPage({
     search: chargeSearchFilter(query, relatedSearch),
     today,
   };
-  const buildRequest = (
-    status: ChargeStatus,
-    paginated = false,
-    window: ChargeDueWindow | null = null,
-  ) => {
-    const request = chargeListRequest(context, filters, status, window);
-    return paginated
-      ? request.range(firstRow, firstRow + pageSize - 1)
-      : request.limit(status === "pending" ? 200 : 100);
-  };
-
+  const range =
+    (status: ChargeStatus, window: ChargeDueWindow | null = null) =>
+    (from: number, to: number) =>
+      chargeListRequest(context, filters, status, window).range(from, to);
+  const lastRow = firstRow + pageSize - 1;
   const chargesRequest =
     state === "all"
-      ? Promise.all([
-          buildRequest("pending"),
-          buildRequest("paid"),
-          buildRequest("cancelled"),
-        ]).then(([open, paid, cancelled]) => ({
-          data: [
-            ...(open.data ?? []),
-            ...newestResolvedFirst([...(paid.data ?? []), ...(cancelled.data ?? [])]).slice(0, 100),
-          ],
-          count: (open.count ?? 0) + (paid.count ?? 0) + (cancelled.count ?? 0),
-          error: open.error ?? paid.error ?? cancelled.error,
-          hidden: {
-            cancelled: Math.max(0, (cancelled.count ?? 0) - 100),
-            paid: Math.max(0, (paid.count ?? 0) - 100),
-            pending: Math.max(0, (open.count ?? 0) - 200),
-          },
-        }))
-      : (state === "overdue" || state === "next7" || state === "undated"
-          ? buildRequest("pending", true, state)
-          : buildRequest(state, true)
-        ).then((result) => ({
-          ...result,
-          hidden: null,
-        }));
+      ? pageOfGroups({
+          first: range("pending"),
+          merge: newestResolvedFirst,
+          page,
+          rest: [range("paid"), range("cancelled")],
+          size: pageSize,
+        })
+      : state === "overdue" || state === "next7" || state === "undated"
+        ? range("pending", state)(firstRow, lastRow)
+        : range(state)(firstRow, lastRow);
 
   // Totais do topo: todas as pendentes e as pagas do mês, sem o corte de 200 da lista. Seguem
   // o filtro de cliente/empresa, não a busca de texto.
@@ -144,7 +132,7 @@ export default async function ChargesPage({
     return request.order("id").range(from, to);
   };
   const [
-    { data: charges, error, count, hidden },
+    { data: rows, error, count },
     { data: entityRows },
     pendingTotals,
     paidTotals,
@@ -189,14 +177,26 @@ export default async function ChargesPage({
           today,
           context.workspaceTimezone,
         );
+  // Cobrança aberta por um alerta ou depois de salvar: se cair fora da página, vai ao topo.
+  const focusId = uuidParameter(parameters.focus);
+  const focused = focusId ? await chargeByIdRequest(context, focusId) : null;
+  const charges = [
+    ...(focused?.data?.filter((row) => !rows?.some((other) => other.id === row.id)) ?? []),
+    ...(rows ?? []),
+  ];
   const entityOptions = (entityRows ?? []).map((entity) => ({
     clientId: entity.client_id,
     id: entity.id,
     name: entity.display_name,
     typeLabel: clientEntityTypeLabel(entity.entity_type),
   }));
-  const totalPages = state === "all" ? 1 : Math.max(1, Math.ceil((count ?? 0) / pageSize));
-  const chargeSearch = (targetPage: number, targetState = state, keepPeriod = true) => {
+  const total = count ?? 0;
+  const chargeSearch = (
+    targetPage: number,
+    targetState = state,
+    keepPeriod = true,
+    targetSize = pageSize,
+  ) => {
     const next = new URLSearchParams();
     if (query) next.set("q", query);
     if (targetState !== "all") next.set("state", targetState);
@@ -204,6 +204,7 @@ export default async function ChargesPage({
     if (filteredEntityId) next.set("entity", filteredEntityId);
     if (keepPeriod && period?.start) next.set("from", period.start);
     if (keepPeriod && period?.end) next.set("to", period.end);
+    if (targetSize !== defaultPageSize) next.set("per", String(targetSize));
     if (targetPage > 1) next.set("page", String(targetPage));
     const suffix = next.toString();
     return suffix ? `?${suffix}` : "";
@@ -211,7 +212,9 @@ export default async function ChargesPage({
   const chargeHref = (targetPage: number, targetState = state, keepPeriod = true) =>
     `/cobrancas${chargeSearch(targetPage, targetState, keepPeriod)}` as never;
 
-  if (page > 1 && isPageBeyondEnd(error)) redirect(chargeHref(1));
+  if (page > 1 && (isPageBeyondEnd(error) || (!error && total <= firstRow))) {
+    redirect(chargeHref(1));
+  }
 
   return (
     <AccountShell
@@ -256,6 +259,7 @@ export default async function ChargesPage({
         {filteredClientId ? <input name="clientId" type="hidden" value={filteredClientId} /> : null}
         {filteredEntityId ? <input name="entity" type="hidden" value={filteredEntityId} /> : null}
         {state !== "all" ? <input name="state" type="hidden" value={state} /> : null}
+        {pageSize !== defaultPageSize ? <input name="per" type="hidden" value={pageSize} /> : null}
         {period?.start ? <input name="from" type="hidden" value={period.start} /> : null}
         {period?.end ? <input name="to" type="hidden" value={period.end} /> : null}
         <button className="button button--primary" type="submit">
@@ -326,24 +330,11 @@ export default async function ChargesPage({
         />
       </FormPanel>
 
-      {state === "all" && hidden && (hidden.pending || hidden.paid || hidden.cancelled) ? (
-        <aside className="helper-note mb-4" role="status">
-          <Icon className="size-4" name="info" />
-          <span>
-            Esta visão resume as 200 pendentes mais próximas e as 100 resolvidas mais recentes. Para
-            navegar por todo o histórico, use os filtros de{" "}
-            <Link href="/cobrancas?state=pending">pendentes</Link>,{" "}
-            <Link href="/cobrancas?state=paid">pagas</Link> ou{" "}
-            <Link href="/cobrancas?state=cancelled">canceladas</Link>.
-          </span>
-        </aside>
-      ) : null}
-
       {error ? (
         <p className="panel-card" role="alert">
           Não foi possível carregar as cobranças.
         </p>
-      ) : charges?.length ? (
+      ) : charges.length ? (
         <RecordList columns={chargeListColumns} head={chargeListLabels}>
           {charges.map((charge, index) => {
             // A primeira cobrança já resolvida marca a fronteira entre "a fazer" e
@@ -419,18 +410,15 @@ export default async function ChargesPage({
           </p>
         </section>
       )}
-      {totalPages > 1 ? (
-        <nav
-          aria-label="Paginação de cobranças"
-          className="mt-6 flex items-center justify-between gap-3 text-sm"
-        >
-          {page > 1 ? <Link href={chargeHref(page - 1)}>Anterior</Link> : <span />}
-          <span>
-            Página {Math.min(page, totalPages)} de {totalPages}
-          </span>
-          {page < totalPages ? <Link href={chargeHref(page + 1)}>Próxima</Link> : <span />}
-        </nav>
-      ) : null}
+      <ListPagination
+        hrefFor={(targetPage, targetSize) =>
+          `/cobrancas${chargeSearch(targetPage, state, true, targetSize)}`
+        }
+        label="Paginação de cobranças"
+        page={page}
+        size={pageSize}
+        total={total}
+      />
     </AccountShell>
   );
 }

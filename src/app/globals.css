@@ -8246,6 +8246,52 @@ html[data-assistant-wide] {
   gap: 0.35rem;
 }
 
+/* Rodapé das listas: tamanho da página, intervalo mostrado e troca de página. */
+.list-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin-top: 1.25rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.list-pagination__sizes,
+.list-pagination__steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.list-pagination a,
+.list-pagination button {
+  display: inline-grid;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  background: var(--surface-raised);
+  padding: 0 0.5rem;
+  color: var(--foreground);
+  font-weight: 800;
+}
+
+.list-pagination a:hover,
+.list-pagination button:hover {
+  background: var(--brand-soft);
+}
+
+.list-pagination [aria-current="true"] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--brand-contrast);
+}
+
 .accessibility-toolbar-button {
   display: grid;
   width: 2.5rem;

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { createDomain } from "@/app/_actions/mvp";
@@ -8,6 +7,7 @@ import { SearchTruncatedNote } from "@/app/_components/search-truncated-note";
 import { MvpStatusMessage } from "@/app/_components/mvp-status-message";
 import { FocusRecord } from "@/components/ui/focus-record";
 import { FormPanel } from "@/components/ui/form-panel";
+import { ListPagination } from "@/components/ui/list-pagination";
 import { Icon } from "@/components/ui/icon";
 import { RecordList } from "@/components/ui/record-row";
 import { SearchClearField } from "@/components/ui/search-clear-field";
@@ -21,6 +21,7 @@ import {
 } from "@/features/search/list-query";
 import { findRelatedRecords } from "@/features/search/related-records";
 import { preloadAttentionItems } from "@/features/alerts/attention";
+import { defaultPageSize, parsePage, parsePageSize } from "@/features/search/pagination";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
@@ -28,7 +29,6 @@ import { DomainCard, domainColumnLabels, domainColumns } from "./domain-card";
 import { DomainForm } from "./domain-form";
 
 export const metadata: Metadata = { title: "Domínios" };
-const pageSize = 40;
 
 const stateFilters = [
   ["all", "Todos"],
@@ -46,6 +46,7 @@ export default async function DomainsPage({
     entity?: string;
     focus?: string;
     page?: string;
+    per?: string;
     q?: string;
     state?: string;
     status?: string;
@@ -61,7 +62,8 @@ export default async function DomainsPage({
   const nextMonth = addDays(today, 30);
   const filteredClientId = uuidParameter(parameters.clientId);
   const filteredEntityId = uuidParameter(parameters.entity);
-  const page = Math.max(1, Number.parseInt(parameters.page ?? "1", 10) || 1);
+  const page = parsePage(parameters.page);
+  const pageSize = parsePageSize(parameters.per);
   const firstRow = (page - 1) * pageSize;
 
   // A busca por cliente/empresa olha também os arquivados; as listas abaixo são dos seletores.
@@ -99,12 +101,11 @@ export default async function DomainsPage({
   ]);
   const { data: summary, error: summaryError } = summaryResult;
 
+  const domainSelect =
+    "id, client_id, client_entity_id, domain, registrar, expires_on, auto_renew, cost, payment_responsibility, status, notes, clients(name), client_entities(display_name)";
   let domainsRequest = context.supabase
     .from("domains")
-    .select(
-      "id, client_id, client_entity_id, domain, registrar, expires_on, auto_renew, cost, payment_responsibility, status, notes, clients(name), client_entities(display_name)",
-      { count: "exact" },
-    )
+    .select(domainSelect, { count: "exact" })
     .eq("workspace_id", context.workspaceId)
     .order("expires_on")
     .range(firstRow, firstRow + pageSize - 1);
@@ -144,18 +145,30 @@ export default async function DomainsPage({
     typeLabel: clientEntityTypeLabel(entity.entity_type),
   }));
 
-  const rows = domains ?? [];
+  // Domínio aberto por um alerta: se cair fora da página, vai ao topo.
+  const focusId = uuidParameter(parameters.focus);
+  const focused = focusId
+    ? await context.supabase
+        .from("domains")
+        .select(domainSelect)
+        .eq("workspace_id", context.workspaceId)
+        .eq("id", focusId)
+    : null;
+  const rows = [
+    ...(focused?.data?.filter((row) => !domains?.some((other) => other.id === row.id)) ?? []),
+    ...(domains ?? []),
+  ];
   const overdue = Number(summary?.overdue ?? 0);
   const dueToday = Number(summary?.due_today ?? 0);
   const dueThisWeek = Number(summary?.due_this_week ?? 0);
   const totalCost = Number(summary?.active_cost ?? 0);
-  const totalPages = Math.max(1, Math.ceil((count ?? 0) / pageSize));
-  const domainHref = (targetPage: number) => {
+  const domainHref = (targetPage: number, targetSize = pageSize) => {
     const next = new URLSearchParams();
     if (query) next.set("q", query);
     if (state !== "all") next.set("state", state);
     if (filteredClientId) next.set("clientId", filteredClientId);
     if (filteredEntityId) next.set("entity", filteredEntityId);
+    if (targetSize !== defaultPageSize) next.set("per", String(targetSize));
     if (targetPage > 1) next.set("page", String(targetPage));
     const suffix = next.toString();
     return ("/dominios" + (suffix ? "?" + suffix : "")) as never;
@@ -184,6 +197,7 @@ export default async function DomainsPage({
       </div>
 
       <form className="panel-card mb-4 grid gap-3 p-3! sm:grid-cols-[1fr_auto]" method="get">
+        {pageSize !== defaultPageSize ? <input name="per" type="hidden" value={pageSize} /> : null}
         <label className="relative text-sm font-semibold">
           <span className="sr-only">Buscar domínios</span>
           <Icon
@@ -276,18 +290,13 @@ export default async function DomainsPage({
           </p>
         </section>
       )}
-      {totalPages > 1 ? (
-        <nav
-          aria-label="Paginação de domínios"
-          className="mt-6 flex items-center justify-between gap-3 text-sm"
-        >
-          {page > 1 ? <Link href={domainHref(page - 1)}>Anterior</Link> : <span />}
-          <span>
-            Página {Math.min(page, totalPages)} de {totalPages}
-          </span>
-          {page < totalPages ? <Link href={domainHref(page + 1)}>Próxima</Link> : <span />}
-        </nav>
-      ) : null}
+      <ListPagination
+        hrefFor={domainHref}
+        label="Paginação de domínios"
+        page={page}
+        size={pageSize}
+        total={count ?? 0}
+      />
     </AccountShell>
   );
 }
