@@ -6,6 +6,8 @@ import { alertSources, type AlertRow, type AlertSource } from "@/features/alerts
 import { agendaRows, type AgendaMoney } from "@/features/dashboard/agenda-money";
 import { formatCurrency, formatDatePtBr } from "@/features/mvp/format";
 
+import { AllClearArt } from "@/components/ui/all-clear-art";
+
 const sourceIcons: Record<AlertSource, IconName> = {
   adjustment: "briefcase",
   charge: "receipt",
@@ -68,6 +70,7 @@ export function AttentionAgenda({
           Abrir central de alertas
         </Link>
       </div>
+      {total ? null : <AllClearArt />}
       {money ? <AgendaTotals money={money} /> : null}
       {shown.length ? (
         <ul className="attention-agenda__list">
@@ -84,7 +87,11 @@ export function AttentionAgenda({
                     {[alertSources[row.source].label, row.owner].filter(Boolean).join(" · ")}
                   </small>
                 </span>
-                <span className="attention-agenda__value" data-financial-value>
+                {/* Sem valor, a coluna mostra a data: ela não é um número a esconder. */}
+                <span
+                  className="attention-agenda__value"
+                  data-financial-value={row.amount === null ? undefined : ""}
+                >
                   {row.amount === null ? formatDatePtBr(row.date) : formatCurrency(row.amount)}
                 </span>
               </Link>

@@ -204,6 +204,7 @@ Consolidada em 2026-09-08:
 | ADR-0033 | Parcelas de venda única tratadas em conjunto | Aceita | [ADR](adr/0033-installment-bulk-actions.md) |
 | ADR-0034 | Categorias de despesa criadas pelo usuário | Aceita | [ADR](adr/0034-custom-expense-categories.md) |
 | ADR-0035 | Previsão de caixa é projeção, não lançamento | Aceita | [ADR](adr/0035-cash-forecast-is-not-a-posting.md) |
+| ADR-0036 | Natureza da despesa e pagamento automático | Aceita | [ADR](adr/0036-expense-scope-and-automatic-payment.md) |
 
 ## Outras decisões consolidadas
 

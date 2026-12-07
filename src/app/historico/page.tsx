@@ -6,6 +6,7 @@ import { AccountShell } from "@/app/_components/account-shell";
 import { SearchTruncatedNote } from "@/app/_components/search-truncated-note";
 import { SettingsTabs } from "@/app/_components/settings-tabs";
 import { ClientCombobox } from "@/components/ui/form-controls";
+import { ListPagination } from "@/components/ui/list-pagination";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { SearchClearField } from "@/components/ui/search-clear-field";
 import { SelectField } from "@/components/ui/select-field";
@@ -18,11 +19,11 @@ import {
 } from "@/features/search/list-query";
 import { preloadAttentionItems } from "@/features/alerts/attention";
 import { findRelatedRecords } from "@/features/search/related-records";
+import { defaultPageSize, parsePage, parsePageSize } from "@/features/search/pagination";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 export const metadata: Metadata = { title: "Histórico" };
-const pageSize = 50;
 
 const entityOptions = [
   ["all", "Tudo"],
@@ -53,7 +54,13 @@ const entityMeta: Record<string, { icon: IconName; label: string }> = {
 export default async function HistoryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ clientId?: string; page?: string; q?: string; type?: string }>;
+  searchParams: Promise<{
+    clientId?: string;
+    page?: string;
+    per?: string;
+    q?: string;
+    type?: string;
+  }>;
 }) {
   const [parameters, context] = await Promise.all([searchParams, requireWorkspaceContext()]);
   preloadAttentionItems(context);
@@ -62,7 +69,8 @@ export default async function HistoryPage({
     ? parameters.type!
     : "all";
   const filteredClientId = uuidParameter(parameters.clientId);
-  const page = Math.max(1, Number.parseInt(parameters.page ?? "1", 10) || 1);
+  const page = parsePage(parameters.page);
+  const pageSize = parsePageSize(parameters.per);
   const firstRow = (page - 1) * pageSize;
 
   // Clientes citados pela busca, arquivados inclusive: o histórico de quem saiu da operação
@@ -98,12 +106,12 @@ export default async function HistoryPage({
   if (filteredClientId) eventsRequest = eventsRequest.eq("client_id", filteredClientId);
 
   const { data: events, error, count } = await eventsRequest;
-  const totalPages = Math.max(1, Math.ceil((count ?? 0) / pageSize));
-  const historyHref = (targetPage: number) => {
+  const historyHref = (targetPage: number, targetSize = pageSize) => {
     const next = new URLSearchParams();
     if (query) next.set("q", query);
     if (entityType !== "all") next.set("type", entityType);
     if (filteredClientId) next.set("clientId", filteredClientId);
+    if (targetSize !== defaultPageSize) next.set("per", String(targetSize));
     if (targetPage > 1) next.set("page", String(targetPage));
     const suffix = next.toString();
     return `/historico${suffix ? `?${suffix}` : ""}` as never;
@@ -122,6 +130,9 @@ export default async function HistoryPage({
         </aside>
         <div className="settings-layout__content">
           <form className="panel-card history-filters mb-5" method="get">
+            {pageSize !== defaultPageSize ? (
+              <input name="per" type="hidden" value={pageSize} />
+            ) : null}
             <label className="field">
               <span className="field__label">Buscar no histórico</span>
               <span className="relative block">
@@ -216,18 +227,13 @@ export default async function HistoryPage({
               </p>
             </section>
           )}
-          {totalPages > 1 ? (
-            <nav
-              aria-label="Paginação do histórico"
-              className="mt-6 flex items-center justify-between gap-3 text-sm"
-            >
-              {page > 1 ? <Link href={historyHref(page - 1)}>Anterior</Link> : <span />}
-              <span>
-                Página {Math.min(page, totalPages)} de {totalPages}
-              </span>
-              {page < totalPages ? <Link href={historyHref(page + 1)}>Próxima</Link> : <span />}
-            </nav>
-          ) : null}
+          <ListPagination
+            hrefFor={historyHref}
+            label="Paginação do histórico"
+            page={page}
+            size={pageSize}
+            total={count ?? 0}
+          />
         </div>
       </div>
     </AccountShell>

@@ -105,7 +105,7 @@ Tudo fica ligado ao contexto certo, evitando clientes em uma planilha, domínios
 | 👥 **Clientes**   | Cadastro, dados fiscais, situação comercial, empresas/marcas, histórico e arquivamento |
 | 🧩 **Serviços**   | Serviços únicos ou recorrentes, parcelas, promoções, pausas, encerramento e reajustes  |
 | 💳 **Cobranças**  | Vencimentos, pagamentos, recorrência, conciliação OFX, filtro por período e CSV        |
-| 🧾 **Despesas**   | Avulsas ou recorrentes, categorias, comprovantes privados, filtro por período e CSV    |
+| 🧾 **Despesas**   | Avulsas ou recorrentes, empresa, pessoal ou repasse, pagamento automático, comprovantes e CSV |
 | 🌐 **Domínios**   | Registro de domínios, registrador, vencimento e vínculo com clientes                   |
 | 🔔 **Alertas**    | Central com filtros por prazo e tipo, lembretes com cliente, repetição e adiamento     |
 | 🕘 **Histórico**  | Linha do tempo pesquisável de pagamentos, atrasos, serviços e alterações               |

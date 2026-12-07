@@ -9,6 +9,7 @@ import {
   parseExpenseDueWindow,
   parseExpenseState,
 } from "@/features/mvp/expense-list-request";
+import { parseExpenseScope } from "@/features/mvp/expense-scope";
 import { addDays, isoDateInTimeZone } from "@/features/mvp/format";
 import { parseListPeriod, periodInstants } from "@/features/search/list-period";
 import { uuidParameter } from "@/features/search/list-query";
@@ -41,6 +42,7 @@ export async function GET(request: NextRequest) {
     instants: period ? periodInstants(period, context.workspaceTimezone) : null,
     nextWeek: addDays(today, 7),
     period,
+    scope: parseExpenseScope(parameters.get("scope")),
     search: expenseSearchFilter(query, related),
     today,
   };

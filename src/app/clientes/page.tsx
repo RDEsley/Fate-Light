@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { AccountShell } from "@/app/_components/account-shell";
 import { SearchTruncatedNote } from "@/app/_components/search-truncated-note";
+import { ListPagination } from "@/components/ui/list-pagination";
 import { Icon } from "@/components/ui/icon";
 import { SearchClearField } from "@/components/ui/search-clear-field";
 import { partnershipFrom } from "@/features/clients/partnership";
@@ -20,6 +21,7 @@ import {
   textSearchParts,
 } from "@/features/search/list-query";
 import { preloadAttentionItems } from "@/features/alerts/attention";
+import { defaultPageSize } from "@/features/search/pagination";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
@@ -27,7 +29,6 @@ import { ClientStatusMessage } from "./status-message";
 import { ClientSummaryCard } from "./client-summary-card";
 
 export const metadata: Metadata = { title: "Clientes" };
-const pageSize = 20;
 
 const stateFilters = [
   ["all", "Todos"],
@@ -55,6 +56,7 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
   const context = await requireWorkspaceContext();
   preloadAttentionItems(context);
   const { supabase, workspaceId, workspaceTimezone } = context;
+  const pageSize = query.per;
   const firstRow = (query.page - 1) * pageSize;
   const showingArchived = query.state === "archived";
   const showingEntities = query.view === "entities";
@@ -174,7 +176,6 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
   const { data: clients, error, count } = await request;
   if (query.page > 1 && isPageBeyondEnd(error)) redirect(clientListHref(query, 1));
   const total = count ?? 0;
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
     <AccountShell
@@ -198,6 +199,9 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
         </Link>
       </div>
       <form className="panel-card mb-5 grid gap-3 p-3! sm:grid-cols-[1fr_auto]" method="get">
+        {query.per !== defaultPageSize ? (
+          <input name="per" type="hidden" value={query.per} />
+        ) : null}
         <label className="relative text-sm font-semibold">
           <span className="sr-only">Buscar por nome</span>
           <Icon
@@ -307,23 +311,13 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
           </p>
         </section>
       )}
-      {totalPages > 1 ? (
-        <nav aria-label="Paginação de clientes" className="mt-6 flex justify-between">
-          {query.page > 1 ? (
-            <Link href={clientListHref(query, query.page - 1)}>Anterior</Link>
-          ) : (
-            <span />
-          )}
-          <span>
-            Página {Math.min(query.page, totalPages)} de {totalPages}
-          </span>
-          {query.page < totalPages ? (
-            <Link href={clientListHref(query, query.page + 1)}>Próxima</Link>
-          ) : (
-            <span />
-          )}
-        </nav>
-      ) : null}
+      <ListPagination
+        hrefFor={(page, size) => clientListHref(query, page, size)}
+        label="Paginação de clientes"
+        page={query.page}
+        size={pageSize}
+        total={total}
+      />
     </AccountShell>
   );
 }
