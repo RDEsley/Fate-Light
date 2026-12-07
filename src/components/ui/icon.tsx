@@ -66,8 +66,9 @@ export function Icon({ className = "size-5", name, ...properties }: IconProps) {
   const paths: Record<IconName, ReactNode> = {
     accessibility: (
       <>
-        <circle cx="12" cy="4.25" r="2.1" />
-        <path d="M4.5 8.5c2.35 1 4.85 1.5 7.5 1.5s5.15-.5 7.5-1.5M12 10v4m0 0-4.25 6.5M12 14l4.25 6.5" />
+        <circle cx="12" cy="12" r="10" />
+        <circle cx="12" cy="6.9" fill="currentColor" r="1.2" />
+        <path d="M6.8 9.6c1.6.6 3.3.9 5.2.9s3.600-.3 5.2-.9M12 10.500v3.500m0 0-2.500 4.300M12 14l2.500 4.300" />
       </>
     ),
     alert: (
