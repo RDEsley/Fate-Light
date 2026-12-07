@@ -360,10 +360,7 @@ export default async function ExpensesPage({
             ))}
           </nav>
           {period ? (
-            <ListPeriodNote
-              clearHref={expenseHref(1, state, dueWindow, false)}
-              note="A pagar pelo vencimento, pagas pelo dia do pagamento."
-            />
+            <ListPeriodNote note="A pagar pelo vencimento, pagas pelo dia do pagamento." />
           ) : null}
         </div>
       </form>
