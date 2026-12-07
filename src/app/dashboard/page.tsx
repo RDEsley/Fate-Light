@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { Route } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { AccountShell } from "@/app/_components/account-shell";
 import { Icon, type IconName } from "@/components/ui/icon";
@@ -137,6 +138,7 @@ export default async function DashboardPage({
             "id, amount, due_date, status, billing_day, recurrence_group_id, recurrence_active, recurrence_frequency",
           )
           .eq("workspace_id", context.workspaceId)
+          .eq("expense_scope", "company")
           .eq(column, value)
           .order("id")
           .range(from, to),
@@ -290,18 +292,23 @@ export default async function DashboardPage({
             tone="warning"
             value={formatCurrency(ownPending)}
             helper={
-              carriedPending > 0
-                ? `Abertas até o fim do período · ${formatCurrency(carriedPending)} vêm de antes`
-                : "Abertas até o fim do período · sem verba de mídia"
+              carriedPending > 0 ? (
+                <>
+                  Abertas até o fim do período ·{" "}
+                  <span data-financial-value>{formatCurrency(carriedPending)}</span> vêm de antes
+                </>
+              ) : (
+                "Abertas até o fim do período · sem verba de mídia"
+              )
             }
           />
           <KpiCard
-            href={`/despesas?state=paid${periodQuery}` as Route}
+            href={`/despesas?state=paid&scope=company${periodQuery}` as Route}
             icon="arrow-down"
             label="Despesas pagas"
             tone="negative"
             value={formatCurrency(expensesPaid)}
-            helper="Custos pagos no período"
+            helper="Da empresa · pessoais e repasses ficam fora"
           />
           <KpiCard
             href="/historico"
@@ -367,7 +374,7 @@ function KpiCard({
   tone,
   value,
 }: {
-  helper: string;
+  helper: ReactNode;
   href: Route;
   icon: IconName;
   label: string;

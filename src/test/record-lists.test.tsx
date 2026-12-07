@@ -60,6 +60,8 @@ const expense = {
   categoryLabel: "Ferramentas",
   description: "Ferramenta de automação",
   dueDate: "2026-10-06",
+  autoPay: false,
+  expenseScope: "company",
   expenseType: "fixed",
   id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
   monthly: true,
