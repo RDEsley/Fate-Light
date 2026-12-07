@@ -9,6 +9,7 @@ import { SearchTruncatedNote } from "@/app/_components/search-truncated-note";
 import { MvpStatusMessage } from "@/app/_components/mvp-status-message";
 import { DueSummaryStrip } from "@/components/ui/due-summary-strip";
 import { FocusRecord } from "@/components/ui/focus-record";
+import { ListPagination } from "@/components/ui/list-pagination";
 import { FormPanel } from "@/components/ui/form-panel";
 import { Icon } from "@/components/ui/icon";
 import { RecordGroup, RecordList } from "@/components/ui/record-row";
@@ -26,15 +27,23 @@ import { findRelatedRecords } from "@/features/search/related-records";
 import { preloadAttentionItems } from "@/features/alerts/attention";
 import { paidSinceForMonth, summarizeDue } from "@/features/mvp/due-summary";
 import { expenseCategoryLabel } from "@/features/mvp/expense-categories";
+import { parseExpenseScope } from "@/features/mvp/expense-scope";
 import {
   type ExpenseListFilters,
   expenseListRequest,
   expenseSearchFilter,
   parseExpenseDueWindow,
   parseExpenseState,
+  unfiltered,
 } from "@/features/mvp/expense-list-request";
 import { loadExpenseCategoryOptions } from "@/features/mvp/load-expense-categories";
 import { parseListPeriod, periodInstants } from "@/features/search/list-period";
+import {
+  defaultPageSize,
+  pageOfGroups,
+  parsePage,
+  parsePageSize,
+} from "@/features/search/pagination";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
@@ -42,9 +51,13 @@ import { ExpenseForm } from "./expense-form";
 import { ExpenseRow, expenseColumnLabels, expenseColumns } from "./expense-row";
 
 export const metadata: Metadata = { title: "Despesas" };
-const pageSize = 40;
-const pendingLimit = 200;
-const paidLimit = 100;
+
+const scopeFilters = [
+  ["all", "Tudo"],
+  ["company", "Empresa"],
+  ["personal", "Pessoal"],
+  ["third_party", "Repasses"],
+] as const;
 
 const stateFilters = [
   ["all", "Todas"],
@@ -63,7 +76,9 @@ export default async function ExpensesPage({
     focus?: string;
     from?: string;
     page?: string;
+    per?: string;
     q?: string;
+    scope?: string;
     state?: string;
     status?: string;
     to?: string;
@@ -78,8 +93,9 @@ export default async function ExpensesPage({
   const nextWeek = addDays(today, 7);
   const filteredClientId = uuidParameter(parameters.clientId);
   const filteredEntityId = uuidParameter(parameters.entity);
-  const page = Math.max(1, Number.parseInt(parameters.page ?? "1", 10) || 1);
-  const firstRow = (page - 1) * pageSize;
+  const scope = parseExpenseScope(parameters.scope);
+  const page = parsePage(parameters.page);
+  const pageSize = parsePageSize(parameters.per);
   // Recorte de datas: a pagar pelo vencimento, paga pelo dia do pagamento no fuso do workspace.
   const period = parseListPeriod(parameters.from, parameters.to);
 
@@ -96,6 +112,7 @@ export default async function ExpensesPage({
     if (status === "paid") request = request.gte("paid_at", paidSinceForMonth(today));
     if (filteredClientId) request = request.eq("client_id", filteredClientId);
     if (filteredEntityId) request = request.eq("client_entity_id", filteredEntityId);
+    if (scope !== "all") request = request.eq("expense_scope", scope);
     return request.order("id").range(from, to);
   };
   // Listas de apoio dos seletores, inteiras: o PostgREST corta cada pedido em 1.000.
@@ -144,6 +161,7 @@ export default async function ExpensesPage({
     instants: period ? periodInstants(period, context.workspaceTimezone) : null,
     nextWeek,
     period,
+    scope,
     search: expenseSearchFilter(query, related),
     today,
   };
@@ -151,40 +169,31 @@ export default async function ExpensesPage({
   // Em "Todas", duas consultas de propósito: o que falta pagar sobe pelo vencimento mais
   // próximo (as vencidas ficam no topo) e o que já foi pago desce pelo pagamento mais
   // recente. Uma ordenação só deixava a despesa vencida perdida no meio das pagas.
-  const buildRequest = (status: "paid" | "pending" | null, paginated: boolean) => {
-    const request = expenseListRequest(context, filters, status);
-    return paginated
-      ? request.range(firstRow, firstRow + pageSize - 1)
-      : request.limit(status === "pending" ? pendingLimit : paidLimit);
-  };
-
-  const grouped = state === "all" && dueWindow === "all";
-  const {
-    data: expenses,
-    error,
-    count,
-    hidden,
-  } = await (grouped
-    ? Promise.all([buildRequest("pending", false), buildRequest("paid", false)]).then(
-        ([open, paid]) => ({
-          count: (open.count ?? 0) + (paid.count ?? 0),
-          data: [...(open.data ?? []), ...(paid.data ?? [])],
-          error: open.error ?? paid.error,
-          hidden:
-            Math.max(0, (open.count ?? 0) - pendingLimit) +
-            Math.max(0, (paid.count ?? 0) - paidLimit),
-        }),
-      )
-    : buildRequest(state === "all" ? null : state, true).then((result) => ({
-        ...result,
-        hidden: 0,
-      })));
-  const totalPages = grouped ? 1 : Math.max(1, Math.ceil((count ?? 0) / pageSize));
+  const range = (status: "paid" | "pending" | null) => (from: number, to: number) =>
+    expenseListRequest(context, filters, status).range(from, to);
+  const firstRow = (page - 1) * pageSize;
+  const listRequest =
+    state === "all" && dueWindow === "all"
+      ? pageOfGroups({ first: range("pending"), page, rest: [range("paid")], size: pageSize })
+      : range(state === "all" ? null : state)(firstRow, firstRow + pageSize - 1);
+  // Registro aberto por um alerta ou depois de salvar: se cair fora da página, vai ao topo.
+  const focusId = uuidParameter(parameters.focus);
+  const [{ data: rows, error, count }, focused] = await Promise.all([
+    listRequest,
+    focusId
+      ? expenseListRequest(context, { ...filters, ...unfiltered }, null).eq("id", focusId)
+      : null,
+  ]);
+  const pinned = focused?.data?.filter((row) => !rows?.some((other) => other.id === row.id)) ?? [];
+  const expenses = [...pinned, ...(rows ?? [])];
+  const total = count ?? 0;
   const expenseSearch = (
     targetPage: number,
     targetState = state,
     targetDue = dueWindow,
     keepPeriod = true,
+    targetScope = scope,
+    targetSize = pageSize,
   ) => {
     const next = new URLSearchParams();
     if (keepPeriod && period?.start) next.set("from", period.start);
@@ -192,8 +201,10 @@ export default async function ExpensesPage({
     if (query) next.set("q", query);
     if (targetState !== "all") next.set("state", targetState);
     if (targetDue !== "all") next.set("due", targetDue);
+    if (targetScope !== "all") next.set("scope", targetScope);
     if (filteredClientId) next.set("clientId", filteredClientId);
     if (filteredEntityId) next.set("entity", filteredEntityId);
+    if (targetSize !== defaultPageSize) next.set("per", String(targetSize));
     if (targetPage > 1) next.set("page", String(targetPage));
     const suffix = next.toString();
     return suffix ? `?${suffix}` : "";
@@ -203,8 +214,12 @@ export default async function ExpensesPage({
     targetState = state,
     targetDue = dueWindow,
     keepPeriod = true,
-  ) => `/despesas${expenseSearch(targetPage, targetState, targetDue, keepPeriod)}` as never;
-  if (page > 1 && isPageBeyondEnd(error)) redirect(expenseHref(1));
+    targetScope = scope,
+  ) =>
+    `/despesas${expenseSearch(targetPage, targetState, targetDue, keepPeriod, targetScope)}` as never;
+  if (page > 1 && (isPageBeyondEnd(error) || (!error && total <= firstRow))) {
+    redirect(expenseHref(1));
+  }
 
   return (
     <AccountShell
@@ -239,6 +254,8 @@ export default async function ExpensesPage({
           />
         </label>
         {state !== "all" ? <input name="state" type="hidden" value={state} /> : null}
+        {scope !== "all" ? <input name="scope" type="hidden" value={scope} /> : null}
+        {pageSize !== defaultPageSize ? <input name="per" type="hidden" value={pageSize} /> : null}
         {dueWindow !== "all" ? <input name="due" type="hidden" value={dueWindow} /> : null}
         {period?.start ? <input name="from" type="hidden" value={period.start} /> : null}
         {period?.end ? <input name="to" type="hidden" value={period.end} /> : null}
@@ -270,6 +287,17 @@ export default async function ExpensesPage({
           >
             Próximos 7 dias
           </Link>
+        </nav>
+        <nav aria-label="Filtrar por natureza" className="client-filter-pills sm:col-span-2">
+          {scopeFilters.map(([value, label]) => (
+            <Link
+              aria-current={scope === value ? "page" : undefined}
+              href={expenseHref(1, state, dueWindow, true, value)}
+              key={value}
+            >
+              {label}
+            </Link>
+          ))}
         </nav>
         <div className="sm:col-span-2">
           <ListPeriodBar
@@ -317,22 +345,11 @@ export default async function ExpensesPage({
           }))}
         />
       </FormPanel>
-      {hidden ? (
-        <aside className="helper-note mb-4" role="status">
-          <Icon className="size-4" name="info" />
-          <span>
-            Esta visão resume as {pendingLimit} pendentes mais próximas e as {paidLimit} pagas mais
-            recentes. Para navegar por tudo, use os filtros de{" "}
-            <Link href="/despesas?state=pending">pendentes</Link> ou{" "}
-            <Link href="/despesas?state=paid">pagas</Link>.
-          </span>
-        </aside>
-      ) : null}
       {error ? (
         <p className="panel-card" role="alert">
           Não foi possível carregar as despesas.
         </p>
-      ) : expenses?.length ? (
+      ) : expenses.length ? (
         <RecordList columns={expenseColumns} head={expenseColumnLabels}>
           {expenses.map((expense, index) => (
             <Fragment key={expense.id}>
@@ -348,6 +365,7 @@ export default async function ExpensesPage({
                 defaultOpen={parameters.focus === expense.id}
                 expense={{
                   amount: expense.amount,
+                  autoPay: expense.auto_pay,
                   category: expense.category,
                   categoryLabel: expenseCategoryLabel(expense.category),
                   clientName: expense.clients?.name,
@@ -361,6 +379,7 @@ export default async function ExpensesPage({
                   })),
                   dueDate: expense.due_date,
                   entityName: expense.client_entities?.display_name,
+                  expenseScope: expense.expense_scope,
                   expenseType: expense.expense_type,
                   id: expense.id,
                   monthly:
@@ -373,6 +392,7 @@ export default async function ExpensesPage({
                     ? isoDateOfInstant(expense.paid_at, context.workspaceTimezone)
                     : null,
                   recurrenceActive: Boolean(expense.recurrence_active),
+                  reimbursedBy: expense.reimbursed_by,
                   status: expense.status,
                 }}
                 today={today}
@@ -393,18 +413,15 @@ export default async function ExpensesPage({
           </p>
         </section>
       )}
-      {totalPages > 1 ? (
-        <nav
-          aria-label="Paginação de despesas"
-          className="mt-6 flex items-center justify-between gap-3 text-sm"
-        >
-          {page > 1 ? <Link href={expenseHref(page - 1)}>Anterior</Link> : <span />}
-          <span>
-            Página {Math.min(page, totalPages)} de {totalPages}
-          </span>
-          {page < totalPages ? <Link href={expenseHref(page + 1)}>Próxima</Link> : <span />}
-        </nav>
-      ) : null}
+      <ListPagination
+        hrefFor={(targetPage, targetSize) =>
+          `/despesas${expenseSearch(targetPage, state, dueWindow, true, scope, targetSize)}`
+        }
+        label="Paginação de despesas"
+        page={page}
+        size={pageSize}
+        total={total}
+      />
     </AccountShell>
   );
 }

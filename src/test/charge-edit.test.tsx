@@ -198,12 +198,42 @@ describe("updateExpense", () => {
     expect(mocks.from).toHaveBeenCalledWith("expenses");
     expect(mocks.update).toHaveBeenCalledWith({
       amount: 89.9,
+      auto_pay: false,
       category: "hosting",
       description: "Hospedagem anual",
       due_date: "2026-12-05",
+      expense_scope: "company",
       notes: null,
+      reimbursed_by: null,
     });
     expect(mocks.query.eq).toHaveBeenCalledWith("status", "pending");
+  });
+
+  it("grava o repasse com quem reembolsa e liga o pagamento automático", async () => {
+    const form = expenseForm();
+    form.set("autoPay", "on");
+    form.set("expenseScope", "third_party");
+    form.set("reimbursedBy", "Pessoa Exemplo");
+
+    await expect(updateExpense(initialActionState, form)).rejects.toThrow("expense-updated");
+
+    expect(mocks.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        auto_pay: true,
+        expense_scope: "third_party",
+        reimbursed_by: "Pessoa Exemplo",
+      }),
+    );
+  });
+
+  it("não aceita repasse sem dizer quem reembolsa", async () => {
+    const form = expenseForm();
+    form.set("expenseScope", "third_party");
+
+    const state = await updateExpense(initialActionState, form);
+
+    expect(state.fieldErrors?.reimbursedBy).toBeTruthy();
+    expect(mocks.update).not.toHaveBeenCalled();
   });
 
   it("não reescreve despesa já paga", async () => {
