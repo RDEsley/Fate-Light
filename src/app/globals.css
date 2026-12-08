@@ -8491,3 +8491,239 @@ html[data-assistant-wide] {
 .list-period-bar {
   font-family: var(--font-rounded), var(--font-sans);
 }
+
+/* Central de atenção: dispensar um aviso ou limpar todos. */
+.notification-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.notification-dismiss {
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 0.65rem;
+  color: var(--muted);
+  translate: 0 -50%;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    opacity 160ms ease;
+}
+
+.notification-dismiss:hover {
+  background: var(--negative-soft);
+  color: var(--negative);
+}
+
+.notification-dismiss:focus-visible,
+.notification-clear:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+/* No mouse o "x" aparece ao passar sobre o aviso; no toque fica sempre à vista. */
+@media (hover: hover) {
+  .notification-dismiss {
+    opacity: 0.45;
+  }
+
+  .notification-item:hover .notification-dismiss,
+  .notification-dismiss:focus-visible {
+    opacity: 1;
+  }
+}
+
+.notification-clear {
+  display: inline-flex;
+  min-height: 2rem;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1.25px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-raised);
+  padding: 0 0.7rem;
+  color: var(--brand-strong);
+  font-size: 0.75rem;
+  font-weight: 800;
+  white-space: nowrap;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.notification-clear:hover {
+  border-color: color-mix(in srgb, var(--brand) 30%, var(--line));
+  background: var(--brand-soft);
+}
+
+/* Sino vazio: o mesmo bichinho do carregamento, agora dormindo. Respira devagar e solta
+   três "Z" que sobem, crescem e somem, um depois do outro. */
+.notifications-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.5rem 1rem 1.25rem;
+  text-align: center;
+}
+
+.sleepy-critter {
+  --sleep-cycle: 3.2s;
+
+  position: relative;
+  display: block;
+  width: 5.5rem;
+  height: 4.4rem;
+}
+
+.sleepy-critter__body {
+  position: absolute;
+  bottom: 0.45rem;
+  left: 0.6rem;
+  width: 3.4rem;
+  height: 2.3rem;
+  border: 2px solid rgb(8 127 115 / 0.32);
+  border-radius: 48% 52% 42% 44% / 62% 62% 38% 38%;
+  background: var(--brand-soft);
+  transform-origin: 50% 100%;
+  animation: sleepy-breathe var(--sleep-cycle) ease-in-out infinite;
+}
+
+/* Orelhinhas caídas de sono. */
+.sleepy-critter__body::before,
+.sleepy-critter__body::after {
+  position: absolute;
+  top: -0.38rem;
+  width: 0.7rem;
+  height: 0.75rem;
+  border: 2px solid rgb(8 127 115 / 0.32);
+  border-bottom: 0;
+  border-radius: 60% 60% 0 0;
+  background: var(--brand-soft);
+  content: "";
+}
+
+.sleepy-critter__body::before {
+  left: 0.4rem;
+  transform: rotate(-28deg);
+}
+
+.sleepy-critter__body::after {
+  right: 0.4rem;
+  transform: rotate(28deg);
+}
+
+/* Olhos fechados: dois arquinhos virados para baixo. */
+.sleepy-critter__body i {
+  position: absolute;
+  top: 1rem;
+  width: 0.6rem;
+  height: 0.32rem;
+  border: 2px solid var(--brand-strong);
+  border-top: 0;
+  border-radius: 0 0 999px 999px;
+}
+
+.sleepy-critter__body i:first-child {
+  left: 0.75rem;
+}
+
+.sleepy-critter__body i:last-child {
+  right: 0.75rem;
+}
+
+.sleepy-critter__shadow {
+  position: absolute;
+  bottom: 0;
+  left: 0.85rem;
+  width: 2.9rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: rgb(37 50 58 / 0.14);
+  animation: sleepy-shadow var(--sleep-cycle) ease-in-out infinite;
+}
+
+.sleepy-critter__z {
+  position: absolute;
+  bottom: 2.3rem;
+  left: 3.6rem;
+  color: var(--brand-strong);
+  font-family: var(--font-rounded), var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 900;
+  line-height: 1;
+  opacity: 0;
+  animation: sleepy-z var(--sleep-cycle) ease-out infinite;
+}
+
+.sleepy-critter__z:nth-child(2) {
+  animation-delay: calc(var(--sleep-cycle) / 3);
+}
+
+.sleepy-critter__z:nth-child(3) {
+  animation-delay: calc(var(--sleep-cycle) * 2 / 3);
+}
+
+@keyframes sleepy-breathe {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.05, 0.93);
+  }
+}
+
+@keyframes sleepy-shadow {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(1.08);
+  }
+}
+
+@keyframes sleepy-z {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6) rotate(-8deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(1.2rem, -2.2rem) scale(1.25) rotate(12deg);
+  }
+}
+
+/* Com animação desligada o bichinho fica parado, e um "Z" fica à vista para contar a piada. */
+html[data-system-motion="off"] .sleepy-critter__body,
+html[data-system-motion="off"] .sleepy-critter__shadow,
+html[data-system-motion="off"] .sleepy-critter__z {
+  animation: none;
+}
+
+html[data-system-motion="off"] .sleepy-critter__z:first-child {
+  opacity: 1;
+  transform: translate(0.5rem, -0.9rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sleepy-critter__body,
+  .sleepy-critter__shadow,
+  .sleepy-critter__z {
+    animation: none;
+  }
+
+  .sleepy-critter__z:first-child {
+    opacity: 1;
+    transform: translate(0.5rem, -0.9rem);
+  }
+}
