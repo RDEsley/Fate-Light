@@ -45,8 +45,37 @@ describe("telefone do WhatsApp", () => {
     expect(normalizeWhatsAppPhone("+55 61 99999-1234")).toBe("5561999991234");
   });
 
+  it("aceita os formatos comuns de cadastro do mesmo celular", () => {
+    for (const value of [
+      "61 999991234",
+      "(61) 99999-1234",
+      "+5561999991234",
+      "55 61 99999-1234",
+      "061 99999-1234",
+      "0 41 61 99999-1234",
+    ]) {
+      expect(normalizeWhatsAppPhone(value), value).toBe("5561999991234");
+    }
+  });
+
+  it("acrescenta o nono dígito ao celular antigo, mas não ao fixo", () => {
+    expect(normalizeWhatsAppPhone("(61) 9999-1234")).toBe("5561999991234");
+    expect(normalizeWhatsAppPhone("+55 61 8888-1234")).toBe("5561988881234");
+    expect(normalizeWhatsAppPhone("61 3333-1234")).toBe("556133331234");
+  });
+
+  // Regressão: código de operadora virava DDI de outro país e número com + ganhava o 55.
+  it("não troca o país do número", () => {
+    expect(normalizeWhatsAppPhone("0 41 61 99999-1234")).toBe("5561999991234");
+    expect(normalizeWhatsAppPhone("+1 415 555 0100")).toBe("14155550100");
+    expect(normalizeWhatsAppPhone("00 1 415 555 0100")).toBe("14155550100");
+  });
+
   it("recusa números curtos ou longos demais em vez de adivinhar", () => {
     expect(normalizeWhatsAppPhone("99999-1234")).toBeNull();
+    expect(normalizeWhatsAppPhone("(61) 89999-1234")).toBeNull();
+    expect(normalizeWhatsAppPhone("(61) 1999-1234")).toBeNull();
+    expect(normalizeWhatsAppPhone("+55 61 1234")).toBeNull();
     expect(normalizeWhatsAppPhone("1234567890123456")).toBeNull();
     expect(normalizeWhatsAppPhone(null)).toBeNull();
   });
