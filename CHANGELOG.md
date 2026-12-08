@@ -5,6 +5,14 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+### Added
+
+- Central de atenção (sino): cada aviso pode ser dispensado no "x", e "Limpar tudo" dispensa
+  todos. A escolha fica salva no dispositivo; o aviso volta se o prazo ou a gravidade mudarem, e
+  continua em Alertas.
+- Sino vazio: "Tudo em ordem." com o bichinho do carregamento dormindo e soltando "Z" animados
+  (parado quando a animação está desligada).
+
 ## [0.54.1] - 2026-12-07
 
 ### Changed

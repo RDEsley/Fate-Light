@@ -34,6 +34,15 @@ const navigation: { href: Route; icon: IconName; label: string }[] = [
 ];
 
 const shellKey = "fate-light:shell";
+const dismissedKey = "fate-light:dismissed-alerts";
+
+/**
+ * Chave de uma notificação dispensada. Leva prazo e gravidade junto do id: se a situação
+ * muda (o vencimento passa, a data é remarcada), o aviso volta ao sino em vez de sumir de vez.
+ */
+export function dismissalKey({ date, id, severity }: Pick<AttentionItem, "date" | "id" | "severity">) {
+  return `${id}|${severity}|${date}`;
+}
 
 export type ShellIdentity = {
   attentionTotal: number;
@@ -98,6 +107,7 @@ export function AppFrame({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(attentionItems.length);
+  const [dismissed, setDismissed] = useState<ReadonlySet<string>>(() => new Set());
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -109,6 +119,21 @@ export function AppFrame({
         setUnreadCount(attentionItems.filter(({ id }) => !seen.has(id)).length);
       } catch {
         setUnreadCount(attentionItems.length);
+      }
+      try {
+        const stored = new Set<string>(
+          JSON.parse(window.localStorage.getItem(dismissedKey) ?? "[]"),
+        );
+        // Só guarda o que ainda está aberto: alerta resolvido não ocupa espaço para sempre.
+        const current = new Set(attentionItems.map(dismissalKey));
+        const kept = new Set([...stored].filter((key) => current.has(key)));
+        window.localStorage.setItem(dismissedKey, JSON.stringify([...kept]));
+        setDismissed(kept);
+        setUnreadCount((count) =>
+          Math.min(count, attentionItems.filter((item) => !kept.has(dismissalKey(item))).length),
+        );
+      } catch {
+        setDismissed(new Set());
       }
     }, 0);
     return () => window.clearTimeout(timeout);
@@ -134,7 +159,19 @@ export function AppFrame({
       return next;
     });
   };
-  const urgentCount = attentionItems.filter(({ severity }) => severity === "danger").length;
+  const notifications = attentionItems.filter((item) => !dismissed.has(dismissalKey(item)));
+  const urgentCount = notifications.filter(({ severity }) => severity === "danger").length;
+  const dismissNotifications = (items: AttentionItem[]) => {
+    const next = new Set(dismissed);
+    for (const item of items) next.add(dismissalKey(item));
+    setDismissed(next);
+    setUnreadCount(0);
+    try {
+      window.localStorage.setItem(dismissedKey, JSON.stringify([...next]));
+    } catch {
+      // Sem armazenamento a notificação some só até a próxima tela.
+    }
+  };
   const markNotificationsSeen = () => {
     window.localStorage.setItem(
       "fate-light:seen-alerts",
@@ -294,7 +331,7 @@ export function AppFrame({
                 ) : null}
               </summary>
               <div className="panel-card absolute top-[calc(100%+0.65rem)] right-0 z-40 w-[min(22rem,calc(100vw-2rem))] p-0!">
-                <div className="flex items-center justify-between border-b p-4">
+                <div className="flex items-center justify-between gap-3 border-b p-4">
                   <div>
                     <p className="font-black">Central de atenção</p>
                     <p className="text-muted text-xs">
@@ -303,33 +340,57 @@ export function AppFrame({
                         : "Tudo sob controle"}
                     </p>
                   </div>
-                  <span className="bg-brand-soft text-brand-strong rounded-full px-2.5 py-1 text-xs font-bold">
-                    {attentionTotal}
-                  </span>
+                  {notifications.length ? (
+                    <div className="flex items-center gap-2">
+                      <span className="bg-brand-soft text-brand-strong rounded-full px-2.5 py-1 text-xs font-bold">
+                        {notifications.length}
+                      </span>
+                      <button
+                        className="notification-clear"
+                        onClick={() => dismissNotifications(notifications)}
+                        type="button"
+                      >
+                        <Icon className="size-3.5" name="check" />
+                        Limpar tudo
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
                 <div className="max-h-80 overflow-auto p-2">
-                  {attentionItems.length ? (
-                    attentionItems.slice(0, 4).map((item) => (
-                      <Link
-                        className="hover:bg-brand-soft flex gap-3 rounded-xl p-3"
-                        href={item.href}
-                        key={item.id}
-                      >
-                        <span
-                          className={`${item.severity === "danger" ? "bg-negative-soft text-negative" : "bg-warning-soft text-warning"} grid size-9 shrink-0 place-items-center rounded-xl`}
-                        >
-                          <Icon className="size-4" name="alert" />
-                        </span>
-                        <span className="min-w-0">
-                          <strong className="block truncate text-sm">{item.title}</strong>
-                          <small className="text-muted mt-1 block truncate">{item.meta}</small>
-                        </span>
-                      </Link>
-                    ))
+                  {notifications.length ? (
+                    <ul aria-label="Notificações">
+                      {notifications.slice(0, 4).map((item) => (
+                        <li className="notification-item" key={item.id}>
+                          <Link
+                            className="hover:bg-brand-soft flex min-w-0 flex-1 gap-3 rounded-xl p-3 pr-11"
+                            href={item.href}
+                          >
+                            <span
+                              className={`${item.severity === "danger" ? "bg-negative-soft text-negative" : "bg-warning-soft text-warning"} grid size-9 shrink-0 place-items-center rounded-xl`}
+                            >
+                              <Icon className="size-4" name="alert" />
+                            </span>
+                            <span className="min-w-0">
+                              <strong className="block truncate text-sm">{item.title}</strong>
+                              <small className="text-muted mt-1 block truncate">
+                                {item.meta}
+                              </small>
+                            </span>
+                          </Link>
+                          <button
+                            aria-label={`Dispensar notificação: ${item.title}`}
+                            className="notification-dismiss"
+                            onClick={() => dismissNotifications([item])}
+                            title="Dispensar"
+                            type="button"
+                          >
+                            <Icon className="size-4" name="x" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
                   ) : (
-                    <p className="text-muted p-6 text-center text-sm">
-                      Nenhum vencimento próximo. Bom trabalho!
-                    </p>
+                    <NotificationsEmpty />
                   )}
                 </div>
                 <Link
@@ -473,6 +534,26 @@ export function AppFrame({
       </nav>
       {loading ? null : <ProductTour />}
     </main>
+  );
+}
+
+/** Sino vazio: o bichinho do carregamento tira um cochilo e solta uns "Z" pelo ar. */
+function NotificationsEmpty() {
+  return (
+    <div className="notifications-empty">
+      <span aria-hidden="true" className="sleepy-critter">
+        <span className="sleepy-critter__z">Z</span>
+        <span className="sleepy-critter__z">z</span>
+        <span className="sleepy-critter__z">Z</span>
+        <span className="sleepy-critter__body">
+          <i />
+          <i />
+        </span>
+        <span className="sleepy-critter__shadow" />
+      </span>
+      <p className="mt-3 font-black">Tudo em ordem.</p>
+      <p className="text-muted mt-1 text-xs">Nenhuma notificação por aqui.</p>
+    </div>
   );
 }
 
