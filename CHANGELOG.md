@@ -13,6 +13,12 @@ projeto. O versionamento segue SemVer.
 - Sino vazio: "Tudo em ordem." com o bichinho do carregamento dormindo e soltando "Z" animados
   (parado quando a animação está desligada).
 
+### Fixed
+
+- WhatsApp: celular antigo sem o nono dígito (`(61) 9999-1234`) ganha o 9 e fixo fica como está.
+  Número com código de operadora (`0 41 61 …`) não vira mais DDI de outro país, e número com `+`
+  ou `00` de fora do Brasil não ganha mais o 55.
+
 ## [0.54.1] - 2026-12-07
 
 ### Changed
