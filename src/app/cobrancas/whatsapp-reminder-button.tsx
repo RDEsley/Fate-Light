@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState, useSyncExternalStore, useTransition } from "react";
 
 import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/modal";
@@ -222,6 +222,7 @@ export function WhatsAppReminderButton({
               <p className="whatsapp-preview__text">
                 <WhatsAppFormatted text={reminder.text} />
               </p>
+              <WhatsAppTime />
             </div>
             <figcaption className="sr-only">Prévia da mensagem</figcaption>
           </figure>
@@ -326,4 +327,25 @@ export function WhatsAppFormatted({ text }: { text: string }) {
     }
     return <span key={index}>{part}</span>;
   });
+}
+
+const subscribeToNothing = () => () => {};
+
+function currentTime() {
+  return new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(
+    new Date(),
+  );
+}
+
+/**
+ * Hora no canto do balão, como no WhatsApp. Só existe no navegador: o servidor está em outro
+ * fuso, e a hora dele não bateria com a da tela.
+ */
+export function WhatsAppTime() {
+  const time = useSyncExternalStore(subscribeToNothing, currentTime, () => null);
+  return time ? (
+    <span aria-hidden="true" className="whatsapp-preview__time">
+      {time}
+    </span>
+  ) : null;
 }
