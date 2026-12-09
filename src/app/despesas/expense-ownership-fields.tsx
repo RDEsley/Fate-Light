@@ -9,10 +9,12 @@ import { expenseScopeOptions } from "@/features/mvp/expense-scope";
 /** Natureza do custo e quem reembolsa, iguais na criação e na edição (ADR-0036). */
 export function ExpenseScopeFields({
   className,
+  defaultPaidByCompany = false,
   defaultReimbursedBy,
   defaultScope,
 }: {
   className?: string;
+  defaultPaidByCompany?: boolean;
   defaultReimbursedBy: string;
   defaultScope: string;
 }) {
@@ -39,6 +41,15 @@ export function ExpenseScopeFields({
           name="reimbursedBy"
           placeholder="Nome de quem paga para você"
           required
+        />
+      ) : null}
+      {scope === "personal" ? (
+        <ToggleCard
+          className={className}
+          defaultChecked={defaultPaidByCompany}
+          description="Saiu da conta da empresa. O painel mostra como retirada pessoal, sem mudar o lucro."
+          name="paidByCompany"
+          title="Paga pela conta da empresa"
         />
       ) : null}
     </>

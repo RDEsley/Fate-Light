@@ -130,6 +130,7 @@ export function ExpenseForm({
         />
         <ExpenseScopeFields
           className="sm:col-span-2 lg:col-span-6"
+          defaultPaidByCompany={sent.checkbox("paidByCompany", false)}
           defaultReimbursedBy={sent.text("reimbursedBy")}
           defaultScope={sent.text("expenseScope", "company")}
         />

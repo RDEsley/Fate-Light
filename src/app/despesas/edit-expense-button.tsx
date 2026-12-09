@@ -27,6 +27,7 @@ export type EditableExpense = {
   /** Série mensal ativa: a próxima ocorrência herda valor e dia desta. */
   monthly: boolean;
   notes?: string | null;
+  paidByCompany?: boolean;
   reimbursedBy?: string | null;
 };
 
@@ -127,6 +128,7 @@ function EditExpenseForm({
         />
         <ExpenseScopeFields
           className="sm:col-span-2"
+          defaultPaidByCompany={sent.checkbox("paidByCompany", expense.paidByCompany ?? false)}
           defaultReimbursedBy={sent.text("reimbursedBy", expense.reimbursedBy ?? "")}
           defaultScope={sent.text("expenseScope", expense.expenseScope)}
         />

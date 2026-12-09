@@ -25,6 +25,10 @@ alguém dar a baixa à mão.
   dia civil do workspace, com o vencimento como data do pagamento, a forma "Débito automático" e um
   evento no histórico.
 - A ocorrência seguinte de uma série mensal herda natureza, pagador e pagamento automático.
+- Uma despesa `personal` pode ser marcada como **paga pela conta da empresa**
+  (`paid_by_company`). Ela continua fora de despesas pagas e do resultado gerencial, mas o painel
+  mostra a soma do período como "retiradas pessoais" e a sobra depois delas. A marca vale da
+  ocorrência escolhida em diante na série e pode ser ligada ou desligada mesmo com a despesa paga.
 
 ## Consequências
 

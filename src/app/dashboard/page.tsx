@@ -21,6 +21,7 @@ import { agendaMoney } from "@/features/dashboard/agenda-money";
 import { cashForecast } from "@/features/dashboard/forecast";
 import { recentMonths, trendPoint } from "@/features/dashboard/trend";
 import { persistedToCents } from "@/features/mvp/money";
+import { periodInstants } from "@/features/search/list-period";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
@@ -144,6 +145,24 @@ export default async function DashboardPage({
       ),
     ),
   ]);
+  // Pessoal pago pela conta da empresa (ADR-0036): fora do resultado, mas o dinheiro saiu do
+  // caixa. Consulta tolerante: sem a coluna (antes da migration) a faixa simplesmente some.
+  const withdrawalInstants = periodInstants(
+    { end, start: period === "all" ? null : start },
+    context.workspaceTimezone,
+  );
+  const withdrawalsRequest = fetchAllRows((from, to) => {
+    let request = context.supabase
+      .from("expenses")
+      .select("id, amount")
+      .eq("workspace_id", context.workspaceId)
+      .eq("status", "paid")
+      .eq("expense_scope", "personal")
+      .eq("paid_by_company", true);
+    if (withdrawalInstants.gte) request = request.gte("paid_at", withdrawalInstants.gte);
+    if (withdrawalInstants.lt) request = request.lt("paid_at", withdrawalInstants.lt);
+    return request.order("id").range(from, to);
+  });
   const [
     { data: summary, error: summaryError },
     { data: openSummary, error: openSummaryError },
@@ -175,6 +194,11 @@ export default async function DashboardPage({
   const expensesPaidCents = persistedToCents(summary?.expenses_paid ?? 0) ?? 0;
   const expensesPaid = expensesPaidCents / 100;
   const result = (ownReceivedCents - expensesPaidCents) / 100;
+  const { data: withdrawalRows, error: withdrawalError } = await withdrawalsRequest;
+  const withdrawalsCents = withdrawalError
+    ? 0
+    : (withdrawalRows ?? []).reduce((total, row) => total + (persistedToCents(row.amount) ?? 0), 0);
+  const afterWithdrawals = (ownReceivedCents - expensesPaidCents - withdrawalsCents) / 100;
   // O número do topo é o mesmo da tela Alertas (e do sino): antes o painel somava só
   // vencidos e os próximos 7 dias, sem lembretes nem reajustes, e os dois números divergiam.
   // A busca já foi disparada por preloadAttentionItems; aqui só reaproveita o resultado.
@@ -319,6 +343,30 @@ export default async function DashboardPage({
             prominent
           />
         </section>
+
+        {withdrawalsCents > 0 ? (
+          <Link
+            className="panel-card hover:border-brand/40 mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 py-3! text-sm"
+            href={`/despesas?state=paid&scope=personal${periodQuery}` as Route}
+          >
+            <span className="text-muted flex items-center gap-2 font-bold">
+              <Icon className="size-4" name="wallet" />
+              Retiradas pessoais pagas pela empresa
+            </span>
+            <strong className="text-negative" data-financial-value>
+              {formatCurrency(withdrawalsCents / 100)}
+            </strong>
+            <span className="text-muted sm:ml-auto">
+              Sobra depois das retiradas{" "}
+              <strong
+                className={afterWithdrawals >= 0 ? "text-positive" : "text-negative"}
+                data-financial-value
+              >
+                {formatCurrency(afterWithdrawals)}
+              </strong>
+            </span>
+          </Link>
+        ) : null}
 
         {forecast ? <CashForecastPanel forecast={forecast} /> : null}
 

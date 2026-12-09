@@ -2,8 +2,10 @@ import type { ExpenseCategoryOption } from "@/features/mvp/expense-categories";
 import {
   deleteOperationalRecord,
   deletePaidFinancialRecord,
+  setExpensePaidByCompany,
   stopExpenseRecurrence,
 } from "@/app/_actions/mvp";
+import { Icon } from "@/components/ui/icon";
 import { Money } from "@/components/ui/money";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
@@ -41,6 +43,8 @@ export type ExpenseRowData = {
   monthly: boolean;
   notes?: string | null;
   paidAt?: string | null;
+  /** Pessoal pago pela conta da empresa: aparece no painel como retirada. */
+  paidByCompany?: boolean;
   paymentMethod?: string | null;
   recurrenceActive: boolean;
   reimbursedBy?: string | null;
@@ -69,6 +73,8 @@ export function ExpenseRow({
   const paid = expense.status === "paid";
   const overdue = !paid && expense.dueDate < today;
   const lateDays = overdue ? daysBetween(expense.dueDate, today) : 0;
+  const personal = expense.expenseScope === "personal";
+  const paidByCompany = personal && Boolean(expense.paidByCompany);
   const scopeLabel = expenseScopeLabel(expense.expenseScope, expense.reimbursedBy);
   const owner = [
     expense.expenseScope === "company" ? null : scopeLabel,
@@ -143,7 +149,7 @@ export function ExpenseRow({
         </div>
         <div>
           <dt>De quem é</dt>
-          <dd>{scopeLabel}</dd>
+          <dd>{paidByCompany ? `${scopeLabel} · paga pela empresa` : scopeLabel}</dd>
         </div>
         {paid ? null : (
           <div>
@@ -195,10 +201,22 @@ export function ExpenseRow({
               id: expense.id,
               monthly: seriesRunning,
               notes: expense.notes,
+              paidByCompany,
               reimbursedBy: expense.reimbursedBy,
             }}
           />
         )}
+        {personal ? (
+          <form action={setExpensePaidByCompany}>
+            <input name="id" type="hidden" value={expense.id} />
+            <input name="returnTo" type="hidden" value={returnTo} />
+            {paidByCompany ? null : <input name="value" type="hidden" value="on" />}
+            <button className="service-action" type="submit">
+              <Icon name="building" />
+              {paidByCompany ? "Paga do meu bolso" : "Paga pela empresa"}
+            </button>
+          </form>
+        ) : null}
         {seriesRunning ? (
           <form action={stopExpenseRecurrence}>
             <input name="id" type="hidden" value={expense.id} />

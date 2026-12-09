@@ -603,6 +603,7 @@ export function buildDemoDataset(today: string) {
     id: id(7, index),
     notes: null,
     paid_at: null,
+    paid_by_company: false,
     payment_method: values.status === "paid" ? "Pix" : null,
     recurrence_active: false,
     recurrence_frequency: null,
@@ -720,6 +721,17 @@ export function buildDemoDataset(today: string) {
       description: "Plano de celular pessoal",
       due_date: day(44),
       expense_scope: "personal",
+    }),
+    // Pessoal pago pela conta da empresa: fora do resultado, mas visível como retirada.
+    expense(23, {
+      amount: 4.5,
+      category: "other",
+      description: "Armazenamento na nuvem",
+      due_date: day(-2),
+      expense_scope: "personal",
+      paid_at: instant(-2),
+      paid_by_company: true,
+      status: "paid",
     }),
   ];
 
