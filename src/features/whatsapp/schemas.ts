@@ -33,6 +33,12 @@ export const whatsappSettingsSchema = z
       .refine((value) => !value || value.length >= 3)
       .transform((value) => value || null),
     removeToken: z.boolean(),
+    supportContact: z
+      .string()
+      .trim()
+      .max(200)
+      .refine((value) => !value || value.length >= 3)
+      .transform((value) => value || null),
     templateBefore: optionalTemplate,
     templateDue: optionalTemplate,
     templateLanguage: z
@@ -55,6 +61,7 @@ export const whatsappSettingsFieldMessages: Record<string, string> = {
   headerImageUrl: "Use um endereço https:// da imagem.",
   phoneNumberId: "Informe o ID do número (só dígitos), não o telefone.",
   pixKey: "Informe a chave PIX com pelo menos 3 caracteres.",
+  supportContact: "Use de 3 a 200 caracteres, como telefone ou e-mail.",
   templateBefore: "Use o nome do template: letras minúsculas, números e _.",
   templateDue: "Use o nome do template: letras minúsculas, números e _.",
   templateLanguage: "Use o código do idioma, como pt_BR.",
@@ -72,6 +79,7 @@ export function parseWhatsAppSettingsForm(formData: FormData) {
     phoneNumberId: text("phoneNumberId"),
     pixKey: text("pixKey"),
     removeToken: formData.get("removeToken") === "on",
+    supportContact: text("supportContact"),
     templateBefore: text("templateBefore"),
     templateDue: text("templateDue"),
     templateLanguage: text("templateLanguage") || "pt_BR",

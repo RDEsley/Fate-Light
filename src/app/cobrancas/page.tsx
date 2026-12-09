@@ -33,6 +33,10 @@ import { isPageBeyondEnd, uuidParameter } from "@/features/search/list-query";
 import { parseListPeriod, periodInstants } from "@/features/search/list-period";
 import { findRelatedRecords } from "@/features/search/related-records";
 import {
+  buildManualReminder,
+  loadManualReminderSources,
+} from "@/features/whatsapp/manual-reminder";
+import {
   defaultPageSize,
   pageOfGroups,
   parsePage,
@@ -184,6 +188,12 @@ export default async function ChargesPage({
     ...(focused?.data?.filter((row) => !rows?.some((other) => other.id === row.id)) ?? []),
     ...(rows ?? []),
   ];
+  const reminderSources = await loadManualReminderSources(
+    context,
+    charges
+      .filter((charge) => charge.status === "pending")
+      .map((charge) => ({ clientId: charge.client_id, id: charge.id })),
+  );
   const entityOptions = (entityRows ?? []).map((entity) => ({
     clientId: entity.client_id,
     id: entity.id,
@@ -260,6 +270,20 @@ export default async function ChargesPage({
       entities={entityOptions}
       returnTo="/cobrancas"
       today={today}
+      whatsapp={buildManualReminder(
+        {
+          clientId: charge.client_id,
+          description: charge.description,
+          dueDate: charge.due_date,
+          grossTotal: charge.gross_total,
+          remindedAt: reminderSources.remindedAt.get(charge.id) ?? null,
+          status: charge.status,
+        },
+        reminderSources.contacts.get(charge.client_id),
+        reminderSources.settings,
+        today,
+        context.workspaceTimezone,
+      )}
     />
   );
   // Pendentes primeiro; pagas e canceladas vão para um bloco que dá para recolher.

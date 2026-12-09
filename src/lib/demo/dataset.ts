@@ -400,6 +400,7 @@ export function buildDemoDataset(today: string) {
       notes: null,
       paid_at: null,
       payment_method: null,
+      reminded_at: null,
       source_charge_id: null,
       status: "pending",
       ...values,

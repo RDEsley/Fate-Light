@@ -228,6 +228,7 @@ export type Database = {
           notes: string | null
           paid_at: string | null
           payment_method: string | null
+          reminded_at: string | null
           source_charge_id: string | null
           status: string
           updated_at: string
@@ -258,6 +259,7 @@ export type Database = {
           notes?: string | null
           paid_at?: string | null
           payment_method?: string | null
+          reminded_at?: string | null
           source_charge_id?: string | null
           status?: string
           updated_at?: string
@@ -288,6 +290,7 @@ export type Database = {
           notes?: string | null
           paid_at?: string | null
           payment_method?: string | null
+          reminded_at?: string | null
           source_charge_id?: string | null
           status?: string
           updated_at?: string
@@ -1693,6 +1696,7 @@ export type Database = {
           header_image_url: string | null
           phone_number_id: string | null
           pix_key: string | null
+          support_contact: string | null
           template_before: string | null
           template_due: string | null
           template_language: string
@@ -1710,6 +1714,7 @@ export type Database = {
           header_image_url?: string | null
           phone_number_id?: string | null
           pix_key?: string | null
+          support_contact?: string | null
           template_before?: string | null
           template_due?: string | null
           template_language?: string
@@ -1727,6 +1732,7 @@ export type Database = {
           header_image_url?: string | null
           phone_number_id?: string | null
           pix_key?: string | null
+          support_contact?: string | null
           template_before?: string | null
           template_due?: string | null
           template_language?: string

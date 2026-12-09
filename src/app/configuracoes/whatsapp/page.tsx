@@ -12,29 +12,42 @@ export const metadata: Metadata = { title: "Lembretes pelo WhatsApp" };
 export default async function WhatsAppSettingsPage() {
   const { guest, supabase, workspaceId, workspaceTimezone } = await requireWorkspaceContext();
 
-  const [{ data: settings }, { data: hasToken }, { data: deliveries }] = await Promise.all([
-    supabase
-      .from("whatsapp_reminder_settings")
-      .select(
-        "enabled, phone_number_id, template_language, template_before, template_due, template_overdue, days_before, days_after, header_image_url, pix_key",
-      )
-      .eq("workspace_id", workspaceId)
-      .maybeSingle(),
-    // No modo visitante o RPC é recusado; sem token salvo é a leitura correta.
-    supabase.rpc("has_whatsapp_access_token"),
-    supabase
-      .from("whatsapp_reminder_deliveries")
-      .select(
-        "id, kind, status, due_date, recipient_phone, contact_name, error_message, sent_at, status_at, created_at, clients(name)",
-      )
-      .eq("workspace_id", workspaceId)
-      .order("created_at", { ascending: false })
-      .limit(30),
-  ]);
+  const [{ data: baseSettings }, contact, { data: hasToken }, { data: deliveries }] =
+    await Promise.all([
+      supabase
+        .from("whatsapp_reminder_settings")
+        .select(
+          "enabled, phone_number_id, template_language, template_before, template_due, template_overdue, days_before, days_after, header_image_url, pix_key",
+        )
+        .eq("workspace_id", workspaceId)
+        .maybeSingle(),
+      // À parte: se o app sair antes da migration (ADR-0037), a tela abre sem o canal.
+      supabase
+        .from("whatsapp_reminder_settings")
+        .select("support_contact")
+        .eq("workspace_id", workspaceId)
+        .maybeSingle(),
+      // No modo visitante o RPC é recusado; sem token salvo é a leitura correta.
+      supabase.rpc("has_whatsapp_access_token"),
+      supabase
+        .from("whatsapp_reminder_deliveries")
+        .select(
+          "id, kind, status, due_date, recipient_phone, contact_name, error_message, sent_at, status_at, created_at, clients(name)",
+        )
+        .eq("workspace_id", workspaceId)
+        .order("created_at", { ascending: false })
+        .limit(30),
+    ]);
+  const settings = baseSettings
+    ? {
+        ...baseSettings,
+        support_contact: contact.error ? null : (contact.data?.support_contact ?? null),
+      }
+    : null;
 
   return (
     <AccountShell
-      description="Cobranças pendentes avisadas no WhatsApp do cliente, no dia certo e com o nome dele."
+      description="Monte a mensagem de cobrança e envie do seu WhatsApp, com nome, valor, vencimento e PIX."
       title="Lembretes pelo WhatsApp"
     >
       <div className="settings-layout">
@@ -43,21 +56,6 @@ export default async function WhatsAppSettingsPage() {
         </aside>
 
         <div className="settings-layout__content">
-          <div className="whatsapp-note">
-            <strong>Recurso avançado</strong>
-            <p>
-              Exige conta própria na Meta, com número, modelos aprovados e token, e a Meta pode
-              cobrar por mensagem. O status de entrega pode não aparecer no histórico.{" "}
-              <a
-                className="underline"
-                href="https://github.com/RDEsley/Fate-Light/blob/main/docs/whatsapp-setup.md"
-                rel="noreferrer"
-                target="_blank"
-              >
-                Ver o passo a passo
-              </a>
-            </p>
-          </div>
           <WhatsAppSettingsForm
             hasToken={hasToken === true}
             readOnly={guest}

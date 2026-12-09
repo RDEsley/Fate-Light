@@ -18,6 +18,7 @@ import { DelayReasonForm } from "./delay-reason-form";
 import { EditChargeButton } from "./edit-charge-button";
 import { PaymentDateCorrection } from "./payment-date-correction";
 import { SettleChargeButton } from "./settle-charge-button";
+import { WhatsAppReminderButton, type WhatsAppReminderData } from "./whatsapp-reminder-button";
 
 const cancellationLabels = new Map<string, string>(cancellationReasons.map(([v, l]) => [v, l]));
 
@@ -36,7 +37,7 @@ const tones: Record<keyof typeof statusLabels, RecordTone> = {
 };
 
 /** Colunas da lista de cobranças em tela larga; a lista e as linhas usam a mesma medida. */
-export const chargeListColumns = "minmax(0, 1fr) 7.5rem 6.25rem 8.5rem 6.5rem 1rem";
+export const chargeListColumns = "minmax(0, 1fr) 7.5rem 6.25rem 8.5rem 11rem 1rem";
 export const chargeListLabels = ["Cobrança", "Vencimento", "Situação", "Valor", "", ""];
 
 export type ChargeRowData = {
@@ -84,6 +85,7 @@ export function ChargeRow({
   headingLevel = 2,
   returnTo,
   today,
+  whatsapp = null,
 }: {
   charge: ChargeRowData;
   /** Na ficha do cliente o nome dele é redundante e a exclusão volta para a ficha. */
@@ -96,6 +98,8 @@ export function ChargeRow({
   headingLevel?: 2 | 3;
   returnTo: string;
   today: string;
+  /** Lembrete manual pelo WhatsApp (ADR-0037); ausente quando não há o que cobrar. */
+  whatsapp?: WhatsAppReminderData | null;
 }) {
   const status =
     charge.status === "pending" && charge.dueDate !== null && charge.dueDate < today
@@ -160,13 +164,22 @@ export function ChargeRow({
       id={`${anchorPrefix}-${charge.id}`}
       quickAction={
         charge.status === "pending" && context !== "history" ? (
-          <SettleChargeButton
-            amountLabel={amountLabel}
-            chargeId={charge.id}
-            courtesy={gross === 0}
-            description={charge.description}
-            returnTo={returnTo}
-          />
+          <>
+            {whatsapp && !courtesyOpen ? (
+              <WhatsAppReminderButton
+                chargeId={charge.id}
+                description={charge.description}
+                reminder={whatsapp}
+              />
+            ) : null}
+            <SettleChargeButton
+              amountLabel={amountLabel}
+              chargeId={charge.id}
+              courtesy={gross === 0}
+              description={charge.description}
+              returnTo={returnTo}
+            />
+          </>
         ) : null
       }
       status={
@@ -215,6 +228,14 @@ export function ChargeRow({
         ) : null}
       </dl>
       {charge.notes ? <p className="service-note">{charge.notes}</p> : null}
+      {charge.status === "pending" && whatsapp?.remindedLabel ? (
+        <div className="delay-reason-note">
+          <Icon className="size-4" name="send" />
+          <span>
+            <strong>Lembrete no WhatsApp:</strong> enviado {whatsapp.remindedLabel}
+          </span>
+        </div>
+      ) : null}
 
       {status === "overdue" ? (
         charge.delayReason ? (

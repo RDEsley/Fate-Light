@@ -20,6 +20,10 @@ import { ClientStatusChip } from "@/features/clients/status-chip";
 import { toFiscalDocumentKind } from "@/features/documents/fiscal-document";
 import { alertDeadline, alertRecurrences } from "@/features/alerts/board";
 import { formatDatePtBr, isoDateInTimeZone, isoDateOfInstant } from "@/features/mvp/format";
+import {
+  buildManualReminder,
+  loadManualReminderSources,
+} from "@/features/whatsapp/manual-reminder";
 import { type BillingFrequency } from "@/features/mvp/recurrence";
 import { ownRevenue } from "@/features/mvp/schemas";
 import { preloadAttentionItems } from "@/features/alerts/attention";
@@ -304,6 +308,10 @@ export default async function ClientDetailsPage({
   const visiblePendingCharges = focusedEntityId
     ? (pendingCharges ?? []).filter((charge) => charge.client_entity_id === focusedEntityId)
     : (pendingCharges ?? []);
+  const reminderSources = await loadManualReminderSources(
+    context,
+    visiblePendingCharges.map((charge) => ({ clientId: client.id, id: charge.id })),
+  );
   // Mesma régua do selo "Vencida" da linha: venceu antes de hoje.
   // Sem data prevista (ADR-0032) nunca está vencida.
   const overdueCharges = visiblePendingCharges.flatMap((charge) =>
@@ -808,6 +816,20 @@ export default async function ClientDetailsPage({
                 key={charge.id}
                 returnTo={clientReturnTo}
                 today={today}
+                whatsapp={buildManualReminder(
+                  {
+                    clientId: client.id,
+                    description: charge.description,
+                    dueDate: charge.due_date,
+                    grossTotal: charge.gross_total,
+                    remindedAt: reminderSources.remindedAt.get(charge.id) ?? null,
+                    status: charge.status,
+                  },
+                  reminderSources.contacts.get(client.id),
+                  reminderSources.settings,
+                  today,
+                  context.workspaceTimezone,
+                )}
               />
             ))}
           </RecordList>
