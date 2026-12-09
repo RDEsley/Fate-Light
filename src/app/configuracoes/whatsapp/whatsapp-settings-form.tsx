@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 
 import { SubmitButton } from "@/app/_components/submit-button";
 import { CheckboxField, FormActions, TextField, ToggleCard } from "@/components/ui/field";
@@ -90,19 +90,11 @@ function SettingsForm({
   const [imageMode, setImageMode] = useState(
     sent.text("messageImage", settings?.message_image ?? "default"),
   );
-  // Prévia do arquivo escolhido antes de salvar; a URL local é liberada ao trocar.
-  const [chosenImage, setChosenImage] = useState<string | null>(null);
-  useEffect(
-    () => () => (chosenImage ? URL.revokeObjectURL(chosenImage) : undefined),
-    [chosenImage],
-  );
+  // Arquivo escolhido e ainda não salvo: a prévia o desenha num canvas.
+  const [chosenFile, setChosenFile] = useState<File | null>(null);
 
   const previewImage =
-    imageMode === "none"
-      ? null
-      : imageMode === "custom"
-        ? (chosenImage ?? customImageUrl)
-        : defaultMessageImage;
+    imageMode === "none" ? null : imageMode === "custom" ? customImageUrl : defaultMessageImage;
 
   return (
     <Form action={formAction} className="grid gap-4" state={state}>
@@ -171,7 +163,7 @@ function SettingsForm({
                 label={customImageUrl ? "Trocar a imagem" : "Arquivo da imagem"}
                 maxBytes={maxMessageImageBytes}
                 name="messageImageFile"
-                onFileChange={(file) => setChosenImage(file ? URL.createObjectURL(file) : null)}
+                onFileChange={setChosenFile}
                 optional={Boolean(customImageUrl)}
                 tooLargeMessage="A imagem precisa ter até 2 MB."
               />
@@ -180,8 +172,10 @@ function SettingsForm({
           <figure className="whatsapp-preview">
             <figcaption className="whatsapp-preview__caption">Como o cliente recebe</figcaption>
             <div className="whatsapp-preview__bubble">
-              {previewImage ? (
-                // eslint-disable-next-line @next/next/no-img-element -- prévia local ou URL assinada de curta duração; o otimizador não serve nenhuma das duas.
+              {imageMode === "custom" && chosenFile ? (
+                <ChosenImagePreview file={chosenFile} />
+              ) : previewImage ? (
+                // eslint-disable-next-line @next/next/no-img-element -- imagem do app ou URL assinada de curta duração; o otimizador não serve a segunda.
                 <img alt="" className="whatsapp-preview__image" src={previewImage} />
               ) : null}
               <p className="whatsapp-preview__text">
@@ -393,4 +387,31 @@ function SettingsForm({
       )}
     </Form>
   );
+}
+
+/**
+ * Prévia do arquivo antes do envio. Desenha a imagem num canvas em vez de pôr o arquivo do
+ * usuário no `src` de um `<img>`: o navegador decodifica o arquivo e nada dele vira HTML.
+ */
+function ChosenImagePreview({ file }: { file: File }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    createImageBitmap(file)
+      .then((bitmap) => {
+        const canvas = canvasRef.current;
+        if (cancelled || !canvas) return bitmap.close();
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
+        bitmap.close();
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [file]);
+
+  return <canvas aria-hidden="true" className="whatsapp-preview__image" ref={canvasRef} />;
 }
