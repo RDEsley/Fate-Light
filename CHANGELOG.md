@@ -5,6 +5,14 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.61.1] - 2026-12-09
+
+### Fixed
+
+- "Paga pela empresa" marcado numa ocorrência pendente não chegava à já paga, e o painel não
+  mostrava a retirada. A marca agora vale para a série inteira, e o botão mostra o estado ligado.
+- Chave "Paga pela conta da empresa" desalinhada do seletor de natureza no formulário.
+
 ## [0.61.0] - 2026-12-09
 
 ### Added
