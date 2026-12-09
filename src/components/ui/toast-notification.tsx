@@ -132,48 +132,43 @@ export function ToastNotification({
       onTouchStart={pause}
       role={tone === "error" ? "alert" : "status"}
     >
-      {tone === "success" ? (
-        <span aria-hidden="true" className="status-toast__confetti">
-          {Array.from({ length: 5 }, (_, index) => (
-            <i key={index} />
-          ))}
-        </span>
-      ) : null}
       <span className="status-toast__icon">
         <Icon className="size-4" name={icons[tone]} />
       </span>
-      <span className="min-w-0 flex-1">
+      <span className="status-toast__body">
         <strong className="status-toast__title">{title ?? titles[tone]}</strong>
         <span className="status-toast__message">{message}</span>
-        {action && "href" in action ? (
-          <a className="status-toast__action" href={action.href}>
-            {action.label}
-          </a>
-        ) : null}
-        {action && "onAction" in action ? (
-          <button
-            className="status-toast__action"
-            disabled={running}
-            onClick={async () => {
-              setRunning(true);
-              try {
-                await action.onAction();
-              } finally {
-                leave();
-              }
-            }}
-            type="button"
-          >
-            {running ? (action.pendingLabel ?? action.label) : action.label}
-          </button>
-        ) : null}
       </span>
-      <button aria-label="Fechar notificação" onClick={leave} type="button">
+      {action && "href" in action ? (
+        <a className="status-toast__action" href={action.href}>
+          {action.label}
+        </a>
+      ) : null}
+      {action && "onAction" in action ? (
+        <button
+          className="status-toast__action"
+          disabled={running}
+          onClick={async () => {
+            setRunning(true);
+            try {
+              await action.onAction();
+            } finally {
+              leave();
+            }
+          }}
+          type="button"
+        >
+          {running ? (action.pendingLabel ?? action.label) : action.label}
+        </button>
+      ) : null}
+      <button
+        aria-label="Fechar notificação"
+        className="status-toast__close"
+        onClick={leave}
+        type="button"
+      >
         <Icon className="size-4" name="x" />
       </button>
-      {persistent ? null : (
-        <span className="status-toast__progress" style={{ animationDuration: `${total}ms` }} />
-      )}
     </div>,
     document.getElementById("toast-viewport") ??
       document.getElementById("portal-root") ??
