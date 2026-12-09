@@ -45,6 +45,8 @@ import {
   parsePageSize,
 } from "@/features/search/pagination";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
+import { ExportMenu } from "@/components/ui/export-menu";
+import { exportOptions } from "@/features/export/options";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 import { ExpenseForm } from "./expense-form";
@@ -270,22 +272,13 @@ export default async function ExpensesPage({
 
   return (
     <AccountShell
+      actions={<ExportMenu options={exportOptions("/despesas", expenseSearch(1))} />}
       description="Registre custos pagos ou pendentes. Despesas fixas podem repetir todo mês ao serem quitadas."
       title="Despesas"
     >
       <MvpStatusMessage status={parameters.status} />
       <FocusRecord targetId={parameters.focus ? `expense-${parameters.focus}` : undefined} />
       {summary ? <DueSummaryStrip paidLabel="Pago no mês" summary={summary} /> : null}
-      <div className="page-toolbar">
-        {/* Link comum, não <Link>: o destino é um arquivo, não uma tela para pré-carregar. */}
-        <a
-          className="button button--secondary button--small"
-          download
-          href={`/despesas/exportar.csv${expenseSearch(1)}`}
-        >
-          <Icon className="size-4" name="download" /> Exportar CSV
-        </a>
-      </div>
       <form className="panel-card list-filters" method="get">
         <div className="list-filters__top">
           <label className="relative">
