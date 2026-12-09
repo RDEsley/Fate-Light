@@ -5,6 +5,27 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.63.0] - 2026-12-09
+
+### Added
+
+- Domínio sem cliente, para o site e os domínios da própria empresa.
+- "Buscar data e registrador no registro" preenche o cadastro do domínio pelos dados públicos do
+  RDAP.
+- Renovação de domínio por 1, 2, 3 ou 5 anos, com a opção de lançar o custo em Despesas como pago.
+- Filtro "Vencidos" em Domínios, números do resumo que filtram a lista e exportação em planilha e
+  CSV com os filtros da tela.
+- A linha do domínio mostra quanto falta para vencer ("em 12 dias", "há 3 dias").
+
+### Changed
+
+- Toda despesa que saiu da conta da empresa entra no painel, inclusive a pessoal e o repasse; a
+  natureza passa a ser informativa e o detalhamento aparece em "Despesas pagas". Despesa paga com
+  dinheiro de fora pode ser marcada como tal e fica fora do resultado (ADR-0037).
+- Domínio com renovação automática e data vencida pede "Confirmar renovação" em vez de aparecer
+  como vencido.
+- O resumo de Domínios conta os próximos 30 dias, o mesmo recorte do filtro "Vencendo".
+
 ## [0.62.0] - 2026-12-09
 
 ### Added
