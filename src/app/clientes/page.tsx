@@ -176,6 +176,18 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
   const { data: clients, error, count } = await request;
   if (query.page > 1 && isPageBeyondEnd(error)) redirect(clientListHref(query, 1));
   const total = count ?? 0;
+  // A view do diretório não traz a pessoa de contato: ela vem da tabela, só para a página.
+  const listedIds = (clients ?? []).flatMap((client) => (client.id ? [client.id] : []));
+  const { data: contactRows } = listedIds.length
+    ? await context.supabase
+        .from("clients")
+        .select("id, responsible_name")
+        .eq("workspace_id", context.workspaceId)
+        .in("id", listedIds)
+    : { data: [] };
+  const responsibleById = new Map(
+    (contactRows ?? []).map((row) => [row.id, row.responsible_name?.trim() || null]),
+  );
 
   return (
     <AccountShell
@@ -291,6 +303,7 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
                 overdueCharges={client.overdue_charges ?? 0}
                 partnership={partnershipFrom(client.first_paid_at, workspaceTimezone)}
                 phone={client.phone}
+                responsibleName={responsibleById.get(clientId) ?? null}
                 showingArchived={showingArchived}
                 status={client.commercial_status ?? "inactive"}
                 tradeName={client.trade_name}
