@@ -5,6 +5,18 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.62.0] - 2026-12-09
+
+### Added
+
+- Despesa fixa pode se repetir todo mês, a cada 2, 3 ou 6 meses ou todo ano. A lista, a
+  exportação e a previsão de caixa mostram e usam a frequência de cada série.
+
+### Changed
+
+- "Parar mensal" passa a se chamar "Parar repetição", e os avisos de série deixam de dizer
+  "mensal" quando a frequência é outra.
+
 ## [0.61.1] - 2026-12-09
 
 ### Fixed
