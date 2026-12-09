@@ -7,6 +7,13 @@ projeto. O versionamento segue SemVer.
 
 ### Added
 
+- Cobrar pelo WhatsApp sem a API da Meta: botão "Cobrar" nas cobranças pendentes (lista e ficha do
+  cliente) mostra a mensagem como o cliente vai ver, com nome, serviço, valor, vencimento, PIX e o
+  canal do comprovante, e abre a conversa no WhatsApp com o texto pronto. Com imagem configurada,
+  o celular envia imagem e legenda juntas; no computador a imagem vai copiada. O envio fica
+  registrado na cobrança ("Lembrete enviado hoje") para não cobrar duas vezes.
+- Configurações → WhatsApp: "Mensagem de cobrança" com chave PIX, canal para o comprovante,
+  imagem e prévia; o envio automático pela Meta passa a ser a parte avançada.
 - Central de atenção (sino): cada aviso pode ser dispensado no "x", e "Limpar tudo" dispensa
   todos. A escolha fica salva no dispositivo; o aviso volta se o prazo ou a gravidade mudarem, e
   continua em Alertas.

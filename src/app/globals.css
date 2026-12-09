@@ -4301,6 +4301,71 @@ summary.action-row__head {
   line-height: 1.5;
 }
 
+/* Prévia da mensagem como o cliente vê no WhatsApp (ADR-0037). */
+.whatsapp-preview {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  margin: 0;
+  border-radius: 1.25rem;
+  padding: 0.9rem;
+  background: color-mix(in srgb, var(--positive-soft) 55%, var(--surface-raised));
+}
+
+.whatsapp-preview__caption {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.whatsapp-preview__bubble {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 22rem;
+  border-radius: 0.35rem 1rem 1rem 1rem;
+  padding: 0.35rem 0.35rem 0.75rem;
+  background: var(--surface-raised);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+
+.whatsapp-preview__image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+}
+
+.whatsapp-preview__text {
+  margin: 0;
+  padding: 0 0.5rem;
+  color: var(--foreground);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.whatsapp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.whatsapp-trigger[data-sent="true"] {
+  color: var(--positive);
+}
+
+@media (max-width: 40rem) {
+  .whatsapp-trigger__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 .whatsapp-guide {
   border: 1.5px solid var(--line);
   border-radius: 1rem;
@@ -4638,6 +4703,7 @@ summary.action-row__head {
   display: flex;
   justify-content: flex-end;
   grid-area: quick;
+  gap: 0.35rem;
 }
 
 .record-row__icon-action {

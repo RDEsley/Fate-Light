@@ -19,6 +19,8 @@ vi.mock("@/app/_actions/mvp", () => ({
   updateDomain: vi.fn(),
   updateExpense: vi.fn(),
 }));
+vi.mock("@/app/cobrancas/reminder-actions", () => ({ recordChargeReminder: vi.fn() }));
+
 vi.mock("@/app/_actions/fiscal-documents", () => ({
   deleteFiscalDocument: vi.fn(),
   downloadFiscalDocument: vi.fn(),
@@ -227,6 +229,33 @@ describe("charge row", () => {
     expect(screen.getByText("Padaria Pão Dourado")).toBeInTheDocument();
     expect(screen.getByText(/receita R\$\s1\.500,00/)).toBeInTheDocument();
     expect(document.getElementById(`charge-${charge.id}`)).toHaveAttribute("data-tone", "danger");
+  });
+
+  it("cobra pelo WhatsApp com a prévia da mensagem e mostra o último envio", () => {
+    render(
+      <ChargeRow
+        charge={charge}
+        returnTo="/cobrancas"
+        today={today}
+        whatsapp={{
+          clientId: charge.clientId,
+          imageUrl: null,
+          phone: "5561900000000",
+          remindedLabel: "em 01/12/2026",
+          text: "Olá, Ana! *Valor:* R$ 10,00",
+        }}
+      />,
+    );
+
+    const trigger = screen.getByRole("button", {
+      name: `Cobrar no WhatsApp: ${charge.description}`,
+    });
+    expect(trigger).toHaveAttribute("title", "Lembrete enviado em 01/12/2026");
+    fireEvent.click(trigger);
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Valor:")).toContainHTML("strong");
+    expect(within(dialog).getByRole("button", { name: /Abrir no WhatsApp/ })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: /Copiar mensagem/ })).toBeInTheDocument();
   });
 
   it("cobrança sem data fica pendente, sem atraso, e mostra desde quando está aberta", () => {

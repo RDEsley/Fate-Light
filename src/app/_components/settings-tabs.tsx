@@ -76,7 +76,7 @@ const tabs: SettingsTab[] = [
   },
   {
     group: "Avançado",
-    description: "Exige conta própria na Meta",
+    description: "Mensagem de cobrança e envio",
     href: "/configuracoes/whatsapp",
     icon: "phone",
     label: "WhatsApp",
