@@ -1043,6 +1043,7 @@ export type Database = {
           id: string
           notes: string | null
           paid_at: string | null
+          paid_by_company: boolean
           payment_method: string | null
           recurrence_active: boolean
           recurrence_frequency: string | null
@@ -1070,6 +1071,7 @@ export type Database = {
           id?: string
           notes?: string | null
           paid_at?: string | null
+          paid_by_company?: boolean
           payment_method?: string | null
           recurrence_active?: boolean
           recurrence_frequency?: string | null
@@ -1097,6 +1099,7 @@ export type Database = {
           id?: string
           notes?: string | null
           paid_at?: string | null
+          paid_by_company?: boolean
           payment_method?: string | null
           recurrence_active?: boolean
           recurrence_frequency?: string | null
