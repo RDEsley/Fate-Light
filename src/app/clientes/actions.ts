@@ -22,6 +22,7 @@ import { clientStatusValues } from "@/features/clients/status";
 import { isoDateInTimeZone } from "@/features/mvp/format";
 import { formErrors } from "@/features/mvp/messages";
 import { rejectSubmission, type ActionState } from "@/lib/forms/action-state";
+import { undoToken } from "@/features/undo/token";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
 /** "Nome" aqui é o do cliente. */
@@ -354,6 +355,13 @@ export async function archiveClient(formData: FormData) {
   const clientId = identifierSchema.safeParse(formData.get("clientId"));
   if (!clientId.success) statusRedirect("/clientes", "error");
   const { supabase, workspaceId } = await requireWorkspaceContext();
+  // O status de antes vai no token do aviso: "Desfazer" devolve o cliente como estava.
+  const { data: before } = await supabase
+    .from("clients")
+    .select("commercial_status")
+    .eq("id", clientId.data)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
   const { data, error } = await supabase
     .from("clients")
     .update({ archived_at: new Date().toISOString(), commercial_status: "archived" })
@@ -366,7 +374,11 @@ export async function archiveClient(formData: FormData) {
   revalidatePath("/clientes");
   revalidatePath(`/clientes/${clientId.data}`);
   revalidatePath("/dashboard");
-  statusRedirect("/clientes?state=archived", "archived");
+  const previous = clientStatusValues.find((status) => status === before?.commercial_status);
+  statusRedirect(
+    `/clientes?state=archived&undo=${undoToken("client", clientId.data, previous)}`,
+    "archived",
+  );
 }
 
 export async function restoreClient(formData: FormData) {

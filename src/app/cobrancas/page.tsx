@@ -268,7 +268,7 @@ export default async function ChargesPage({
       // O alerta leva até a cobrança: ela já chega aberta, com os detalhes à vista.
       defaultOpen={parameters.focus === charge.id}
       entities={entityOptions}
-      returnTo="/cobrancas"
+      returnTo={`/cobrancas${chargeSearch(page)}`}
       today={today}
       whatsapp={buildManualReminder(
         {

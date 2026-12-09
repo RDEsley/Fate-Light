@@ -227,6 +227,7 @@ export default async function ExpensesPage({
       categoryOptions={categoryOptions}
       // O alerta leva até a despesa: ela já chega aberta, com os detalhes à vista.
       defaultOpen={parameters.focus === expense.id}
+      returnTo={`/despesas${expenseSearch(page)}`}
       expense={{
         amount: expense.amount,
         autoPay: expense.auto_pay,

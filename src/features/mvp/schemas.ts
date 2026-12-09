@@ -81,6 +81,13 @@ export const clientServiceSchema = z
     additionalFeeIsRevenue: additionalFeeNature,
     adjustmentIntervalMonths: nullableInteger(60),
     adjustmentRate: nullableMoney,
+    /** "once": avisa uma vez, daqui a N meses; "repeat" (padrão): a cada N meses. */
+    adjustmentRepeats: z
+      .enum(["once", "repeat", ""])
+      .default("")
+      .transform((value) => value !== "once"),
+    /** Novo valor mensal pretendido: só referência, não muda o preço do serviço. */
+    adjustmentTargetPrice: nullableMoney,
     billingType: z.enum(billingFrequencyValues),
     description: optionalText(3000),
     discountType: z.enum(["none", "percentage", "fixed"]),
@@ -112,11 +119,18 @@ export const clientServiceSchema = z
   )
   .refine(
     (value) =>
-      (value.adjustmentIntervalMonths === null && value.adjustmentRate === null) ||
-      (value.adjustmentIntervalMonths !== null &&
-        value.adjustmentRate !== null &&
-        value.adjustmentRate <= 100),
+      value.adjustmentIntervalMonths !== null ||
+      (value.adjustmentRate === null && value.adjustmentTargetPrice === null),
     { path: ["adjustmentIntervalMonths"] },
+  )
+  // Com o lembrete ligado, a referência é um percentual ou um novo valor mensal.
+  .refine(
+    (value) =>
+      value.adjustmentIntervalMonths === null ||
+      (value.adjustmentRate !== null
+        ? value.adjustmentRate <= 100
+        : value.adjustmentTargetPrice !== null && value.adjustmentTargetPrice > 0),
+    { path: ["adjustmentRate"] },
   );
 
 /**
@@ -292,14 +306,18 @@ export const expenseSchema = z
   });
 
 /** Destino seguro após mutação financeira: listas financeiras, alertas ou ficha do cliente. */
+/**
+ * Destino depois de uma ação financeira. As listas aceitam a busca atual (filtros, período,
+ * página) para o usuário voltar exatamente para onde estava; só caracteres de query simples,
+ * sem esquema nem host, para o redirect nunca sair do sistema.
+ */
 export const financialReturnToSchema = z
   .string()
   .trim()
+  .max(600)
   .refine(
     (value) =>
-      value === "/cobrancas" ||
-      value === "/despesas" ||
-      value === "/alertas" ||
+      /^\/(cobrancas|despesas|alertas)(\?[A-Za-z0-9_\-=&%.,:+]*)?$/.test(value) ||
       /^\/clientes\/[0-9a-f-]{36}$/i.test(value),
     { message: "Destino de retorno inválido" },
   );

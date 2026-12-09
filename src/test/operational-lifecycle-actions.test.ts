@@ -245,7 +245,11 @@ describe("operational lifecycle actions", () => {
   });
 
   it("ancora a despesa já paga na data informada, não no momento do cadastro", async () => {
-    lifecycleMocks.chain.insert.mockResolvedValue({ error: null });
+    lifecycleMocks.chain.insert.mockReturnValue({
+      select: () => ({
+        single: async () => ({ data: { id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" }, error: null }),
+      }),
+    });
     const formData = new FormData();
     formData.set("amount", "89.90");
     formData.set("category", "hosting");
@@ -258,7 +262,7 @@ describe("operational lifecycle actions", () => {
     formData.set("status", "paid");
 
     await expect(createExpense(initialActionState, formData)).rejects.toThrow(
-      "REDIRECT:/despesas?status=created",
+      /REDIRECT:\/despesas\?focus=[0-9a-f-]+&status=created/,
     );
     const [payload] = lifecycleMocks.chain.insert.mock.calls.at(-1) as [{ paid_at: string }];
     expect(payload.paid_at).toBe("2026-06-10T12:00:00.000Z");
@@ -280,14 +284,21 @@ describe("operational lifecycle actions", () => {
     };
 
     beforeEach(() => {
-      lifecycleMocks.chain.insert.mockResolvedValue({ error: null });
+      lifecycleMocks.chain.insert.mockReturnValue({
+        select: () => ({
+          single: async () => ({
+            data: { id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" },
+            error: null,
+          }),
+        }),
+      });
     });
 
     it("guarda o nome novo com a primeira letra maiúscula e o salva como opção", async () => {
       lifecycleMocks.chain.limit.mockResolvedValue({ data: [{ name: "Cowork*" }], error: null });
 
       await expect(createExpense(initialActionState, expenseForm("  coworking "))).rejects.toThrow(
-        "REDIRECT:/despesas?status=created",
+        /REDIRECT:\/despesas\?focus=[0-9a-f-]+&status=created/,
       );
 
       const payloads = lifecycleMocks.chain.insert.mock.calls.map(([payload]) => payload);
@@ -303,7 +314,7 @@ describe("operational lifecycle actions", () => {
       lifecycleMocks.chain.limit.mockResolvedValue({ data: [{ name: "Coworking" }], error: null });
 
       await expect(createExpense(initialActionState, expenseForm("COWORKING"))).rejects.toThrow(
-        "REDIRECT:/despesas?status=created",
+        /REDIRECT:\/despesas\?focus=[0-9a-f-]+&status=created/,
       );
 
       const payloads = lifecycleMocks.chain.insert.mock.calls.map(([payload]) => payload);
@@ -313,7 +324,7 @@ describe("operational lifecycle actions", () => {
 
     it("rótulo de categoria padrão digitado vira o código, sem nova opção", async () => {
       await expect(createExpense(initialActionState, expenseForm("hospedagem"))).rejects.toThrow(
-        "REDIRECT:/despesas?status=created",
+        /REDIRECT:\/despesas\?focus=[0-9a-f-]+&status=created/,
       );
 
       const payloads = lifecycleMocks.chain.insert.mock.calls.map(([payload]) => payload);
@@ -365,7 +376,7 @@ describe("operational lifecycle actions", () => {
 
   it("cria despesa mensal pela RPC de recorrência", async () => {
     lifecycleMocks.rpc.mockResolvedValue({
-      data: { status: "created" },
+      data: { expense_id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", status: "created" },
       error: null,
     });
     const formData = new FormData();
@@ -380,7 +391,7 @@ describe("operational lifecycle actions", () => {
     formData.set("status", "pending");
 
     await expect(createExpense(initialActionState, formData)).rejects.toThrow(
-      "REDIRECT:/despesas?status=created",
+      /REDIRECT:\/despesas\?focus=[0-9a-f-]+&status=created/,
     );
     expect(lifecycleMocks.rpc).toHaveBeenCalledWith(
       "create_expense_with_recurrence",
@@ -482,13 +493,13 @@ describe("operational lifecycle actions", () => {
     formData.set("id", recordId);
 
     await expect(cancelDomain(formData)).rejects.toThrow(
-      "REDIRECT:/dominios?status=domain-cancelled",
+      /REDIRECT:\/dominios\?focus=[0-9a-f-]+&undo=domain\.[0-9a-f-]+&status=domain-cancelled/,
     );
     expect(lifecycleMocks.chain.update).toHaveBeenLastCalledWith({ status: "cancelled" });
     expect(lifecycleMocks.chain.eq).toHaveBeenCalledWith("status", "active");
 
     await expect(reactivateDomain(formData)).rejects.toThrow(
-      "REDIRECT:/dominios?status=domain-reactivated",
+      /REDIRECT:\/dominios\?focus=[0-9a-f-]+&status=domain-reactivated/,
     );
     expect(lifecycleMocks.chain.update).toHaveBeenLastCalledWith({ status: "active" });
     // Só reativa o que está cancelado, e sempre dentro do workspace da sessão.

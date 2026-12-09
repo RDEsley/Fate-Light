@@ -265,9 +265,14 @@ describe("client actions", () => {
   it("arquiva preservando o histórico em vez de excluir", async () => {
     const formData = new FormData();
     formData.set("clientId", "cccccccc-cccc-4ccc-8ccc-cccccccccccc");
+    const before = { data: { commercial_status: "active" }, error: null };
+    clientActionMocks.from.mockReturnValueOnce({
+      select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => before }) }) }),
+    });
 
+    // O aviso leva o status de antes para o "Desfazer" devolver o cliente como estava.
     await expect(archiveClient(formData)).rejects.toThrow(
-      "REDIRECT:/clientes?state=archived&status=archived",
+      "REDIRECT:/clientes?state=archived&undo=client.cccccccc-cccc-4ccc-8ccc-cccccccccccc.active&status=archived",
     );
 
     const [payload] = clientActionMocks.update.mock.calls.at(-1) as [

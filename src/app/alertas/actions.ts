@@ -11,6 +11,7 @@ import {
   parseAlertRecurrence,
 } from "@/features/alerts/board";
 import { addDays, isoDateInTimeZone } from "@/features/mvp/format";
+import { undoToken } from "@/features/undo/token";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
 const manualAlertSchema = z.object({
@@ -58,19 +59,24 @@ export async function createManualAlert(formData: FormData) {
 
   const context = await requireWorkspaceContext();
   // O cliente não é conferido aqui: a FK composta com o workspace recusa um id alheio.
-  const { error } = await context.supabase.from("manual_alerts").insert({
-    client_id: parsed.data.clientId ?? null,
-    due_on: parsed.data.dueOn,
-    notes: parsed.data.notes,
-    recurrence: parsed.data.recurrence,
-    recurrence_anchor_on: parsed.data.dueOn,
-    severity: parsed.data.severity,
-    title: parsed.data.title,
-    workspace_id: context.workspaceId,
-  });
-  if (error) redirect("/alertas?status=error");
+  const { data: created, error } = await context.supabase
+    .from("manual_alerts")
+    .insert({
+      client_id: parsed.data.clientId ?? null,
+      due_on: parsed.data.dueOn,
+      notes: parsed.data.notes,
+      recurrence: parsed.data.recurrence,
+      recurrence_anchor_on: parsed.data.dueOn,
+      severity: parsed.data.severity,
+      title: parsed.data.title,
+      workspace_id: context.workspaceId,
+    })
+    .select("id")
+    .single();
+  if (error || !created) redirect("/alertas?status=error");
   revalidateAlertSurfaces();
-  redirect("/alertas?status=created");
+  // O lembrete novo abre em destaque na lista, para o usuário ver onde ele entrou.
+  redirect(`/alertas?focus=manual-${created.id}&status=created` as Route);
 }
 
 /** Edita um lembrete ainda aberto; o filtro por workspace e estado vem da sessão, não do form. */
@@ -121,7 +127,7 @@ export async function updateManualAlert(formData: FormData) {
   if (error) redirect("/alertas?status=error");
   revalidateAlertSurfaces();
   if (!data) redirect("/alertas?status=not-open");
-  redirect("/alertas?status=updated");
+  redirect(`/alertas?focus=manual-${parsed.data.id}&status=updated` as Route);
 }
 
 /** Exclui um lembrete aberto. Resolvido fica no histórico do banco e não é apagado aqui. */
@@ -173,7 +179,7 @@ export async function snoozeManualAlert(formData: FormData) {
   if (error) redirect("/alertas?status=error");
   revalidateAlertSurfaces();
   if (!data) redirect("/alertas?status=not-open");
-  redirect("/alertas?status=snoozed");
+  redirect(`/alertas?focus=manual-${parsed.data.id}&status=snoozed` as Route);
 }
 
 /**
@@ -210,5 +216,8 @@ export async function resolveManualAlert(formData: FormData) {
   });
   revalidateAlertSurfaces();
   if (error || data === "not_found") redirect(withStatus(back, "error"));
-  redirect(withStatus(back, data === "repeated" ? "alert-repeated" : "alert-resolved"));
+  if (data === "repeated") redirect(withStatus(back, "alert-repeated"));
+  // Sem repetição, resolver é só fechar: o aviso oferece reabrir. Na série, o próximo já
+  // foi criado e desfazer exigiria apagá-lo, então ali não há "Desfazer".
+  redirect(withStatus(back, `alert-resolved&undo=${undoToken("alert", id.data)}`));
 }

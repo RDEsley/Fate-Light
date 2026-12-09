@@ -61,7 +61,11 @@ function resolved(overrides: Record<string, unknown> = {}) {
 
 describe("manual alert actions", () => {
   beforeEach(() => {
-    mocks.insert.mockReset().mockResolvedValue({ error: null });
+    mocks.insert.mockReset().mockReturnValue({
+      select: () => ({
+        single: async () => ({ data: { id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" }, error: null }),
+      }),
+    });
     mocks.rpc
       .mockReset()
       .mockImplementation(async (_name: string, args: Record<string, unknown>) => ({
@@ -93,7 +97,9 @@ describe("manual alert actions", () => {
     form.set("severity", "warning");
     form.set("notes", "Retornar ao cliente");
 
-    await expect(createManualAlert(form)).rejects.toThrow("REDIRECT:/alertas?status=created");
+    await expect(createManualAlert(form)).rejects.toThrow(
+      /REDIRECT:\/alertas\?focus=manual-[0-9a-f-]+&status=created/,
+    );
     expect(mocks.insert).toHaveBeenCalledWith(
       expect.objectContaining({
         client_id: null,
@@ -112,7 +118,9 @@ describe("manual alert actions", () => {
     form.set("clientId", clientId);
     form.set("recurrence", "monthly");
 
-    await expect(createManualAlert(form)).rejects.toThrow("REDIRECT:/alertas?status=created");
+    await expect(createManualAlert(form)).rejects.toThrow(
+      /REDIRECT:\/alertas\?focus=manual-[0-9a-f-]+&status=created/,
+    );
     expect(mocks.insert).toHaveBeenCalledWith(
       expect.objectContaining({ client_id: clientId, recurrence: "monthly", severity: "danger" }),
     );
@@ -213,7 +221,9 @@ describe("manual alert actions", () => {
     form.set("id", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
     form.set("days", "7");
 
-    await expect(snoozeManualAlert(form)).rejects.toThrow("REDIRECT:/alertas?status=snoozed");
+    await expect(snoozeManualAlert(form)).rejects.toThrow(
+      /REDIRECT:\/alertas\?focus=manual-[0-9a-f-]+&status=snoozed/,
+    );
     vi.useRealTimers();
 
     expect(mocks.update).toHaveBeenCalledWith({ due_on: "2026-10-16" });
@@ -234,7 +244,9 @@ describe("manual alert actions", () => {
     form.set("recurrence", "quarterly");
     form.set("clientId", clientId);
 
-    await expect(updateManualAlert(form)).rejects.toThrow("REDIRECT:/alertas?status=updated");
+    await expect(updateManualAlert(form)).rejects.toThrow(
+      /REDIRECT:\/alertas\?focus=manual-[0-9a-f-]+&status=updated/,
+    );
     expect(mocks.update).toHaveBeenCalledWith(
       expect.objectContaining({
         client_id: clientId,
@@ -300,7 +312,9 @@ describe("manual alert actions", () => {
     const form = resolveForm();
     form.set("returnTo", `/clientes/${clientId}`);
     await expect(resolveManualAlert(form)).rejects.toThrow(
-      `REDIRECT:/clientes/${clientId}?status=alert-resolved#lembretes`,
+      new RegExp(
+        `REDIRECT:/clientes/${clientId}\\?status=alert-resolved&undo=alert\\.[0-9a-f-]+#lembretes`,
+      ),
     );
 
     const outside = resolveForm();
@@ -373,7 +387,9 @@ describe("manual alert actions", () => {
       form.set("dueOn", "2026-12-01");
       form.set("severity", "warning");
       form.set("recurrence", "monthly");
-      await expect(updateManualAlert(form)).rejects.toThrow("REDIRECT:/alertas?status=updated");
+      await expect(updateManualAlert(form)).rejects.toThrow(
+        /REDIRECT:\/alertas\?focus=manual-[0-9a-f-]+&status=updated/,
+      );
     };
     const restarted = expect.objectContaining({ recurrence_anchor_on: "2026-12-01" });
 
