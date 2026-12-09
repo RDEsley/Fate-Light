@@ -212,6 +212,7 @@ export function StatementReconciler({
                 return (
                   <RecordRow
                     amount={centsToDisplay(match.entry.amountCents)}
+                    amountIsMoney
                     cells={
                       <RecordCell
                         label="Cobrança"

@@ -7,6 +7,7 @@ import { Fragment, useState, type ReactNode } from "react";
 import { SubmitButton } from "@/app/_components/submit-button";
 import { SettleChargeButton } from "@/app/cobrancas/settle-charge-button";
 import { SettleExpenseButton } from "@/app/despesas/settle-expense-button";
+import { Money } from "@/components/ui/money";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { ClientOption } from "@/components/ui/form-controls";
 import { Icon, type IconName } from "@/components/ui/icon";
@@ -400,7 +401,9 @@ function AlertListRow({
         {row.amount !== null ? (
           <div>
             <dt>Valor</dt>
-            <dd>{formatCurrency(row.amount)}</dd>
+            <dd>
+              <Money value={row.amount} />
+            </dd>
           </div>
         ) : null}
         {row.owner ? (

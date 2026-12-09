@@ -4,6 +4,7 @@ import {
   deletePaidFinancialRecord,
   stopExpenseRecurrence,
 } from "@/app/_actions/mvp";
+import { Money } from "@/components/ui/money";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   FiscalDocumentPanel,
@@ -80,6 +81,7 @@ export function ExpenseRow({
   return (
     <RecordRow
       amount={formatCurrency(expense.amount)}
+      amountIsMoney
       cells={
         <>
           <RecordCell
@@ -117,7 +119,9 @@ export function ExpenseRow({
       <dl className="record-facts">
         <div>
           <dt>Valor</dt>
-          <dd className="font-black">{formatCurrency(expense.amount)}</dd>
+          <dd className="font-black">
+            <Money value={expense.amount} />
+          </dd>
         </div>
         <div>
           <dt>Natureza</dt>

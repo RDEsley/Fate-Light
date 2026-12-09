@@ -225,7 +225,7 @@ export default async function DomainsPage({
         <SummaryCard label="Vencidos" tone="negative" value={String(overdue)} />
         <SummaryCard label="Vencem hoje" tone="warning" value={String(dueToday)} />
         <SummaryCard label="Nesta semana" tone="warning" value={String(dueThisWeek)} />
-        <SummaryCard label="Custo anual" tone="brand" value={formatCurrency(totalCost)} />
+        <SummaryCard label="Custo anual" money tone="brand" value={formatCurrency(totalCost)} />
       </div>
 
       <form className="panel-card mb-4 grid gap-3 p-3! sm:grid-cols-[1fr_auto]" method="get">
@@ -325,10 +325,12 @@ export default async function DomainsPage({
 
 function SummaryCard({
   label,
+  money = false,
   tone,
   value,
 }: {
   label: string;
+  money?: boolean;
   tone: "brand" | "negative" | "warning";
   value: string;
 }) {
@@ -339,7 +341,7 @@ function SummaryCard({
       data-zero={value === "0" ? "true" : undefined}
     >
       <span>{label}</span>
-      <strong>{value}</strong>
+      <strong data-financial-value={money ? "" : undefined}>{value}</strong>
     </div>
   );
 }

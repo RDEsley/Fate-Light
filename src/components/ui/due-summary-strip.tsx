@@ -55,11 +55,13 @@ export function DueSummaryStrip({
             {item.count === null ? null : ` · ${item.count}`}
           </dt>
           <dd>
-            {money(item.cents)}
+            <span data-financial-value="">{money(item.cents)}</span>
             {/* Mesmo padrão da linha da cobrança: o bruto em destaque e, quando há verba de
                 mídia ou repasse, a receita própria embaixo — o número que o painel mostra. */}
             {item.revenueCents !== undefined && item.revenueCents !== item.cents ? (
-              <small className="stat-strip__note">receita {money(item.revenueCents)}</small>
+              <small className="stat-strip__note">
+                receita <span data-financial-value="">{money(item.revenueCents)}</span>
+              </small>
             ) : null}
           </dd>
         </div>

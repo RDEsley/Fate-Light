@@ -8,9 +8,10 @@ import {
   restoreSingleServiceCharges,
   setClientServiceState,
 } from "@/app/_actions/mvp";
+import { Money } from "@/components/ui/money";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { formatCurrency, formatDatePtBr, formatPercent } from "@/features/mvp/format";
+import { formatDatePtBr, formatPercent } from "@/features/mvp/format";
 import { billingFrequencyLabel } from "@/features/mvp/recurrence";
 import { currentServiceOwnRevenue, promotionalStatusLabel } from "@/features/mvp/service-pricing";
 
@@ -169,25 +170,29 @@ export function ServiceCard({
         <dl className="service-card__facts">
           <div>
             <dt>Valor cheio</dt>
-            <dd>{formatCurrency(service.listPrice)}</dd>
+            <dd>
+              <Money value={service.listPrice} />
+            </dd>
           </div>
           <div>
             <dt>{additionalRevenue > 0 ? "A receber" : "Valor atual"}</dt>
             <dd className="text-positive font-black">
-              {formatCurrency(pricing.amount + additionalRevenue)}
+              <Money value={pricing.amount + additionalRevenue} />
             </dd>
             {additionalRevenue > 0 ? (
               <dd className="service-card__note">
-                {formatCurrency(pricing.amount)} + {formatCurrency(additionalRevenue)} de adicional
+                <Money value={pricing.amount} /> + <Money value={additionalRevenue} /> de adicional
               </dd>
             ) : pricing.promoActive ? (
               <dd className="service-card__note">{promoLabel}</dd>
             ) : service.discountType !== "none" ? (
               <dd className="service-card__note">
                 desconto de{" "}
-                {service.discountType === "percentage"
-                  ? formatPercent(service.discountValue)
-                  : formatCurrency(service.discountValue)}
+                {service.discountType === "percentage" ? (
+                  formatPercent(service.discountValue)
+                ) : (
+                  <Money value={service.discountValue} />
+                )}
               </dd>
             ) : null}
           </div>
@@ -217,7 +222,9 @@ export function ServiceCard({
           </div>
           <div>
             <dt>Repasses</dt>
-            <dd>{formatCurrency(passThrough)}</dd>
+            <dd>
+              <Money value={passThrough} />
+            </dd>
             {passThrough > 0 ? (
               <dd className="service-card__note">
                 {service.additionalFeeIsRevenue
@@ -252,9 +259,13 @@ export function ServiceCard({
         {service.promotionalPrice !== null && !pricing.promoActive && pricing.amount > 0 ? (
           <p className="service-note mt-2">
             Promoção encerrada:{" "}
-            {service.promotionalPrice === 0
-              ? `${service.promotionalCycles} ciclo(s) gratuito(s)`
-              : `${service.promotionalCycles} ciclo(s) por ${formatCurrency(service.promotionalPrice)}`}
+            {service.promotionalPrice === 0 ? (
+              `${service.promotionalCycles} ciclo(s) gratuito(s)`
+            ) : (
+              <>
+                {service.promotionalCycles} ciclo(s) por <Money value={service.promotionalPrice} />
+              </>
+            )}
           </p>
         ) : null}
         {missingCycle ? (
@@ -360,8 +371,10 @@ export function ServiceCard({
                 <div className="destructive-impact">
                   <p>
                     <strong>{service.paidCharges}</strong> cobrança(s) já paga(s), somando{" "}
-                    <strong>{formatCurrency(service.paidRevenue)}</strong> de receita, saem do
-                    histórico
+                    <strong>
+                      <Money value={service.paidRevenue} />
+                    </strong>{" "}
+                    de receita, saem do histórico
                     {service.pendingCharges > 0
                       ? ` junto com ${service.pendingCharges} pendente(s)`
                       : ""}

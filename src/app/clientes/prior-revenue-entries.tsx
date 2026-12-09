@@ -3,13 +3,14 @@
 import { useState } from "react";
 
 import { SubmitButton } from "@/app/_components/submit-button";
+import { Money } from "@/components/ui/money";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormActions } from "@/components/ui/field";
 import { Form } from "@/components/ui/form";
 import { DateField } from "@/components/ui/form-controls";
 import { Icon } from "@/components/ui/icon";
 import { MoneyField } from "@/components/ui/money-field";
-import { formatCurrency, formatDatePtBr } from "@/features/mvp/format";
+import { formatDatePtBr } from "@/features/mvp/format";
 
 export type PriorRevenueEntry = { amount: number; date: string; id: string };
 
@@ -68,7 +69,9 @@ export function PriorRevenueEntries({
           ) : (
             <>
               <span>
-                <strong>{formatCurrency(entry.amount)}</strong>
+                <strong>
+                  <Money value={entry.amount} />
+                </strong>
                 <small>{formatDatePtBr(entry.date)}</small>
               </span>
               <span className="flex flex-wrap gap-2">

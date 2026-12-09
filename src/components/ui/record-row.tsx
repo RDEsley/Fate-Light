@@ -85,6 +85,7 @@ export function RecordCell({
  */
 export function RecordRow({
   amount,
+  amountIsMoney = false,
   amountNote,
   cells,
   children,
@@ -98,6 +99,11 @@ export function RecordRow({
   tone = "neutral",
 }: {
   amount?: ReactNode;
+  /**
+   * O valor da coluna é dinheiro e some com "Esconder valores". Opcional porque a mesma coluna
+   * mostra a data em Alertas, e data não é segredo.
+   */
+  amountIsMoney?: boolean;
   amountNote?: ReactNode;
   cells?: ReactNode;
   /** Detalhes e ações secundárias, exibidos ao abrir a linha. */
@@ -137,8 +143,12 @@ export function RecordRow({
           {status ? <span className="record-row__status">{status}</span> : null}
         </div>
         <div className="record-row__amount">
-          {amount ? <strong>{amount}</strong> : null}
-          {amountNote ? <small>{amountNote}</small> : null}
+          {amount ? (
+            <strong data-financial-value={amountIsMoney ? "" : undefined}>{amount}</strong>
+          ) : null}
+          {amountNote ? (
+            <small data-financial-value={amountIsMoney ? "" : undefined}>{amountNote}</small>
+          ) : null}
         </div>
         <div className="record-row__quick">{quickAction}</div>
         <Icon className="record-row__chevron size-4" name="chevron-down" />

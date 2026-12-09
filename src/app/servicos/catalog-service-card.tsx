@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 
+import { Money } from "@/components/ui/money";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Icon } from "@/components/ui/icon";
-import { formatCurrency, formatPercent } from "@/features/mvp/format";
+import { formatPercent } from "@/features/mvp/format";
 import { billingFrequencyLabel } from "@/features/mvp/recurrence";
 
 import { deleteCatalogService, toggleCatalogService, updateCatalogService } from "./actions";
@@ -70,7 +71,9 @@ export function CatalogServiceCard({
         <div className="mt-3 flex items-end justify-between gap-3">
           <span>
             <small className="text-muted block text-xs">Valor padrão</small>
-            <strong className="text-lg">{formatCurrency(service.default_price)}</strong>
+            <strong className="text-lg">
+              <Money value={service.default_price} />
+            </strong>
           </span>
           <span className="text-muted text-right text-xs">
             {billingFrequencyLabel(service.default_billing_type)}

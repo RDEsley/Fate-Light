@@ -26,7 +26,6 @@ import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 import { AttentionAgenda } from "./attention-agenda";
 import { CashForecastPanel } from "./cash-forecast";
-import { FinancialPrivacy } from "./financial-privacy";
 import { PeriodRangePicker } from "./period-range-picker";
 import { TrendChart } from "./trend-chart";
 
@@ -264,7 +263,7 @@ export default async function DashboardPage({
         </div>
       ) : null}
 
-      <FinancialPrivacy>
+      <div>
         <AttentionAgenda
           money={money}
           rows={agendaRows}
@@ -360,7 +359,7 @@ export default async function DashboardPage({
             </div>
           </section>
         </div>
-      </FinancialPrivacy>
+      </div>
     </AccountShell>
   );
 }

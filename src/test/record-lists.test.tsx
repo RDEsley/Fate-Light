@@ -161,6 +161,40 @@ describe("record list", () => {
   });
 });
 
+describe("esconder valores", () => {
+  it("marca só dinheiro: a data na coluna de valor (Alertas) continua à vista", () => {
+    render(
+      <>
+        <RecordRow amount="10/12/2026" title="Renovar domínio">
+          <p>detalhes</p>
+        </RecordRow>
+        <RecordRow amount="R$ 50,00" amountIsMoney amountNote="receita R$ 40,00" title="Site">
+          <p>detalhes</p>
+        </RecordRow>
+      </>,
+    );
+    expect(screen.getByText("10/12/2026")).not.toHaveAttribute("data-financial-value");
+    expect(screen.getByText("R$ 50,00")).toHaveAttribute("data-financial-value");
+    expect(screen.getByText("receita R$ 40,00")).toHaveAttribute("data-financial-value");
+  });
+
+  it("cobrança de cortesia não esconde o rótulo, a com valor esconde", () => {
+    const { unmount } = render(
+      <ChargeRow
+        charge={{ ...charge, companyRevenue: 0, grossTotal: 0, mediaBudget: 0 }}
+        returnTo="/cobrancas"
+        today={today}
+      />,
+    );
+    expect(screen.getByText("Cortesia")).not.toHaveAttribute("data-financial-value");
+    unmount();
+    render(<ChargeRow charge={charge} returnTo="/cobrancas" today={today} />);
+    expect(document.querySelector(".record-row__amount strong")).toHaveAttribute(
+      "data-financial-value",
+    );
+  });
+});
+
 describe("charge row", () => {
   it("usa na lista as mesmas colunas que anuncia no cabeçalho", () => {
     expect(chargeListColumns.split(/\s+(?![^(]*\))/)).toHaveLength(chargeListLabels.length);

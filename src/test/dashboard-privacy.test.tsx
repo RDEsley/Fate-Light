@@ -2,54 +2,47 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import {
-  FinancialPrivacy,
+  FinancialPrivacyToggle,
+  financialPrivacyHiddenClass,
   financialPrivacyStorageKey,
-} from "@/app/dashboard/financial-privacy";
+} from "@/app/_components/financial-privacy";
 
-describe("FinancialPrivacy", () => {
+const root = () => document.documentElement;
+
+describe("FinancialPrivacyToggle", () => {
   beforeEach(() => {
     window.localStorage.clear();
+    root().classList.remove(financialPrivacyHiddenClass);
   });
 
-  it("oculta e restaura valores financeiros sem removê-los da acessibilidade", async () => {
+  it("esconde os valores do sistema inteiro sem removê-los da acessibilidade", async () => {
     const user = userEvent.setup();
-    const { container } = render(
+    render(
       <>
-        <div id="financial-privacy-control" />
-        <FinancialPrivacy>
-          <span data-financial-value>R$ 1.000,00</span>
-        </FinancialPrivacy>
+        <FinancialPrivacyToggle />
+        <span data-financial-value>R$ 1.000,00</span>
       </>,
     );
 
     await user.click(await screen.findByRole("button", { name: "Esconder valores" }));
-    expect(container.querySelector(".financial-privacy")).toHaveClass("financial-privacy--hidden");
+    expect(root()).toHaveClass(financialPrivacyHiddenClass);
     expect(screen.getByText("R$ 1.000,00")).toBeInTheDocument();
     expect(window.localStorage.getItem(financialPrivacyStorageKey)).toBe("on");
 
     await user.click(screen.getByRole("button", { name: "Mostrar valores" }));
-    expect(container.querySelector(".financial-privacy")).not.toHaveClass(
-      "financial-privacy--hidden",
-    );
+    expect(root()).not.toHaveClass(financialPrivacyHiddenClass);
     expect(window.localStorage.getItem(financialPrivacyStorageKey)).toBe("off");
   });
 
-  it("restaura a preferência salva no localStorage", async () => {
+  it("restaura a preferência salva e acompanha outra aba", async () => {
     window.localStorage.setItem(financialPrivacyStorageKey, "on");
-    const { container } = render(
-      <>
-        <div id="financial-privacy-control" />
-        <FinancialPrivacy>
-          <span data-financial-value>R$ 250,00</span>
-        </FinancialPrivacy>
-      </>,
-    );
+    render(<FinancialPrivacyToggle />);
 
-    await waitFor(() => {
-      expect(container.querySelector(".financial-privacy")).toHaveClass(
-        "financial-privacy--hidden",
-      );
-    });
+    await waitFor(() => expect(root()).toHaveClass(financialPrivacyHiddenClass));
     expect(await screen.findByRole("button", { name: "Mostrar valores" })).toBeVisible();
+
+    window.localStorage.setItem(financialPrivacyStorageKey, "off");
+    window.dispatchEvent(new StorageEvent("storage", { key: financialPrivacyStorageKey }));
+    await waitFor(() => expect(root()).not.toHaveClass(financialPrivacyHiddenClass));
   });
 });
