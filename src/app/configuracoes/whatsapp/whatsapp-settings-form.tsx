@@ -23,7 +23,7 @@ import {
 import { initialActionState, submittedValues } from "@/lib/forms/action-state";
 
 import { updateWhatsAppSettings } from "./actions";
-import { WhatsAppFormatted } from "@/app/cobrancas/whatsapp-reminder-button";
+import { WhatsAppFormatted, WhatsAppTime } from "@/app/cobrancas/whatsapp-reminder-button";
 
 import { TemplateGuideCard } from "./template-guide-card";
 
@@ -191,6 +191,7 @@ function SettingsForm({
                   })}
                 />
               </p>
+              <WhatsAppTime />
             </div>
           </figure>
         </div>

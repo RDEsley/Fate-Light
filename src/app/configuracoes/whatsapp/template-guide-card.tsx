@@ -38,7 +38,9 @@ export function TemplateGuideCard({ body, preview }: { body: string; preview: st
         <p className="whatsapp-preview__label mt-2">
           Como o cliente vai ler (com dados de exemplo)
         </p>
-        <p className="whatsapp-preview__bubble">{preview}</p>
+        <div className="whatsapp-preview">
+          <p className="whatsapp-preview__bubble whatsapp-preview__bubble--text">{preview}</p>
+        </div>
       </div>
     </details>
   );
