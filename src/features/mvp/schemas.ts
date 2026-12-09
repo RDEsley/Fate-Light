@@ -292,14 +292,18 @@ export const expenseSchema = z
   });
 
 /** Destino seguro após mutação financeira: listas financeiras, alertas ou ficha do cliente. */
+/**
+ * Destino depois de uma ação financeira. As listas aceitam a busca atual (filtros, período,
+ * página) para o usuário voltar exatamente para onde estava; só caracteres de query simples,
+ * sem esquema nem host, para o redirect nunca sair do sistema.
+ */
 export const financialReturnToSchema = z
   .string()
   .trim()
+  .max(600)
   .refine(
     (value) =>
-      value === "/cobrancas" ||
-      value === "/despesas" ||
-      value === "/alertas" ||
+      /^\/(cobrancas|despesas|alertas)(\?[A-Za-z0-9_\-=&%.,:+]*)?$/.test(value) ||
       /^\/clientes\/[0-9a-f-]{36}$/i.test(value),
     { message: "Destino de retorno inválido" },
   );

@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { inspectFiscalDocument } from "@/features/documents/fiscal-document";
 import { financialReturnToSchema } from "@/features/mvp/schemas";
+import { pathOnly, withSearch } from "@/lib/navigation/search-params";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { storeFiscalDocument } from "@/lib/documents/store-fiscal-document";
 
@@ -42,13 +43,13 @@ function backTo(formData: FormData, entityType: "charge" | "expense") {
 }
 
 function statusRedirect(path: string, status: string): never {
-  redirect(`${path}?status=${status}` as Route);
+  redirect(withSearch(path, { status }) as Route);
 }
 
 /** Lista do tipo do registro e, quando a ação veio da ficha, a ficha também. */
 function revalidateDocumentSurfaces(entityType: "charge" | "expense", path: string) {
   revalidatePath(pageFor(entityType));
-  if (path !== pageFor(entityType)) revalidatePath(path);
+  if (pathOnly(path) !== pageFor(entityType)) revalidatePath(pathOnly(path));
 }
 
 export async function uploadFiscalDocument(formData: FormData) {
