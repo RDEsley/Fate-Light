@@ -603,7 +603,7 @@ export function buildDemoDataset(today: string) {
     id: id(7, index),
     notes: null,
     paid_at: null,
-    paid_by_company: false,
+    paid_by_company: true,
     payment_method: values.status === "paid" ? "Pix" : null,
     recurrence_active: false,
     recurrence_frequency: null,
@@ -721,8 +721,10 @@ export function buildDemoDataset(today: string) {
       description: "Plano de celular pessoal",
       due_date: day(44),
       expense_scope: "personal",
+      // Pago do próprio bolso: fica na lista, mas fora do caixa da empresa (ADR-0037).
+      paid_by_company: false,
     }),
-    // Pessoal pago pela conta da empresa: fora do resultado, mas visível como retirada.
+    // Pessoal pago pela conta da empresa: entra nas despesas pagas e no resultado (ADR-0037).
     expense(23, {
       amount: 4.5,
       category: "other",

@@ -21,6 +21,10 @@ vi.mock("@/lib/auth/workspace-context", () => ({
             call.filters.push([column, value]);
             return builder;
           },
+          neq: (column: string, value: unknown) => {
+            call.filters.push([`not ${column}`, value]);
+            return builder;
+          },
           maybeSingle: async () => ({
             data: { id: expenseId, recurrence_group_id: groupId },
             error: null,

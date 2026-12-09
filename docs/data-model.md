@@ -388,11 +388,12 @@ As invariantes de soma são validadas na mesma transação por função/trigger 
 
 ### `expenses`
 
-Já implementado ([ADR-0036](adr/0036-expense-scope-and-automatic-payment.md)): `expense_scope`
-(`company`, `personal` ou `third_party`; só `company` entra no resultado), `reimbursed_by`
-(obrigatório apenas em `third_party`), `auto_pay` (baixa pelo agendador diário no vencimento) e
-`paid_by_company` (só em `personal`: saiu da conta da empresa e aparece no painel como retirada,
-sem entrar no resultado). A ocorrência seguinte de uma série herda os quatro.
+Já implementado ([ADR-0036](adr/0036-expense-scope-and-automatic-payment.md) e
+[ADR-0037](adr/0037-expenses-count-by-company-account.md)): `expense_scope` (`company`,
+`personal` ou `third_party`; informativo), `reimbursed_by` (obrigatório apenas em
+`third_party`), `auto_pay` (baixa pelo agendador diário no vencimento) e `paid_by_company`
+("saiu da conta da empresa", padrão `true`; é o que decide se a despesa entra no resultado). A
+ocorrência seguinte de uma série herda os quatro.
 
 A série de uma despesa fixa guarda a frequência em `recurrence_frequency`: `monthly`,
 `bimonthly`, `quarterly`, `semiannual` ou `annual`. A próxima data segue `next_billing_date`,

@@ -43,7 +43,7 @@ export type ExpenseRowData = {
   recurrenceLabel?: string | null;
   notes?: string | null;
   paidAt?: string | null;
-  /** Pessoal pago pela conta da empresa: aparece no painel como retirada. */
+  /** Saiu da conta da empresa: entra em despesas pagas e no resultado (ADR-0037). */
   paidByCompany?: boolean;
   paymentMethod?: string | null;
   recurrenceActive: boolean;
@@ -73,11 +73,13 @@ export function ExpenseRow({
   const paid = expense.status === "paid";
   const overdue = !paid && expense.dueDate < today;
   const lateDays = overdue ? daysBetween(expense.dueDate, today) : 0;
-  const personal = expense.expenseScope === "personal";
-  const paidByCompany = personal && Boolean(expense.paidByCompany);
+  const companyScope = expense.expenseScope === "company";
+  // Custo da empresa sempre sai da conta dela; pessoal e repasse dizem de onde saiu.
+  const paidByCompany = companyScope || (expense.paidByCompany ?? true);
   const scopeLabel = expenseScopeLabel(expense.expenseScope, expense.reimbursedBy);
   const owner = [
-    expense.expenseScope === "company" ? null : scopeLabel,
+    companyScope ? null : scopeLabel,
+    paidByCompany ? null : "Pago por fora",
     expense.autoPay && !paid ? "Débito automático" : null,
     expense.categoryLabel,
     expense.clientName,
@@ -148,7 +150,11 @@ export function ExpenseRow({
         </div>
         <div>
           <dt>De quem é</dt>
-          <dd>{paidByCompany ? `${scopeLabel} · paga pela empresa` : scopeLabel}</dd>
+          <dd>{scopeLabel}</dd>
+        </div>
+        <div>
+          <dt>Saiu de</dt>
+          <dd>{paidByCompany ? "Conta da empresa" : "Fora da conta da empresa"}</dd>
         </div>
         {paid ? null : (
           <div>
@@ -205,7 +211,7 @@ export function ExpenseRow({
             }}
           />
         )}
-        {personal ? (
+        {companyScope ? null : (
           <form action={setExpensePaidByCompany}>
             <input name="id" type="hidden" value={expense.id} />
             <input name="returnTo" type="hidden" value={returnTo} />
@@ -216,16 +222,16 @@ export function ExpenseRow({
               className="service-action service-action--toggle"
               title={
                 paidByCompany
-                  ? "Desmarcar: passa a contar como paga do seu bolso"
-                  : "Marcar a série como paga pela conta da empresa"
+                  ? "Desligar: a série passa a contar como paga por fora, fora do resultado"
+                  : "Ligar: a série entra nas despesas pagas e no resultado do painel"
               }
               type="submit"
             >
               <Icon name={paidByCompany ? "check" : "building"} />
-              Paga pela empresa
+              Saiu da conta da empresa
             </button>
           </form>
-        ) : null}
+        )}
         {seriesRunning ? (
           <form action={stopExpenseRecurrence}>
             <input name="id" type="hidden" value={expense.id} />

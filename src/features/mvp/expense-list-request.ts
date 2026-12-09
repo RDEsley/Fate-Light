@@ -6,7 +6,7 @@ import type { ExpenseScope } from "@/features/mvp/expense-scope";
 type WorkspaceContext = Awaited<ReturnType<typeof requireWorkspaceContext>>;
 
 export const expenseSelectColumns =
-  "id, description, notes, category, amount, due_date, status, paid_at, payment_method, expense_type, expense_scope, reimbursed_by, auto_pay, recurrence_active, recurrence_frequency, recurrence_group_id, clients(name), client_entities(display_name), fiscal_documents(id, kind, created_at, mime_type, size_bytes)";
+  "id, description, notes, category, amount, due_date, status, paid_at, payment_method, expense_type, expense_scope, reimbursed_by, paid_by_company, auto_pay, recurrence_active, recurrence_frequency, recurrence_group_id, clients(name), client_entities(display_name), fiscal_documents(id, kind, created_at, mime_type, size_bytes)";
 
 export type ExpenseState = "all" | "paid" | "pending";
 export type ExpenseDueWindow = "all" | "next7" | "overdue";

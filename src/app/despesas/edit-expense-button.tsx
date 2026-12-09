@@ -128,7 +128,7 @@ function EditExpenseForm({
         />
         <ExpenseScopeFields
           className="sm:col-span-2"
-          defaultPaidByCompany={sent.checkbox("paidByCompany", expense.paidByCompany ?? false)}
+          defaultPaidByCompany={sent.checkbox("paidByCompany", expense.paidByCompany ?? true)}
           defaultReimbursedBy={sent.text("reimbursedBy", expense.reimbursedBy ?? "")}
           defaultScope={sent.text("expenseScope", expense.expenseScope)}
         />
