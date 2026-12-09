@@ -8,6 +8,8 @@ import { formatCurrency, formatDatePtBr } from "@/features/mvp/format";
 
 import { AllClearArt } from "@/components/ui/all-clear-art";
 
+import { AttentionCollapse } from "./attention-collapse";
+
 const sourceIcons: Record<AlertSource, IconName> = {
   adjustment: "briefcase",
   charge: "receipt",
@@ -45,33 +47,31 @@ export function AttentionAgenda({
 }) {
   const shown = agendaRows(rows, agendaSize);
   const rest = total - shown.length;
-  return (
-    <section
-      aria-labelledby="attention-title"
-      className="attention-agenda"
-      data-tone={total ? "warning" : "positive"}
-    >
-      <div className="attention-agenda__head">
-        <span className="attention-agenda__icon">
-          <Icon name={total ? "bell" : "check"} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-black tracking-[.12em] uppercase">Precisa de atenção</p>
-          <h2 className="mt-1 text-xl font-black" id="attention-title">
-            {total
-              ? `${total} ${total === 1 ? "alerta aberto" : "alertas abertos"}`
-              : "Nenhuma urgência agora"}
-          </h2>
-          <p className="text-muted mt-1 text-sm">
-            {total ? summary : "Tudo em dia. Aproveite para planejar o próximo passo."}
-          </p>
-        </div>
-        <Link className="attention-agenda__all" href="/alertas">
-          Abrir central de alertas
-        </Link>
+  const head = (
+    <>
+      <span className="attention-agenda__icon">
+        <Icon name={total ? "bell" : "check"} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-black tracking-[.12em] uppercase">Precisa de atenção</p>
+        <h2 className="mt-1 text-xl font-black" id="attention-title">
+          {total
+            ? `${total} ${total === 1 ? "alerta aberto" : "alertas abertos"}`
+            : "Nenhuma urgência agora"}
+        </h2>
+        <p className="text-muted mt-1 text-sm">
+          {total ? summary : "Tudo em dia. Aproveite para planejar o próximo passo."}
+        </p>
       </div>
-      {total ? null : <AllClearArt />}
-      {money ? <AgendaTotals money={money} /> : null}
+    </>
+  );
+  const allLink = (
+    <Link className="attention-agenda__all" href="/alertas">
+      Abrir central de alertas
+    </Link>
+  );
+  const list = (
+    <>
       {shown.length ? (
         <ul className="attention-agenda__list">
           {shown.map((row) => (
@@ -105,6 +105,30 @@ export function AttentionAgenda({
           <Icon className="size-4" name="chevron-right" />
         </Link>
       ) : null}
+    </>
+  );
+  return (
+    <section
+      aria-labelledby="attention-title"
+      className="attention-agenda"
+      data-tone={total ? "warning" : "positive"}
+    >
+      {total ? (
+        <AttentionCollapse actions={allLink} head={head}>
+          {money ? <AgendaTotals money={money} /> : null}
+          {list}
+        </AttentionCollapse>
+      ) : (
+        <>
+          <div className="attention-agenda__head">
+            {head}
+            <div className="attention-agenda__actions">{allLink}</div>
+          </div>
+          <AllClearArt />
+          {money ? <AgendaTotals money={money} /> : null}
+          {list}
+        </>
+      )}
     </section>
   );
 }

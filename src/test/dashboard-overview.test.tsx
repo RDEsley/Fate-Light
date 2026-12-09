@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { AttentionAgenda } from "@/app/dashboard/attention-agenda";
 import { TrendChart } from "@/app/dashboard/trend-chart";
@@ -105,6 +105,33 @@ describe("agenda de atenção do painel", () => {
       "href",
       "/alertas",
     );
+  });
+
+  it("recolhe os detalhes e lembra a escolha na próxima visita", () => {
+    const props = {
+      money: null,
+      rows: toAlertRows(items, today),
+      summary: "1 atrasado e 1 a vencer.",
+      total: 2,
+    };
+    const { unmount } = render(<AttentionAgenda {...props} />);
+
+    const toggle = screen.getByRole("button", { name: "Recolher detalhes" });
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(toggle);
+    expect(screen.getByRole("button", { name: "Mostrar detalhes" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(screen.queryByRole("link", { name: /Campanha de matrículas/ })).toBeNull();
+    // O cabeçalho continua: a contagem e a central de alertas não somem.
+    expect(screen.getByRole("heading", { name: "2 alertas abertos" })).toBeInTheDocument();
+
+    unmount();
+    render(<AttentionAgenda {...props} />);
+    expect(screen.queryByRole("link", { name: /Campanha de matrículas/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar detalhes" }));
+    expect(screen.getByRole("link", { name: /Campanha de matrículas/ })).toBeInTheDocument();
   });
 
   it("sem alertas, avisa que está tudo em dia", () => {
