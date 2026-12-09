@@ -38,6 +38,22 @@ describe("barra de alterações não salvas", () => {
     await waitFor(() => expect(screen.queryByRole("region")).toBeNull());
   });
 
+  it("fica presa à tela, fora da página, e ainda salva o formulário", async () => {
+    render(<Harness />);
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    fireEvent.input(screen.getByLabelText("Rodapé"), { target: { value: "Outro texto." } });
+
+    const bar = await screen.findByRole("region", { name: "Alterações não salvas" });
+    // Dentro de um ancestral com transform o position: fixed seguia a página.
+    expect(bar.parentElement).toBe(document.body);
+    const form = document.querySelector("form")!;
+    expect(form.id).not.toBe("");
+    expect(screen.getByRole("button", { name: "Salvar alterações" })).toHaveAttribute(
+      "form",
+      form.id,
+    );
+  });
+
   it("descarta pelo botão e segura a saída por link enquanto houver mudança", async () => {
     const onDiscard = vi.fn();
     render(<Harness onDiscard={onDiscard} />);
