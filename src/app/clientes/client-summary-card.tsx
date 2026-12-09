@@ -29,6 +29,8 @@ export type ClientSummaryCardProps = {
   /** Tempo desde o primeiro pagamento; `null` enquanto o cliente não pagou nada. */
   partnership: Partnership | null;
   phone: string | null;
+  /** Pessoa de contato: a segunda linha do card, logo abaixo do nome da empresa. */
+  responsibleName?: string | null;
   showingArchived: boolean;
   status: string;
   tradeName: string | null;
@@ -56,6 +58,7 @@ export function ClientSummaryCard({
   overdueCharges,
   partnership,
   phone,
+  responsibleName,
   showingArchived,
   status,
   tradeName,
@@ -155,8 +158,18 @@ export function ClientSummaryCard({
         >
           {name}
         </Link>
-        {/* Uma linha só: razão social longa empurrava o card inteiro para baixo. */}
-        {tradeName ? (
+        {/* Empresa em cima, pessoa de contato embaixo; sem responsável, a razão social.
+            Uma linha só: texto longo empurrava o card inteiro para baixo. */}
+        {responsibleName ? (
+          <p
+            className="text-muted mt-1 flex min-w-0 items-center gap-1.5 text-sm"
+            title={`Responsável: ${responsibleName}`}
+          >
+            <Icon className="size-3.5 shrink-0" name="user" />
+            <span className="sr-only">Responsável: </span>
+            <span className="truncate">{responsibleName}</span>
+          </p>
+        ) : tradeName ? (
           <p className="text-muted mt-1 truncate text-sm" title={tradeName}>
             {tradeName}
           </p>

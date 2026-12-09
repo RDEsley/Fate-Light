@@ -122,4 +122,13 @@ describe("ClientSummaryCard", () => {
     expect(submitted.get("clientId")).toBe(clientId);
     expect(submitted.get("returnTo")).toBe("/clientes");
   });
+
+  it("mostra o responsável abaixo do nome da empresa, com a razão social de reserva", () => {
+    const { rerender } = render(<ClientSummaryCard {...baseProps} responsibleName="Ana Exemplo" />);
+    expect(screen.getByTitle("Responsável: Ana Exemplo")).toHaveTextContent("Ana Exemplo");
+    expect(screen.queryByText("João Alimentos")).toBeNull();
+
+    rerender(<ClientSummaryCard {...baseProps} responsibleName={null} />);
+    expect(screen.getByText("João Alimentos")).toBeInTheDocument();
+  });
 });
