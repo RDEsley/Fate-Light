@@ -44,6 +44,8 @@ import {
 } from "@/features/search/pagination";
 import { preloadAttentionItems } from "@/features/alerts/attention";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
+import { ExportMenu } from "@/components/ui/export-menu";
+import { exportOptions } from "@/features/export/options";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 import { ChargeClientPicker } from "./charge-client-picker";
@@ -292,6 +294,14 @@ export default async function ChargesPage({
 
   return (
     <AccountShell
+      actions={
+        <div className="flex flex-wrap gap-2">
+          <Link className="button button--secondary" href="/cobrancas/conciliar">
+            <Icon className="size-4" name="upload" /> Conciliar extrato
+          </Link>
+          <ExportMenu options={exportOptions("/cobrancas", chargeSearch(1))} />
+        </div>
+      }
       description="Acompanhe cobranças pendentes e resolvidas e receba sem sair da lista."
       title="Cobranças"
     >
@@ -299,22 +309,6 @@ export default async function ChargesPage({
       <FocusCharge chargeId={parameters.focus} />
 
       {summary ? <DueSummaryStrip paidLabel="Recebido no mês" summary={summary} /> : null}
-
-      <div className="page-toolbar">
-        <div className="page-toolbar__actions">
-          <Link className="button button--secondary button--small" href="/cobrancas/conciliar">
-            <Icon className="size-4" name="upload" /> Conciliar extrato do banco
-          </Link>
-          {/* Link comum, não <Link>: o destino é um arquivo, não uma tela para pré-carregar. */}
-          <a
-            className="button button--secondary button--small"
-            download
-            href={`/cobrancas/exportar.csv${chargeSearch(1)}`}
-          >
-            <Icon className="size-4" name="download" /> Exportar CSV
-          </a>
-        </div>
-      </div>
 
       <form className="panel-card list-filters" method="get">
         <div className="list-filters__top">
