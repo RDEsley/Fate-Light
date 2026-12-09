@@ -5,6 +5,28 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.56.0] - 2026-12-08
+
+### Added
+
+- "Desfazer" no aviso depois de arquivar cliente, contato, contrato ou empresa/marca, tirar um
+  domínio do acompanhamento, inativar um serviço do catálogo ou resolver um lembrete sem repetição.
+  O aviso fica 10 segundos (pausa com o ponteiro em cima) e fecha no "x".
+- Mensagem de cobrança com rodapé opcional em itálico e imagem escolhida entre a padrão, uma
+  enviada (guardada em armazenamento privado) ou nenhuma.
+- Configurações → WhatsApp: barra de alterações não salvas, com "Descartar" e "Salvar alterações";
+  sair da página com mudança pendente pede confirmação.
+- Lembrete de reajuste "Uma vez" (daqui a N meses) ou "Sempre" (a cada N meses), por porcentagem
+  ou pelo novo valor mensal, com a diferença em R$ e % calculada na hora. O cartão do serviço
+  registra o reajuste feito.
+
+### Fixed
+
+- Cobrar pelo WhatsApp no computador: a prévia explica que a imagem está copiada e precisa ser
+  colada na conversa, porque o link do WhatsApp só leva texto. Ações em duas colunas iguais.
+- Depois de editar, receber ou corrigir, a tela volta para a lista com os filtros de antes e abre
+  o registro afetado.
+
 ## [0.55.0] - 2026-12-08
 
 ### Added
