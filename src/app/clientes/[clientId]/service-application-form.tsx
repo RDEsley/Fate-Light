@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useSyncExternalStore } from "react";
 
 import { applyServiceToClient, editClientService } from "@/app/_actions/client-services";
 import { FormActions, FormSection, TextField, ToggleCard } from "@/components/ui/field";
@@ -14,8 +14,17 @@ import { MoneyField } from "@/components/ui/money-field";
 import { PercentField } from "@/components/ui/percent-field";
 import { SelectField } from "@/components/ui/select-field";
 import { persistedToCents } from "@/features/mvp/money";
-import { formatCurrency, formatDatePtBr, formatPercent } from "@/features/mvp/format";
-import { billingFrequencies, type BillingFrequency } from "@/features/mvp/recurrence";
+import {
+  formatCurrency,
+  formatDatePtBr,
+  formatPercent,
+  localIsoToday,
+} from "@/features/mvp/format";
+import {
+  addBillingPeriod,
+  billingFrequencies,
+  type BillingFrequency,
+} from "@/features/mvp/recurrence";
 import { initialActionState, submittedValues } from "@/lib/forms/action-state";
 
 import { SubmitButton } from "../../_components/submit-button";
@@ -57,6 +66,8 @@ export type ClientServiceValues = {
   nextDueDate: string | null;
   notes: string | null;
   promotionalCycles: number | null;
+  /** Ciclos promocionais já cobrados; os restantes começam no próximo vencimento. */
+  promotionalCyclesUsed?: number;
   promotionalPrice: number | null;
   startDate: string;
 };
@@ -182,6 +193,10 @@ export function ServiceApplicationForm({
   const [additionalNature, setAdditionalNature] = useState(
     service && !service.additionalFeeIsRevenue ? "passthrough" : "revenue",
   );
+  // Datas só para as prévias de promoção e reajuste; o servidor recalcula ao salvar.
+  const [startDate, setStartDate] = useState(service?.startDate ?? "");
+  const [nextDueDate, setNextDueDate] = useState(service?.nextDueDate ?? "");
+  const today = useClientToday();
   const [adjustment, setAdjustment] = useState(Boolean(service?.adjustmentIntervalMonths));
   const [adjustmentInterval, setAdjustmentInterval] = useState(
     service?.adjustmentIntervalMonths ? String(service.adjustmentIntervalMonths) : "6",
@@ -415,6 +430,7 @@ export function ServiceApplicationForm({
             hint="Quando o trabalho começa. O primeiro vencimento não pode ser anterior a esta data."
             label="Início do serviço"
             name="startDate"
+            onValueChange={setStartDate}
             required
           />
         )}
@@ -423,6 +439,7 @@ export function ServiceApplicationForm({
           defaultValue={service?.nextDueDate ?? undefined}
           label={editing ? "Próximo vencimento" : "Primeiro vencimento"}
           name="nextDueDate"
+          onValueChange={setNextDueDate}
           required
         />
         {/* Parcelas só existem em cobrança única. Ficam à vista, e não no bloco recolhido,
@@ -591,7 +608,7 @@ export function ServiceApplicationForm({
                 title="Preço promocional"
               >
                 {promotion ? (
-                  <>
+                  <div className="grid gap-4">
                     <div className="form-grid sm:grid-cols-2">
                       <MoneyField
                         defaultValue={service?.promotionalPrice ?? ""}
@@ -610,16 +627,15 @@ export function ServiceApplicationForm({
                         required
                       />
                     </div>
-                    {cycles > 0 ? (
-                      <p className="promo-summary">
-                        <Icon className="size-4" name="sparkles" />
-                        {promoValue === 0
-                          ? `As ${cycles} primeiras cobranças saem de graça`
-                          : `${formatCurrency(promoValue)} nas ${cycles} primeiras cobranças`}
-                        , depois {formatCurrency(finalPrice)} por cobrança.
-                      </p>
-                    ) : null}
-                  </>
+                    <PromotionSummary
+                      billingType={billingType}
+                      cycles={cycles}
+                      cyclesUsed={service?.promotionalCyclesUsed ?? 0}
+                      firstDueDate={nextDueDate}
+                      fullPrice={finalPrice}
+                      promoCents={promotionalPriceCents}
+                    />
+                  </div>
                 ) : null}
               </ToggleCard>
             )}
@@ -648,7 +664,9 @@ export function ServiceApplicationForm({
                       ? (service.nextAdjustmentDate ?? null)
                       : null
                   }
+                  startDate={startDate}
                   targetCents={adjustmentTargetCents}
+                  today={today}
                 />
               ) : null}
             </ToggleCard>
@@ -738,9 +756,153 @@ export function ServiceApplicationForm({
   );
 }
 
+const subscribeToNothing = () => () => {};
+
+/**
+ * Hoje no fuso do navegador. No servidor fica nulo: ele roda em UTC, e à noite no Brasil a data
+ * já seria a de amanhã, o que quebraria a hidratação.
+ */
+function useClientToday() {
+  return useSyncExternalStore(subscribeToNothing, localIsoToday, () => null);
+}
+
+function signed(value: number, text: string) {
+  return `${value < 0 ? "−" : "+"}${text}`;
+}
+
+function roundedPercent(value: number) {
+  return formatPercent(Math.abs(Math.round(value * 100) / 100));
+}
+
+/**
+ * Prévia de uma mudança de preço: de quanto para quanto, a diferença em reais e em percentual e
+ * as datas que importam. Mesmo cartão para promoção e reajuste, para as duas colunas baterem.
+ */
+function PlanSummary({
+  emptyText,
+  from,
+  schedule,
+  suffix,
+  to,
+}: {
+  emptyText: string;
+  from: number;
+  schedule: string[];
+  suffix?: string;
+  to: number | null;
+}) {
+  const difference = to === null ? null : to - from;
+  return (
+    <div className="plan-summary" aria-live="polite">
+      <span className="plan-summary__label">Como fica</span>
+      {to !== null && difference !== null ? (
+        <>
+          <span className="plan-summary__price">
+            {formatCurrency(from)}
+            <Icon className="size-4" name="chevron-right" />
+            <strong>{formatCurrency(to)}</strong>
+            {suffix ? <span className="plan-summary__suffix">{suffix}</span> : null}
+          </span>
+          {from > 0 ? (
+            <span className="plan-summary__delta" data-direction={difference < 0 ? "down" : "up"}>
+              {signed(difference, formatCurrency(Math.abs(difference)))} (
+              {signed(difference, roundedPercent((difference / from) * 100))})
+            </span>
+          ) : null}
+        </>
+      ) : (
+        <span className="plan-summary__empty">{emptyText}</span>
+      )}
+      {schedule.length > 0 ? (
+        <ul className="plan-summary__schedule">
+          {schedule.map((line) => (
+            <li key={line}>
+              <Icon className="size-4" name="calendar" />
+              <span>{line}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Preço promocional: quanto o cliente deixa de pagar e em que datas. Os ciclos que faltam
+ * começam no próximo vencimento e seguem a periodicidade do serviço.
+ */
+function PromotionSummary({
+  billingType,
+  cycles,
+  cyclesUsed,
+  firstDueDate,
+  fullPrice,
+  promoCents,
+}: {
+  billingType: BillingFrequency;
+  cycles: number;
+  cyclesUsed: number;
+  firstDueDate: string;
+  fullPrice: number;
+  promoCents: number | null;
+}) {
+  const promoPrice = promoCents === null ? null : promoCents / 100;
+  const remaining = Math.max(0, cycles - cyclesUsed);
+  const schedule: string[] = [];
+
+  if (cycles > 0 && remaining === 0) {
+    schedule.push(`Os ${cycles} ciclos promocionais já foram cobrados.`);
+  } else if (remaining > 0 && firstDueDate) {
+    const last = addBillingPeriod(firstDueDate, billingType, remaining - 1);
+    const back = addBillingPeriod(firstDueDate, billingType, remaining);
+    schedule.push(
+      remaining === 1
+        ? `Promoção na cobrança de ${formatDatePtBr(firstDueDate)}`
+        : `Promoção de ${formatDatePtBr(firstDueDate)} a ${formatDatePtBr(last)} (${remaining} cobranças)`,
+      `Volta para ${formatCurrency(fullPrice)} em ${formatDatePtBr(back)}`,
+    );
+  } else if (remaining > 0) {
+    schedule.push(`Vale a partir do ${cyclesUsed > 0 ? "próximo" : "primeiro"} vencimento.`);
+  }
+  if (remaining > 0 && promoPrice !== null && fullPrice > promoPrice) {
+    schedule.push(`Desconto total: ${formatCurrency((fullPrice - promoPrice) * remaining)}`);
+  }
+
+  return (
+    <PlanSummary
+      emptyText={fullPrice > 0 ? "Informe o valor promocional." : "Informe o valor do serviço."}
+      from={fullPrice}
+      schedule={schedule}
+      suffix="por cobrança"
+      to={fullPrice > 0 ? promoPrice : null}
+    />
+  );
+}
+
+/** Data da primeira revisão, pela mesma regra do banco ao salvar. */
+function adjustmentDate({
+  editing,
+  months,
+  savedDate,
+  startDate,
+  today,
+}: {
+  editing: boolean;
+  months: number;
+  savedDate: string | null;
+  startDate: string;
+  today: string | null;
+}) {
+  if (savedDate) return savedDate;
+  if (months <= 0) return null;
+  // Na criação conta do início do serviço; na edição, de hoje (ver edit_client_service).
+  const base = editing ? today : startDate;
+  return base ? addBillingPeriod(base, "monthly", months) : null;
+}
+
 /**
  * Lembrete de reajuste: quando lembrar (uma vez ou sempre) e a referência, em percentual ou no
- * novo valor mensal. O resultado aparece na hora, nos dois sentidos, e é só informação: o
+ * novo valor mensal. O resultado aparece na hora, com a data do lembrete, e é só informação: o
  * preço do serviço muda apenas quando o usuário edita o valor.
  */
 function AdjustmentPlanFields({
@@ -757,7 +919,9 @@ function AdjustmentPlanFields({
   presetKey,
   rate,
   savedDate,
+  startDate,
   targetCents,
+  today,
 }: {
   basis: string;
   currentPrice: number;
@@ -772,29 +936,30 @@ function AdjustmentPlanFields({
   presetKey: number;
   rate: string;
   savedDate: string | null;
+  startDate: string;
   targetCents: number | null;
+  today: string | null;
 }) {
   const once = mode === "once";
   const months = Number(interval) || 0;
   const target = targetCents === null ? null : targetCents / 100;
-  const rateValue = Number(rate) || 0;
   const newPrice =
     basis === "value"
       ? target
       : currentPrice > 0 && rate.trim() !== ""
-        ? currentPrice * (1 + rateValue / 100)
+        ? currentPrice * (1 + (Number(rate) || 0) / 100)
         : null;
-  const increase = newPrice === null ? null : newPrice - currentPrice;
-  const increaseRate =
-    basis === "value" && target !== null && currentPrice > 0
-      ? ((target - currentPrice) / currentPrice) * 100
-      : rateValue;
   const monthsLabel = `${months} ${months === 1 ? "mês" : "meses"}`;
-  const when = savedDate
-    ? `Próximo lembrete em ${formatDatePtBr(savedDate)}.`
-    : months > 0
-      ? `Lembra ${monthsLabel} depois ${editing ? "de hoje" : "do início do serviço"}${once ? ", uma única vez" : ` e volta a cada ${monthsLabel}`}.`
-      : null;
+  const date = adjustmentDate({ editing, months, savedDate, startDate, today });
+  const schedule =
+    months <= 0
+      ? []
+      : [
+          date
+            ? `${savedDate ? "Próximo lembrete" : "Lembrete"} em ${formatDatePtBr(date)}`
+            : `Lembrete ${monthsLabel} após o início do serviço`,
+          once ? "Uma única vez" : `Depois, a cada ${monthsLabel}`,
+        ];
 
   return (
     <div className="grid gap-4">
@@ -820,73 +985,58 @@ function AdjustmentPlanFields({
           onValueChange={onIntervalChange}
           required
         />
-        <ChoiceChips
-          className="sm:col-span-2"
-          defaultValue={basis}
-          key={`adjustment-basis-${presetKey}`}
-          label="Referência do reajuste"
-          name="adjustmentBasis"
-          onValueChange={onBasisChange}
-          options={[
-            { label: "Porcentagem", value: "rate" },
-            { label: "Novo valor", value: "value" },
-          ]}
-        />
-        {basis === "value" ? (
-          <>
-            <MoneyField
-              defaultValue={target}
-              key={`adjustment-target-${presetKey}`}
-              label="Novo valor mensal"
-              name="adjustmentTargetPrice"
-              onCentsChange={onTargetChange}
-              required
-            />
-            <input name="adjustmentRate" type="hidden" value="" />
-          </>
-        ) : (
-          <>
-            <PercentField
-              defaultValue={rate}
-              key={`adjustment-rate-${presetKey}`}
-              label="Reajuste (%)"
-              name="adjustmentRate"
-              onCanonicalChange={onRateChange}
-              required
-            />
-            <input name="adjustmentTargetPrice" type="hidden" value="" />
-          </>
-        )}
-        <div className="adjustment-result" aria-live="polite">
-          <span className="adjustment-result__label">Como fica</span>
-          {newPrice !== null && increase !== null ? (
+      </div>
+      {/* A referência e o valor ficam numa coluna; o cartão ocupa a altura das duas linhas,
+          alinhado em cima com as opções e embaixo com o campo. */}
+      <div className="form-grid plan-row sm:grid-cols-2">
+        <div className="grid gap-4">
+          <ChoiceChips
+            defaultValue={basis}
+            key={`adjustment-basis-${presetKey}`}
+            label="Referência do reajuste"
+            name="adjustmentBasis"
+            onValueChange={onBasisChange}
+            options={[
+              { label: "Porcentagem", value: "rate" },
+              { label: "Novo valor", value: "value" },
+            ]}
+          />
+          {basis === "value" ? (
             <>
-              <span className="adjustment-result__price">
-                {formatCurrency(currentPrice)}
-                <Icon className="size-4" name="chevron-right" />
-                <strong>{formatCurrency(newPrice)}</strong>
-              </span>
-              <span
-                className="adjustment-result__delta"
-                data-direction={increase < 0 ? "down" : "up"}
-              >
-                {increase < 0 ? "−" : "+"}
-                {formatCurrency(Math.abs(increase))} ({increase < 0 ? "−" : "+"}
-                {formatPercent(Math.abs(Math.round(increaseRate * 100) / 100))})
-              </span>
+              <MoneyField
+                defaultValue={target}
+                key={`adjustment-target-${presetKey}`}
+                label="Novo valor mensal"
+                name="adjustmentTargetPrice"
+                onCentsChange={onTargetChange}
+                required
+              />
+              <input name="adjustmentRate" type="hidden" value="" />
             </>
           ) : (
-            <span className="adjustment-result__empty">
-              {currentPrice > 0 ? "Informe a referência." : "Informe o valor do serviço."}
-            </span>
+            <>
+              <PercentField
+                defaultValue={rate}
+                key={`adjustment-rate-${presetKey}`}
+                label="Reajuste (%)"
+                name="adjustmentRate"
+                onCanonicalChange={onRateChange}
+                required
+              />
+              <input name="adjustmentTargetPrice" type="hidden" value="" />
+            </>
           )}
         </div>
+        <PlanSummary
+          emptyText={currentPrice > 0 ? "Informe a referência." : "Informe o valor do serviço."}
+          from={currentPrice}
+          schedule={schedule}
+          to={currentPrice > 0 ? newPrice : null}
+        />
       </div>
       <p className="helper-note" role="note">
         <Icon className="size-4" name="info" />
-        <span>
-          {when ? `${when} ` : ""}O cálculo é só referência: o preço do serviço não muda sozinho.
-        </span>
+        <span>O cálculo é só referência: o preço do serviço não muda sozinho.</span>
       </p>
     </div>
   );

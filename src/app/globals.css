@@ -2720,19 +2720,6 @@ main section[id] {
   color: var(--negative);
 }
 
-.promo-summary {
-  display: flex;
-  align-items: center;
-  border-radius: 0.6rem;
-  margin-top: 0.6rem;
-  background: var(--brand-soft);
-  padding: 0.45rem 0.6rem;
-  color: var(--brand-strong);
-  font-size: 0.78rem;
-  font-weight: 700;
-  gap: 0.4rem;
-}
-
 @keyframes charge-focus-pulse {
   0%,
   100% {
@@ -8887,49 +8874,81 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
 }
 
 /* Resultado do lembrete de reajuste: preço de hoje, preço novo e a diferença em R$ e %. */
-.adjustment-result {
+.plan-row {
+  align-items: stretch;
+}
+
+.plan-summary {
   display: grid;
-  gap: 0.2rem;
+  gap: 0.25rem;
   align-content: center;
   border: 1.5px dashed var(--line);
   border-radius: 0.9rem;
-  padding: 0.6rem 0.85rem;
+  padding: 0.7rem 0.9rem;
   background: var(--surface-raised);
 }
 
-.adjustment-result__label {
+.plan-summary__label {
   color: var(--muted);
   font-size: 0.74rem;
   font-weight: 800;
 }
 
-.adjustment-result__price {
+.plan-summary__price {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 0.3rem;
   align-items: center;
+  gap: 0.3rem;
   color: var(--muted);
   font-size: 0.9rem;
 }
 
-.adjustment-result__price strong {
+.plan-summary__price strong {
   color: var(--foreground);
   font-size: 1rem;
 }
 
-.adjustment-result__delta {
+.plan-summary__suffix {
+  font-size: 0.78rem;
+}
+
+.plan-summary__delta {
   color: var(--positive);
   font-size: 0.82rem;
   font-weight: 800;
 }
 
-.adjustment-result__delta[data-direction="down"] {
+.plan-summary__delta[data-direction="down"] {
   color: var(--negative);
 }
 
-.adjustment-result__empty {
+.plan-summary__empty {
   color: var(--muted);
   font-size: 0.82rem;
+}
+
+.plan-summary__schedule {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.35rem 0 0;
+  border-top: 1px dashed var(--line);
+  padding: 0.5rem 0 0;
+  list-style: none;
+  color: var(--foreground);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.plan-summary__schedule li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+
+.plan-summary__schedule svg {
+  flex: none;
+  margin-top: 0.05rem;
+  color: var(--brand-strong);
 }
 
 /* Barra de alterações não salvas: fixa no rodapé enquanto o formulário difere do salvo. */
