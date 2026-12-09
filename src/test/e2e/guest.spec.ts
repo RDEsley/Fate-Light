@@ -153,7 +153,10 @@ test.describe("modo visitante", () => {
     expect(visible.length).toBeGreaterThan(0);
     expect(visible.every(Boolean)).toBe(true);
 
-    await page.getByRole("button", { name: /esconder valores/i }).first().click();
+    await page
+      .getByRole("button", { name: /esconder valores/i })
+      .first()
+      .click();
     const hidden = await page.$$eval(".client-card-signal [data-financial-value]", (values) =>
       values.map(
         (value) =>
