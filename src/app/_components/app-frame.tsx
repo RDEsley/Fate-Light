@@ -494,8 +494,10 @@ export function AppFrame({
               </span>
             </aside>
           ) : null}
+          {/* Acima do conteúdo: a animação de entrada cria um contexto de empilhamento em cada
+              bloco, e o menu aberto pelas ações do topo ficava por baixo da lista. */}
           <div
-            className="mb-6 flex flex-wrap items-start justify-between gap-4"
+            className="relative z-10 mb-6 flex flex-wrap items-start justify-between gap-4"
             data-animate="enter"
             hidden={loading}
           >
