@@ -147,7 +147,7 @@ export default async function ClientDetailsPage({
     context.supabase
       .from("charges")
       .select(
-        "id, client_service_id, description, notes, due_date, created_at, company_revenue, media_budget, additional_fee, additional_fee_is_revenue, gross_total, status, client_entity_id, reminded_at",
+        "id, client_service_id, description, notes, due_date, created_at, company_revenue, media_budget, additional_fee, additional_fee_is_revenue, gross_total, status, client_entity_id",
       )
       .eq("client_id", clientId.data)
       .eq("workspace_id", context.workspaceId)
@@ -308,7 +308,10 @@ export default async function ClientDetailsPage({
   const visiblePendingCharges = focusedEntityId
     ? (pendingCharges ?? []).filter((charge) => charge.client_entity_id === focusedEntityId)
     : (pendingCharges ?? []);
-  const reminderSources = await loadManualReminderSources(context, [client.id]);
+  const reminderSources = await loadManualReminderSources(
+    context,
+    visiblePendingCharges.map((charge) => ({ clientId: client.id, id: charge.id })),
+  );
   // Mesma régua do selo "Vencida" da linha: venceu antes de hoje.
   // Sem data prevista (ADR-0032) nunca está vencida.
   const overdueCharges = visiblePendingCharges.flatMap((charge) =>
@@ -819,7 +822,7 @@ export default async function ClientDetailsPage({
                     description: charge.description,
                     dueDate: charge.due_date,
                     grossTotal: charge.gross_total,
-                    remindedAt: charge.reminded_at,
+                    remindedAt: reminderSources.remindedAt.get(charge.id) ?? null,
                     status: charge.status,
                   },
                   reminderSources.contacts.get(client.id),

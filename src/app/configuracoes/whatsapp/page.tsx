@@ -12,25 +12,38 @@ export const metadata: Metadata = { title: "Lembretes pelo WhatsApp" };
 export default async function WhatsAppSettingsPage() {
   const { guest, supabase, workspaceId, workspaceTimezone } = await requireWorkspaceContext();
 
-  const [{ data: settings }, { data: hasToken }, { data: deliveries }] = await Promise.all([
-    supabase
-      .from("whatsapp_reminder_settings")
-      .select(
-        "enabled, phone_number_id, template_language, template_before, template_due, template_overdue, days_before, days_after, header_image_url, pix_key, support_contact",
-      )
-      .eq("workspace_id", workspaceId)
-      .maybeSingle(),
-    // No modo visitante o RPC é recusado; sem token salvo é a leitura correta.
-    supabase.rpc("has_whatsapp_access_token"),
-    supabase
-      .from("whatsapp_reminder_deliveries")
-      .select(
-        "id, kind, status, due_date, recipient_phone, contact_name, error_message, sent_at, status_at, created_at, clients(name)",
-      )
-      .eq("workspace_id", workspaceId)
-      .order("created_at", { ascending: false })
-      .limit(30),
-  ]);
+  const [{ data: baseSettings }, contact, { data: hasToken }, { data: deliveries }] =
+    await Promise.all([
+      supabase
+        .from("whatsapp_reminder_settings")
+        .select(
+          "enabled, phone_number_id, template_language, template_before, template_due, template_overdue, days_before, days_after, header_image_url, pix_key",
+        )
+        .eq("workspace_id", workspaceId)
+        .maybeSingle(),
+      // À parte: se o app sair antes da migration (ADR-0037), a tela abre sem o canal.
+      supabase
+        .from("whatsapp_reminder_settings")
+        .select("support_contact")
+        .eq("workspace_id", workspaceId)
+        .maybeSingle(),
+      // No modo visitante o RPC é recusado; sem token salvo é a leitura correta.
+      supabase.rpc("has_whatsapp_access_token"),
+      supabase
+        .from("whatsapp_reminder_deliveries")
+        .select(
+          "id, kind, status, due_date, recipient_phone, contact_name, error_message, sent_at, status_at, created_at, clients(name)",
+        )
+        .eq("workspace_id", workspaceId)
+        .order("created_at", { ascending: false })
+        .limit(30),
+    ]);
+  const settings = baseSettings
+    ? {
+        ...baseSettings,
+        support_contact: contact.error ? null : (contact.data?.support_contact ?? null),
+      }
+    : null;
 
   return (
     <AccountShell

@@ -190,7 +190,9 @@ export default async function ChargesPage({
   ];
   const reminderSources = await loadManualReminderSources(
     context,
-    charges.filter((charge) => charge.status === "pending").map((charge) => charge.client_id),
+    charges
+      .filter((charge) => charge.status === "pending")
+      .map((charge) => ({ clientId: charge.client_id, id: charge.id })),
   );
   const entityOptions = (entityRows ?? []).map((entity) => ({
     clientId: entity.client_id,
@@ -274,7 +276,7 @@ export default async function ChargesPage({
           description: charge.description,
           dueDate: charge.due_date,
           grossTotal: charge.gross_total,
-          remindedAt: charge.reminded_at,
+          remindedAt: reminderSources.remindedAt.get(charge.id) ?? null,
           status: charge.status,
         },
         reminderSources.contacts.get(charge.client_id),

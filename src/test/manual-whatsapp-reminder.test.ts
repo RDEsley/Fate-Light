@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { buildManualReminder, greetingName } from "@/features/whatsapp/manual-reminder";
+import {
+  buildManualReminder,
+  greetingName,
+  loadManualReminderSources,
+} from "@/features/whatsapp/manual-reminder";
 import {
   manualReminderText,
   reminderKindFor,
@@ -112,5 +116,63 @@ describe("botão Cobrar da cobrança", () => {
     const reminder = buildManualReminder(pending, undefined, settings, "2026-12-15", "UTC");
     expect(reminder?.phone).toBeNull();
     expect(reminder?.text).toContain("Olá, cliente!");
+  });
+});
+
+describe("fontes do botão Cobrar", () => {
+  // Consulta encadeável mínima: cada tabela responde com o que o teste define.
+  function fakeContext(responses: Record<string, (columns: string) => unknown>) {
+    const query = (table: string) => {
+      let columns = "";
+      const chain = {
+        eq: () => chain,
+        in: () => chain,
+        maybeSingle: () => chain,
+        select: (selected: string) => {
+          columns = selected;
+          return chain;
+        },
+        then: (resolve: (value: unknown) => unknown) => resolve(responses[table]!(columns)),
+      };
+      return chain;
+    };
+    return {
+      supabase: { from: query },
+      workspaceId: "workspace-1",
+    } as unknown as Parameters<typeof loadManualReminderSources>[0];
+  }
+
+  it("sem a migration (coluna ausente), monta a mensagem sem o canal e sem o último envio", async () => {
+    const missing = { data: null, error: { code: "42703", message: "column does not exist" } };
+    const sources = await loadManualReminderSources(
+      fakeContext({
+        charges: () => missing,
+        client_whatsapp_preferences: () => ({ data: [], error: null }),
+        clients: () => ({
+          data: [
+            {
+              id: "client-1",
+              name: "Padaria Sol",
+              phone: "(61) 90000-0000",
+              responsible_name: "Ana Souza",
+            },
+          ],
+          error: null,
+        }),
+        whatsapp_reminder_settings: (columns) =>
+          columns.includes("support_contact")
+            ? missing
+            : { data: { header_image_url: null, pix_key: "pix@example.test" }, error: null },
+      }),
+      [{ clientId: "client-1", id: "charge-1" }],
+    );
+
+    expect(sources.settings).toEqual({
+      headerImageUrl: null,
+      pixKey: "pix@example.test",
+      supportContact: null,
+    });
+    expect(sources.remindedAt.size).toBe(0);
+    expect(sources.contacts.get("client-1")).toEqual({ name: "Ana", phone: "5561900000000" });
   });
 });

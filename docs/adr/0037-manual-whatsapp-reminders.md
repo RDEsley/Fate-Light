@@ -22,6 +22,9 @@ resolvido, o usuário continua precisando cobrar os clientes, e hoje redigia cad
 - `charges.reminded_at` guarda o último lembrete marcado como enviado, só para avisar "enviado
   hoje" e evitar cobrança dupla. Não tem efeito financeiro e não muda status nem histórico.
 - `whatsapp_reminder_settings.support_contact` guarda o canal do comprovante citado no fim do texto.
+- `reminded_at` e `support_contact` são lidos em consultas à parte, tolerantes a erro, e a
+  configuração salva sem o canal se a coluna faltar: publicar o app antes da migration não derruba
+  Cobranças, a ficha nem Configurações, só deixa de mostrar "enviado hoje" e o canal.
 - Automação, token e modelos continuam como estavam, desligados até a Meta liberar a conta.
 
 ## Alternativas consideradas

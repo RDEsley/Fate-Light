@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 
 import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/modal";
@@ -31,6 +31,23 @@ async function imageBlob(url: string) {
 }
 
 /**
+ * Abre a conversa numa aba nova. Se o navegador bloquear a janela, o aviso traz o link para
+ * abrir com um clique, em vez de o botão parecer não ter feito nada.
+ */
+function openLink(href: string) {
+  const opened = window.open(href, "_blank");
+  if (opened) {
+    opened.opener = null;
+    return;
+  }
+  pushToast({
+    action: { href, label: "Abrir conversa" },
+    message: "O navegador bloqueou a nova aba.",
+    tone: "warning",
+  });
+}
+
+/**
  * Cobrança pelo WhatsApp do próprio usuário (ADR-0037): mostra a mensagem como o cliente vai
  * ver e abre a conversa com o texto pronto. Com imagem, o celular usa o compartilhamento do
  * sistema (imagem e legenda juntas); no computador a imagem vai para a área de transferência.
@@ -47,6 +64,18 @@ export function WhatsAppReminderButton({
   const [open, setOpen] = useState(false);
   const [sentLabel, setSentLabel] = useState(reminder.remindedLabel);
   const [pending, startTransition] = useTransition();
+  // A imagem é baixada ao abrir a prévia: no clique ela já está pronta e a cópia e a nova aba
+  // acontecem dentro do mesmo gesto do usuário, que os navegadores exigem para as duas coisas.
+  const imageRef = useRef<Promise<Blob> | null>(null);
+
+  const openPreview = () => {
+    if (reminder.imageUrl && !imageRef.current) {
+      imageRef.current = imageBlob(reminder.imageUrl);
+      // Falha aqui vira aviso só se o usuário pedir a imagem.
+      imageRef.current.catch(() => undefined);
+    }
+    setOpen(true);
+  };
 
   const record = () =>
     startTransition(async () => {
@@ -56,7 +85,6 @@ export function WhatsAppReminderButton({
         return;
       }
       setSentLabel("hoje");
-      pushToast({ message: "Lembrete marcado como enviado." });
     });
 
   const copyText = async () => {
@@ -68,51 +96,63 @@ export function WhatsAppReminderButton({
     }
   };
 
-  const copyImage = async () => {
-    if (!reminder.imageUrl) return false;
-    try {
-      const blob = await imageBlob(reminder.imageUrl);
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-      return true;
-    } catch {
-      return false;
-    }
-  };
-
   const openChat = () => {
     if (!reminder.phone) return;
-    window.open(whatsAppChatLink(reminder.phone, reminder.text), "_blank", "noopener");
+    openLink(whatsAppChatLink(reminder.phone, reminder.text));
     record();
   };
 
   // Celular: a folha de compartilhamento manda imagem e legenda de uma vez para o WhatsApp.
   // Computador: copia a imagem e abre a conversa com o texto já escrito.
   const sendWithImage = async () => {
-    if (!reminder.imageUrl) return;
+    let blob: Blob | null = null;
     try {
-      const blob = await imageBlob(reminder.imageUrl);
-      const file = new File([blob], "lembrete-de-pagamento.png", { type: "image/png" });
-      const coarse = window.matchMedia("(pointer: coarse)").matches;
-      if (coarse && navigator.canShare?.({ files: [file] })) {
-        await navigator.clipboard.writeText(reminder.text).catch(() => undefined);
-        await navigator.share({ files: [file], text: reminder.text });
-        record();
-        return;
-      }
-    } catch (error) {
-      // Fechar a folha de compartilhamento não é erro.
-      if (error instanceof DOMException && error.name === "AbortError") return;
+      blob = await (imageRef.current ?? Promise.reject(new Error("image")));
+    } catch {
+      blob = null;
     }
-    const copied = await copyImage();
-    if (!copied) {
-      pushToast({ message: "Não foi possível copiar a imagem.", tone: "warning" });
+    if (!blob) {
+      pushToast({
+        message: "A imagem não pôde ser carregada. A conversa abre só com o texto.",
+        tone: "warning",
+      });
+      openChat();
       return;
     }
-    pushToast({
-      message: "Na conversa, cole a imagem com Ctrl+V. O texto já vai escrito.",
-      title: "Imagem copiada",
-      tone: "info",
-    });
+
+    const file = new File([blob], "lembrete-de-pagamento.png", { type: "image/png" });
+    if (window.matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+      // Alguns apps descartam o texto quando recebem imagem: ele fica copiado para colar.
+      await navigator.clipboard.writeText(reminder.text).catch(() => undefined);
+      try {
+        await navigator.share({ files: [file], text: reminder.text });
+      } catch (error) {
+        // Fechar a folha de compartilhamento não é erro nem envio.
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        pushToast({ message: "Não foi possível compartilhar a imagem.", tone: "warning" });
+        return;
+      }
+      pushToast({
+        message: "Se a legenda não apareceu, cole a mensagem: ela está copiada.",
+        tone: "info",
+      });
+      record();
+      return;
+    }
+
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      pushToast({
+        message: "Na conversa, cole a imagem com Ctrl+V. O texto já vai escrito.",
+        title: "Imagem copiada",
+        tone: "info",
+      });
+    } catch {
+      pushToast({
+        message: "Não foi possível copiar a imagem. A conversa abre só com o texto.",
+        tone: "warning",
+      });
+    }
     openChat();
   };
 
@@ -122,7 +162,7 @@ export function WhatsAppReminderButton({
         aria-label={`Cobrar no WhatsApp: ${description}`}
         className="button button--ghost button--small whatsapp-trigger"
         data-sent={sentLabel ? "true" : undefined}
-        onClick={() => setOpen(true)}
+        onClick={openPreview}
         title={sentLabel ? `Lembrete enviado ${sentLabel}` : "Cobrar no WhatsApp"}
         type="button"
       >

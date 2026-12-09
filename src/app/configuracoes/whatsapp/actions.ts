@@ -75,14 +75,15 @@ export async function updateWhatsAppSettings(
     .maybeSingle();
 
   // Sem upsert: o grant de update não inclui `workspace_id`, que nunca muda.
-  const { error } = existing
-    ? await supabase
-        .from("whatsapp_reminder_settings")
-        .update(values)
-        .eq("workspace_id", workspaceId)
-    : await supabase
-        .from("whatsapp_reminder_settings")
-        .insert({ ...values, workspace_id: workspaceId });
+  const save = (row: Partial<typeof values>) =>
+    existing
+      ? supabase.from("whatsapp_reminder_settings").update(row).eq("workspace_id", workspaceId)
+      : supabase.from("whatsapp_reminder_settings").insert({ ...row, workspace_id: workspaceId });
+  let { error } = await save(values);
+  // App publicado antes da migration do canal (ADR-0037): salva o resto em vez de recusar tudo.
+  if (error && /support_contact/.test(error.message)) {
+    ({ error } = await save({ ...values, support_contact: undefined }));
+  }
 
   if (error) return rejectSubmission(formData, "Não foi possível salvar a configuração.");
 

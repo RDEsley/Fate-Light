@@ -68,41 +68,67 @@ export function greetingName(contactName: string | null | undefined, clientName:
 }
 
 /**
- * Configuração da mensagem e contato de cada cliente das cobranças listadas. O telefone e o
- * nome do lembrete (ficha → WhatsApp) têm prioridade sobre os do cadastro.
+ * Configuração da mensagem, contato de cada cliente e último lembrete de cada cobrança pendente
+ * da tela. O telefone e o nome do lembrete (ficha → WhatsApp) têm prioridade sobre os do cadastro.
+ *
+ * `reminded_at` e `support_contact` são lidos à parte e com tolerância a erro: se o app for
+ * publicado antes da migration (ADR-0037), o botão perde só o "enviado hoje" e o canal, em vez de
+ * derrubar Cobranças e a ficha do cliente.
  */
-export async function loadManualReminderSources(context: WorkspaceContext, clientIds: string[]) {
-  const ids = [...new Set(clientIds)];
-  const empty = {
-    contacts: new Map<string, ManualReminderContact>(),
-    settings: {
-      headerImageUrl: null,
-      pixKey: null,
-      supportContact: null,
-    } as ManualReminderSettings,
+export async function loadManualReminderSources(
+  context: WorkspaceContext,
+  charges: Array<{ clientId: string; id: string }>,
+) {
+  const clientIds = [...new Set(charges.map((charge) => charge.clientId))];
+  const chargeIds = charges.map((charge) => charge.id);
+  const remindedAt = new Map<string, string>();
+  const contacts = new Map<string, ManualReminderContact>();
+  const settings: ManualReminderSettings = {
+    headerImageUrl: null,
+    pixKey: null,
+    supportContact: null,
   };
-  if (!ids.length) return empty;
+  if (!clientIds.length) return { contacts, remindedAt, settings };
 
-  const [{ data: settings }, { data: clients }, { data: preferences }] = await Promise.all([
-    context.supabase
-      .from("whatsapp_reminder_settings")
-      .select("header_image_url, pix_key, support_contact")
-      .eq("workspace_id", context.workspaceId)
-      .maybeSingle(),
-    context.supabase
-      .from("clients")
-      .select("id, name, responsible_name, phone")
-      .eq("workspace_id", context.workspaceId)
-      .in("id", ids),
-    context.supabase
-      .from("client_whatsapp_preferences")
-      .select("client_id, phone, contact_name")
-      .eq("workspace_id", context.workspaceId)
-      .in("client_id", ids),
-  ]);
+  const [baseSettings, extraSettings, { data: clients }, { data: preferences }, reminders] =
+    await Promise.all([
+      context.supabase
+        .from("whatsapp_reminder_settings")
+        .select("header_image_url, pix_key")
+        .eq("workspace_id", context.workspaceId)
+        .maybeSingle(),
+      context.supabase
+        .from("whatsapp_reminder_settings")
+        .select("support_contact")
+        .eq("workspace_id", context.workspaceId)
+        .maybeSingle(),
+      context.supabase
+        .from("clients")
+        .select("id, name, responsible_name, phone")
+        .eq("workspace_id", context.workspaceId)
+        .in("id", clientIds),
+      context.supabase
+        .from("client_whatsapp_preferences")
+        .select("client_id, phone, contact_name")
+        .eq("workspace_id", context.workspaceId)
+        .in("client_id", clientIds),
+      context.supabase
+        .from("charges")
+        .select("id, reminded_at")
+        .eq("workspace_id", context.workspaceId)
+        .in("id", chargeIds),
+    ]);
+
+  settings.headerImageUrl = baseSettings.data?.header_image_url ?? null;
+  settings.pixKey = baseSettings.data?.pix_key ?? null;
+  settings.supportContact = extraSettings.error
+    ? null
+    : (extraSettings.data?.support_contact ?? null);
+  for (const row of reminders.error ? [] : (reminders.data ?? [])) {
+    if (row.reminded_at) remindedAt.set(row.id, row.reminded_at);
+  }
 
   const preferenceByClient = new Map((preferences ?? []).map((row) => [row.client_id, row]));
-  const contacts = new Map<string, ManualReminderContact>();
   for (const client of clients ?? []) {
     const preference = preferenceByClient.get(client.id);
     contacts.set(client.id, {
@@ -111,12 +137,5 @@ export async function loadManualReminderSources(context: WorkspaceContext, clien
     });
   }
 
-  return {
-    contacts,
-    settings: {
-      headerImageUrl: settings?.header_image_url ?? null,
-      pixKey: settings?.pix_key ?? null,
-      supportContact: settings?.support_contact ?? null,
-    } satisfies ManualReminderSettings,
-  };
+  return { contacts, remindedAt, settings };
 }
