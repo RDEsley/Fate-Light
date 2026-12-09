@@ -3747,6 +3747,13 @@ main section[id] {
   gap: 0.75rem;
 }
 
+/* Chave na altura de um campo, para ficar lado a lado com seletores e textos. */
+.toggle-card--inline .toggle-card__head {
+  /* 2,75rem do campo menos a borda de 1px do cartão. */
+  min-height: calc(2.75rem - 2px);
+  padding-block: 0.4rem;
+}
+
 .toggle-card__switch {
   position: relative;
   width: 2.5rem;
