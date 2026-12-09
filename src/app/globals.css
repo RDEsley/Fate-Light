@@ -8886,6 +8886,52 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
   }
 }
 
+/* Resultado do lembrete de reajuste: preço de hoje, preço novo e a diferença em R$ e %. */
+.adjustment-result {
+  display: grid;
+  gap: 0.2rem;
+  align-content: center;
+  border: 1.5px dashed var(--line);
+  border-radius: 0.9rem;
+  padding: 0.6rem 0.85rem;
+  background: var(--surface-raised);
+}
+
+.adjustment-result__label {
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.adjustment-result__price {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.adjustment-result__price strong {
+  color: var(--foreground);
+  font-size: 1rem;
+}
+
+.adjustment-result__delta {
+  color: var(--positive);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.adjustment-result__delta[data-direction="down"] {
+  color: var(--negative);
+}
+
+.adjustment-result__empty {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
 /* Barra de alterações não salvas: fixa no rodapé enquanto o formulário difere do salvo. */
 .unsaved-bar {
   position: fixed;

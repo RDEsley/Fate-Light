@@ -8,10 +8,11 @@ import {
   restoreSingleServiceCharges,
   setClientServiceState,
 } from "@/app/_actions/mvp";
+import { completeServiceAdjustment } from "@/app/_actions/client-services";
 import { Money } from "@/components/ui/money";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { formatDatePtBr, formatPercent } from "@/features/mvp/format";
+import { addDays, formatDatePtBr, formatPercent } from "@/features/mvp/format";
 import { billingFrequencyLabel } from "@/features/mvp/recurrence";
 import { currentServiceOwnRevenue, promotionalStatusLabel } from "@/features/mvp/service-pricing";
 
@@ -302,12 +303,19 @@ export function ServiceCard({
           </div>
         ) : null}
         {service.nextAdjustmentDate ? (
-          <p className="service-note mt-2">
-            Revisar preço em {formatDatePtBr(service.nextAdjustmentDate)}
-            {service.adjustmentRate !== null
-              ? ` · sugestão de ${formatPercent(service.adjustmentRate)}`
-              : ""}
-          </p>
+          <AdjustmentNote
+            clientId={clientId}
+            currentPrice={Math.max(
+              0,
+              service.discountType === "percentage"
+                ? service.listPrice * (1 - service.discountValue / 100)
+                : service.discountType === "fixed"
+                  ? service.listPrice - service.discountValue
+                  : service.listPrice,
+            )}
+            service={{ ...service, nextAdjustmentDate: service.nextAdjustmentDate }}
+            today={today}
+          />
         ) : null}
       </div>
 
@@ -399,5 +407,71 @@ export function ServiceCard({
         </form>
       </div>
     </article>
+  );
+}
+
+/**
+ * Lembrete de reajuste no cartão: quando revisar, a referência escolhida e, perto da data, o
+ * botão para registrar que o reajuste foi feito (avança o recorrente, encerra o único).
+ */
+function AdjustmentNote({
+  clientId,
+  currentPrice,
+  service,
+  today,
+}: {
+  clientId: string;
+  currentPrice: number;
+  service: {
+    adjustmentIntervalMonths: number | null;
+    adjustmentRate: number | null;
+    adjustmentRepeats?: boolean;
+    adjustmentTargetPrice?: number | null;
+    id: string;
+    nextAdjustmentDate: string;
+  };
+  today: string;
+}) {
+  const once = service.adjustmentRepeats === false;
+  const target = service.adjustmentTargetPrice ?? null;
+  const targetRate =
+    target !== null && currentPrice > 0 ? ((target - currentPrice) / currentPrice) * 100 : null;
+  // Mesma janela do radar de alertas: o botão aparece quando a revisão já está à vista.
+  const due = service.nextAdjustmentDate <= addDays(today, 30);
+
+  return (
+    <div className="service-note mt-2">
+      <p>
+        {once ? "Revisar preço uma vez em " : "Revisar preço em "}
+        {formatDatePtBr(service.nextAdjustmentDate)}
+        {!once && service.adjustmentIntervalMonths
+          ? ` · a cada ${service.adjustmentIntervalMonths} ${service.adjustmentIntervalMonths === 1 ? "mês" : "meses"}`
+          : ""}
+        {target !== null ? (
+          <>
+            {" · novo valor "}
+            <Money value={target} />
+            {targetRate !== null
+              ? ` (${targetRate < 0 ? "−" : "+"}${formatPercent(Math.abs(Math.round(targetRate * 100) / 100))})`
+              : ""}
+          </>
+        ) : service.adjustmentRate !== null ? (
+          ` · sugestão de ${formatPercent(service.adjustmentRate)}`
+        ) : (
+          ""
+        )}
+      </p>
+      {due ? (
+        <form action={completeServiceAdjustment} className="mt-2">
+          <input name="clientId" type="hidden" value={clientId} />
+          <input name="id" type="hidden" value={service.id} />
+          <input name="dueOn" type="hidden" value={service.nextAdjustmentDate} />
+          <button className="service-action" type="submit">
+            <Icon className="size-4" name="check" />{" "}
+            {once ? "Reajuste feito, encerrar lembrete" : "Reajuste feito, lembrar no próximo"}
+          </button>
+        </form>
+      ) : null}
+    </div>
   );
 }

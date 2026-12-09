@@ -605,6 +605,8 @@ export type Database = {
           additional_fee_is_revenue: boolean
           adjustment_interval_months: number | null
           adjustment_rate: number | null
+          adjustment_repeats: boolean
+          adjustment_target_price: number | null
           billing_type: string
           client_entity_id: string | null
           client_id: string
@@ -638,6 +640,8 @@ export type Database = {
           additional_fee_is_revenue?: boolean
           adjustment_interval_months?: number | null
           adjustment_rate?: number | null
+          adjustment_repeats?: boolean
+          adjustment_target_price?: number | null
           billing_type?: string
           client_entity_id?: string | null
           client_id: string
@@ -671,6 +675,8 @@ export type Database = {
           additional_fee_is_revenue?: boolean
           adjustment_interval_months?: number | null
           adjustment_rate?: number | null
+          adjustment_repeats?: boolean
+          adjustment_target_price?: number | null
           billing_type?: string
           client_entity_id?: string | null
           client_id?: string

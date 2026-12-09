@@ -290,6 +290,8 @@ export function buildDemoDataset(today: string) {
     additional_fee_is_revenue: true,
     adjustment_interval_months: null,
     adjustment_rate: null,
+    adjustment_repeats: true,
+    adjustment_target_price: null,
     billing_type: "monthly",
     client_entity_id: null,
     company_revenue: values.list_price,

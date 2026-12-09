@@ -81,6 +81,13 @@ export const clientServiceSchema = z
     additionalFeeIsRevenue: additionalFeeNature,
     adjustmentIntervalMonths: nullableInteger(60),
     adjustmentRate: nullableMoney,
+    /** "once": avisa uma vez, daqui a N meses; "repeat" (padrão): a cada N meses. */
+    adjustmentRepeats: z
+      .enum(["once", "repeat", ""])
+      .default("")
+      .transform((value) => value !== "once"),
+    /** Novo valor mensal pretendido: só referência, não muda o preço do serviço. */
+    adjustmentTargetPrice: nullableMoney,
     billingType: z.enum(billingFrequencyValues),
     description: optionalText(3000),
     discountType: z.enum(["none", "percentage", "fixed"]),
@@ -112,11 +119,18 @@ export const clientServiceSchema = z
   )
   .refine(
     (value) =>
-      (value.adjustmentIntervalMonths === null && value.adjustmentRate === null) ||
-      (value.adjustmentIntervalMonths !== null &&
-        value.adjustmentRate !== null &&
-        value.adjustmentRate <= 100),
+      value.adjustmentIntervalMonths !== null ||
+      (value.adjustmentRate === null && value.adjustmentTargetPrice === null),
     { path: ["adjustmentIntervalMonths"] },
+  )
+  // Com o lembrete ligado, a referência é um percentual ou um novo valor mensal.
+  .refine(
+    (value) =>
+      value.adjustmentIntervalMonths === null ||
+      (value.adjustmentRate !== null
+        ? value.adjustmentRate <= 100
+        : value.adjustmentTargetPrice !== null && value.adjustmentTargetPrice > 0),
+    { path: ["adjustmentRate"] },
   );
 
 /**
