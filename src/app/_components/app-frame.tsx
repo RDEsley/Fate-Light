@@ -117,6 +117,9 @@ export function AppFrame({
   useEffect(() => {
     const timeout = window.setTimeout(() => {
       setCollapsed(window.localStorage.getItem("fate-light:sidebar") === "collapsed");
+      // A moldura de carregamento não conhece os alertas (lista vazia): podar aqui apagava
+      // todas as dispensas a cada troca de tela e os avisos voltavam logo em seguida.
+      if (loading) return;
       try {
         const seen = new Set<string>(
           JSON.parse(window.localStorage.getItem("fate-light:seen-alerts") ?? "[]"),
@@ -142,7 +145,7 @@ export function AppFrame({
       }
     }, 0);
     return () => window.clearTimeout(timeout);
-  }, [attentionItems]);
+  }, [attentionItems, loading]);
 
   // A tela de carregamento reaproveita estes dados para manter nome e contador no lugar.
   useEffect(() => {
@@ -364,7 +367,7 @@ export function AppFrame({
                 <div className="max-h-80 overflow-auto p-2">
                   {notifications.length ? (
                     <ul aria-label="Notificações">
-                      {notifications.slice(0, 4).map((item) => (
+                      {notifications.map((item) => (
                         <li className="notification-item" key={item.id}>
                           <Link
                             className="hover:bg-brand-soft flex min-w-0 flex-1 gap-3 rounded-xl p-3 pr-11"
