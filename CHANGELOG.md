@@ -5,6 +5,15 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.63.1] - 2026-12-09
+
+### Fixed
+
+- A previsão de caixa projetava receita de serviço recorrente ativo que ficou sem cobrança
+  pendente, embora nada seja cobrado até a próxima ser gerada. Esses serviços saem da projeção e
+  aparecem em "Fora da previsão", com o caminho para a ficha do cliente.
+- "Fora da previsão" diz que o atraso é de receita própria, para não parecer contradizer o
+  "A receber atrasado" da agenda, que mostra o valor bruto.
 ## [0.63.0] - 2026-12-09
 
 ### Added
