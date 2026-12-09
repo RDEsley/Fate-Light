@@ -2,7 +2,11 @@ import { expenseCategoryLabel } from "@/features/mvp/expense-categories";
 import { expenseScopeLabel } from "@/features/mvp/expense-scope";
 import { ownRevenueCents } from "@/features/mvp/schemas";
 
-import { csvCents, csvDate, csvInstantDate, csvMoney } from "./csv";
+import { isoDateOfInstant } from "@/features/mvp/format";
+import { persistedToCents } from "@/features/mvp/money";
+
+import { csvCents, csvDate } from "./csv";
+import type { SheetCell, SheetColumn } from "./xlsx";
 
 type Money = number | string | null;
 type Documents = { kind: string }[] | null;
@@ -47,46 +51,54 @@ export type ExpenseCsvSource = {
   status: string;
 };
 
-export const chargeCsvHeaders = [
-  "Cliente",
-  "Empresa",
-  "Descrição",
-  "Situação",
-  "Vencimento",
-  "Pago em",
-  "Cancelado em",
-  "Forma de pagamento",
-  "Receita própria",
-  "Verba de mídia",
-  "Adicional",
-  "Adicional é receita",
-  "Total bruto",
-  "Nota fiscal",
-  "Comprovante",
-  "Motivo do atraso",
-  "Motivo do cancelamento",
-  "Observações",
-] as const;
+/**
+ * Colunas na ordem de leitura: quando vence e em que situação está, de quem é, quanto vale e,
+ * por último, o que é detalhe (documentos, motivos, observações). CSV e planilha usam a mesma
+ * lista, então os dois arquivos saem iguais.
+ */
+export const chargeExportColumns = [
+  { header: "Vencimento", width: 12 },
+  { header: "Situação", width: 11 },
+  { header: "Cliente", width: 28 },
+  { header: "Empresa", width: 22 },
+  { header: "Descrição", width: 36 },
+  { header: "Total bruto", width: 15 },
+  { header: "Receita própria", width: 15 },
+  { header: "Verba de mídia", width: 15 },
+  { header: "Adicional", width: 13 },
+  { header: "Adicional é receita", width: 12 },
+  { header: "Pago em", width: 12 },
+  { header: "Forma de pagamento", width: 18 },
+  { header: "Cancelado em", width: 13 },
+  { header: "Nota fiscal", width: 11 },
+  { header: "Comprovante", width: 12 },
+  { header: "Motivo do atraso", width: 28 },
+  { header: "Motivo do cancelamento", width: 28 },
+  { header: "Observações", width: 40 },
+] as const satisfies readonly SheetColumn[];
 
-export const expenseCsvHeaders = [
-  "Descrição",
-  "Categoria",
-  "Tipo",
-  "Recorrência",
-  "Situação",
-  "Vencimento",
-  "Pago em",
-  "Forma de pagamento",
-  "Valor",
-  "Cliente",
-  "Empresa",
-  "De quem é",
-  "Quem reembolsa",
-  "Pagamento automático",
-  "Nota fiscal",
-  "Comprovante",
-  "Observações",
-] as const;
+export const expenseExportColumns = [
+  { header: "Vencimento", width: 12 },
+  { header: "Situação", width: 11 },
+  { header: "Descrição", width: 36 },
+  { header: "Categoria", width: 20 },
+  { header: "Valor", width: 15 },
+  { header: "Tipo", width: 10 },
+  { header: "Recorrência", width: 12 },
+  { header: "Pago em", width: 12 },
+  { header: "Forma de pagamento", width: 18 },
+  { header: "Cliente", width: 26 },
+  { header: "Empresa", width: 22 },
+  { header: "De quem é", width: 14 },
+  { header: "Quem reembolsa", width: 20 },
+  { header: "Pagamento automático", width: 12 },
+  { header: "Nota fiscal", width: 11 },
+  { header: "Comprovante", width: 12 },
+  { header: "Observações", width: 40 },
+] as const satisfies readonly SheetColumn[];
+
+export const chargeCsvHeaders = chargeExportColumns.map((column) => column.header);
+export const expenseCsvHeaders = expenseExportColumns.map((column) => column.header);
 
 const chargeStatusLabels: Record<string, string> = {
   cancelled: "Cancelada",
@@ -108,48 +120,77 @@ function openStatusLabel(status: string, dueDate: string | null, today: string) 
   return chargeStatusLabels[status] ?? status;
 }
 
-export function chargeCsvRow(charge: ChargeCsvSource, timeZone: string, today: string) {
+const text = (value: string | null | undefined): SheetCell => ({
+  kind: "text",
+  value: value ?? "",
+});
+const money = (value: Money): SheetCell => ({ kind: "money", cents: persistedToCents(value) });
+const date = (iso: string | null | undefined): SheetCell => ({ kind: "date", iso: iso ?? null });
+/** Instante (pagamento, cancelamento) como o dia em que aconteceu no fuso do workspace. */
+const instantDate = (value: string | null, timeZone: string): SheetCell =>
+  date(value ? isoDateOfInstant(value, timeZone) : null);
+
+export function chargeExportRow(charge: ChargeCsvSource, timeZone: string, today: string) {
   return [
-    charge.clients?.name ?? "",
-    charge.client_entities?.display_name ?? "",
-    charge.description,
-    openStatusLabel(charge.status, charge.due_date, today),
-    csvDate(charge.due_date),
-    csvInstantDate(charge.paid_at, timeZone),
-    csvInstantDate(charge.cancelled_at, timeZone),
-    charge.payment_method ?? "",
-    csvCents(ownRevenueCents(charge)),
-    csvMoney(charge.media_budget),
-    csvMoney(charge.additional_fee),
-    yesNo(charge.additional_fee_is_revenue !== false),
-    csvMoney(charge.gross_total),
-    hasDocument(charge.fiscal_documents, "invoice"),
-    hasDocument(charge.fiscal_documents, "payment_proof"),
-    charge.delay_reason ?? "",
-    charge.cancel_reason ?? "",
-    charge.notes ?? "",
-  ];
+    date(charge.due_date),
+    text(openStatusLabel(charge.status, charge.due_date, today)),
+    text(charge.clients?.name),
+    text(charge.client_entities?.display_name),
+    text(charge.description),
+    money(charge.gross_total),
+    { kind: "money", cents: ownRevenueCents(charge) },
+    money(charge.media_budget),
+    money(charge.additional_fee),
+    text(yesNo(charge.additional_fee_is_revenue !== false)),
+    instantDate(charge.paid_at, timeZone),
+    text(charge.payment_method),
+    instantDate(charge.cancelled_at, timeZone),
+    text(hasDocument(charge.fiscal_documents, "invoice")),
+    text(hasDocument(charge.fiscal_documents, "payment_proof")),
+    text(charge.delay_reason),
+    text(charge.cancel_reason),
+    text(charge.notes),
+  ] satisfies SheetCell[];
+}
+
+export function expenseExportRow(expense: ExpenseCsvSource, timeZone: string, today: string) {
+  return [
+    date(expense.due_date),
+    text(openStatusLabel(expense.status, expense.due_date, today)),
+    text(expense.description),
+    text(expenseCategoryLabel(expense.category)),
+    money(expense.amount),
+    text(expense.expense_type === "fixed" ? "Fixa" : "Variável"),
+    // Mesma regra da coluna "Tipo" da lista: mensal só quando faz parte de uma recorrência.
+    text(
+      expense.recurrence_group_id && expense.recurrence_frequency === "monthly"
+        ? "Mensal"
+        : "Avulsa",
+    ),
+    instantDate(expense.paid_at, timeZone),
+    text(expense.payment_method),
+    text(expense.clients?.name),
+    text(expense.client_entities?.display_name),
+    text(expenseScopeLabel(expense.expense_scope)),
+    text(expense.reimbursed_by),
+    text(yesNo(expense.auto_pay)),
+    text(hasDocument(expense.fiscal_documents, "invoice")),
+    text(hasDocument(expense.fiscal_documents, "payment_proof")),
+    text(expense.notes),
+  ] satisfies SheetCell[];
+}
+
+/** A mesma célula no CSV: valor "1234,50" (a planilha soma) e data DD/MM/AAAA. */
+export function csvValue(cell: SheetCell) {
+  if (cell.kind === "money") return cell.cents === null ? "" : csvCents(cell.cents);
+  if (cell.kind === "date") return csvDate(cell.iso);
+  return cell.value;
+}
+
+export function chargeCsvRow(charge: ChargeCsvSource, timeZone: string, today: string) {
+  return chargeExportRow(charge, timeZone, today).map(csvValue);
 }
 
 export function expenseCsvRow(expense: ExpenseCsvSource, timeZone: string, today: string) {
-  return [
-    expense.description,
-    expenseCategoryLabel(expense.category),
-    expense.expense_type === "fixed" ? "Fixa" : "Variável",
-    // Mesma regra da coluna "Tipo" da lista: mensal só quando faz parte de uma recorrência.
-    expense.recurrence_group_id && expense.recurrence_frequency === "monthly" ? "Mensal" : "Avulsa",
-    openStatusLabel(expense.status, expense.due_date, today),
-    csvDate(expense.due_date),
-    csvInstantDate(expense.paid_at, timeZone),
-    expense.payment_method ?? "",
-    csvMoney(expense.amount),
-    expense.clients?.name ?? "",
-    expense.client_entities?.display_name ?? "",
-    expenseScopeLabel(expense.expense_scope),
-    expense.reimbursed_by ?? "",
-    expense.auto_pay ? "Sim" : "Não",
-    hasDocument(expense.fiscal_documents, "invoice"),
-    hasDocument(expense.fiscal_documents, "payment_proof"),
-    expense.notes ?? "",
-  ];
+  return expenseExportRow(expense, timeZone, today).map(csvValue);
 }

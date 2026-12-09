@@ -94,14 +94,15 @@ test.describe("modo visitante", () => {
     const shown = await rows.count();
 
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("link", { name: "Exportar CSV" }).click();
+    await page.getByRole("button", { name: "Exportar" }).click();
+    await page.getByRole("menuitem", { name: /CSV \(\.csv\)/ }).click();
     const download = await downloadPromise;
     expect(download.url()).toMatch(/\/cobrancas\/exportar\.csv\?state=paid&from=/);
     expect(download.suggestedFilename()).toMatch(/^cobrancas-\d{4}-\d{2}-\d{2}\.csv$/);
 
     const content = readFileSync(await download.path(), "utf8");
     const lines = content.split("\r\n");
-    expect(lines[0]).toMatch(/^\uFEFF"Cliente";"Empresa";"Descrição";"Situação"/);
+    expect(lines[0]).toMatch(/^\uFEFF"Vencimento";"Situação";"Cliente";"Empresa";"Descrição"/);
     expect(lines).toHaveLength(shown + 1);
     expect(lines.slice(1).every((line) => line.includes('"Paga"'))).toBe(true);
   });
@@ -109,14 +110,40 @@ test.describe("modo visitante", () => {
   test("exporta as despesas em CSV a partir da lista", async ({ page }) => {
     await page.goto("/despesas?state=pending");
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("link", { name: "Exportar CSV" }).click();
+    await page.getByRole("button", { name: "Exportar" }).click();
+    await page.getByRole("menuitem", { name: /CSV \(\.csv\)/ }).click();
     const download = await downloadPromise;
     expect(download.url()).toMatch(/\/despesas\/exportar\.csv\?state=pending$/);
 
     const lines = readFileSync(await download.path(), "utf8").split("\r\n");
-    expect(lines[0]).toMatch(/^\uFEFF"Descrição";"Categoria";"Tipo";"Recorrência";"Situação"/);
+    expect(lines[0]).toMatch(/^\uFEFF"Vencimento";"Situação";"Descrição";"Categoria";"Valor"/);
     expect(lines.length).toBeGreaterThan(1);
     expect(lines.slice(1).some((line) => line.includes('"Paga"'))).toBe(false);
+  });
+
+  test("exporta as cobranças em planilha do Excel com os filtros da tela", async ({ page }) => {
+    await page.goto("/cobrancas?state=pending");
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Exportar" }).click();
+    await page.getByRole("menuitem", { name: /Planilha do Excel/ }).click();
+    const download = await downloadPromise;
+    expect(download.url()).toMatch(/\/cobrancas\/exportar\.xlsx\?state=pending$/);
+    expect(download.suggestedFilename()).toMatch(/^cobrancas-\d{4}-\d{2}-\d{2}\.xlsx$/);
+    // Assinatura do ZIP: o arquivo é uma planilha de verdade, não um CSV renomeado.
+    expect(
+      readFileSync(await download.path())
+        .subarray(0, 2)
+        .toString(),
+    ).toBe("PK");
+  });
+
+  test("as ações do topo de Cobranças não estouram a largura do celular", async ({ page }) => {
+    await page.setViewportSize({ height: 900, width: 360 });
+    await page.goto("/cobrancas");
+    await expect(page.getByRole("button", { name: "Exportar" })).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+      .toBe(true);
   });
 
   test("as ações do topo de Alertas não estouram a largura do celular", async ({ page }) => {

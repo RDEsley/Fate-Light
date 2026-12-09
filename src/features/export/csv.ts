@@ -1,4 +1,4 @@
-import { formatDatePtBr, isoDateOfInstant } from "@/features/mvp/format";
+import { formatDatePtBr } from "@/features/mvp/format";
 import { persistedToCents } from "@/features/mvp/money";
 
 /**
@@ -39,11 +39,6 @@ export function csvCents(cents: number) {
 /** Data `YYYY-MM-DD` em DD/MM/AAAA; vazio quando não há data. */
 export function csvDate(value: string | null | undefined) {
   return value ? formatDatePtBr(value) : "";
-}
-
-/** Instante (pagamento, cancelamento) como o dia em que aconteceu no fuso do workspace. */
-export function csvInstantDate(value: string | null | undefined, timeZone: string) {
-  return value ? formatDatePtBr(isoDateOfInstant(value, timeZone)) : "";
 }
 
 export function csvResponse(content: string, filename: string) {

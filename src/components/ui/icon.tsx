@@ -52,6 +52,7 @@ export type IconName =
   | "sparkles"
   | "stop"
   | "swap"
+  | "table"
   | "tag"
   | "thumbs-down"
   | "thumbs-up"
@@ -108,6 +109,7 @@ export function Icon({ className = "size-5", name, ...properties }: IconProps) {
         <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
       </>
     ),
+    table: <path d="M4 5h16v14H4V5Zm0 5h16M4 14.5h16M10 5v14" />,
     file: <path d="M6 2h8l4 4v16H6V2Zm8 0v5h5M9 12h6m-6 4h6" />,
     filter: <path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z" />,
     globe: (
