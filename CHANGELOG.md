@@ -5,6 +5,8 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-12-08
+
 ### Added
 
 - Cobrar pelo WhatsApp sem a API da Meta: botão "Cobrar" nas cobranças pendentes (lista e ficha do
