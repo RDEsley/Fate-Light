@@ -866,6 +866,7 @@ export async function createExpense(_state: ActionState, formData: FormData): Pr
     enableRecurrence: formData.get("enableRecurrence") === "on",
     expenseType: formData.get("expenseType"),
     notes: formData.get("notes"),
+    recurrenceFrequency: formData.get("recurrenceFrequency") || undefined,
     status: formData.get("status"),
     ...readExpenseOwnership(formData),
   });
@@ -907,6 +908,9 @@ export async function createExpense(_state: ActionState, formData: FormData): Pr
       p_expense_scope: values.data.expenseScope,
       p_expense_type: values.data.expenseType,
       p_notes: optional(values.data.notes) ?? undefined,
+      // Mensal fica implícita: a chamada continua igual à de antes da opção de frequência.
+      p_recurrence_frequency:
+        values.data.recurrenceFrequency === "monthly" ? undefined : values.data.recurrenceFrequency,
       p_reimbursed_by: reimbursedBy ?? undefined,
       p_status: values.data.status,
     });

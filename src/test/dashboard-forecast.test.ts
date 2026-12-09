@@ -169,6 +169,18 @@ describe("previsão de caixa", () => {
     expect(months["2027-02-01"]).toMatchObject({ projectedExpenseCents: 20000 });
   });
 
+  it("projeta a despesa bimestral no intervalo dela, não todo mês", () => {
+    const forecast = cashForecast({
+      charges: [],
+      expenses: [expense({ due_date: "2026-11-15", recurrence_frequency: "bimonthly" })],
+      services: [],
+      today,
+    });
+    const months = byMonth(forecast);
+    expect(months["2027-01-01"]).toMatchObject({ projectedExpenseCents: 20000 });
+    expect(months["2027-02-01"]).toMatchObject({ projectedExpenseCents: 0 });
+  });
+
   it("fecha o saldo do mês em centavos", () => {
     const forecast = cashForecast({
       charges: [pendingCharge({ company_revenue: "0.30", due_date: "2026-12-20" })],

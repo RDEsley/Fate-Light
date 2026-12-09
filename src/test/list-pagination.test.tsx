@@ -73,7 +73,7 @@ describe("esconder valores na agenda do painel", () => {
             deadline: { label: "Em 3 dias", tone: "warning" },
             href: "/dominios",
             id: "domain-1",
-            monthly: false,
+            recurring: false,
             notes: null,
             owner: null,
             recordId: null,

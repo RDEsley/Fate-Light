@@ -14,21 +14,21 @@ import { paymentMethodOptions } from "@/features/mvp/payment-methods";
 
 /**
  * Baixa de despesa em um diálogo curto, igual ao de receber cobrança: confirma o valor,
- * avisa quando a série mensal vai agendar a próxima, pergunta a forma e o dia do pagamento e aceita a
+ * avisa quando a série vai agendar a próxima, pergunta a forma e o dia do pagamento e aceita a
  * nota fiscal junto, para ela não depender de uma segunda visita a Despesas.
  */
 export function SettleExpenseButton({
   amountLabel,
   description,
   expenseId,
-  monthly,
+  recurring,
   returnTo,
 }: {
   amountLabel: string;
   description: string;
   expenseId: string;
-  /** Série mensal ativa: pagar já cria a próxima ocorrência. */
-  monthly: boolean;
+  /** Série ativa: pagar já cria a próxima ocorrência. */
+  recurring: boolean;
   returnTo?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -46,8 +46,8 @@ export function SettleExpenseButton({
       </button>
       <Modal
         description={
-          monthly
-            ? `${amountLabel} · ao pagar, a próxima ocorrência mensal é criada automaticamente.`
+          recurring
+            ? `${amountLabel} · ao pagar, a próxima ocorrência é criada automaticamente.`
             : `${amountLabel} · confirme quando o pagamento saiu.`
         }
         icon="wallet"

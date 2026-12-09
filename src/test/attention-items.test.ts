@@ -223,7 +223,7 @@ describe("central de alertas", () => {
       ]),
     );
     const monthly = attention.items.find((item) => item.id === "expense-e1");
-    expect(monthly).toMatchObject({ monthly: true, owner: "Padaria Sol · Loja" });
+    expect(monthly).toMatchObject({ recurring: true, owner: "Padaria Sol · Loja" });
     expect(attention.items.find((item) => item.id === "expense-e2")?.owner).toBeNull();
     expect(attention.total).toBe(8);
   });
