@@ -13,6 +13,7 @@ import {
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { ClientEntityOption, ClientOption } from "@/components/ui/form-controls";
 import { Icon } from "@/components/ui/icon";
+import { Money } from "@/components/ui/money";
 import { RecordCell, RecordRow, type RecordTone } from "@/components/ui/record-row";
 import { expiryLabel, formatCurrency, formatDatePtBr, looksLikeHost } from "@/features/mvp/format";
 import { addBillingPeriod } from "@/features/mvp/recurrence";
@@ -97,6 +98,7 @@ export function DomainCard({
   return (
     <RecordRow
       amount={domain.cost === null ? "—" : formatCurrency(domain.cost)}
+      amountIsMoney={domain.cost !== null}
       cells={
         <>
           <RecordCell label="Expira em">{formatDatePtBr(domain.expiresOn)}</RecordCell>
@@ -157,7 +159,7 @@ export function DomainCard({
         </div>
         <div>
           <dt>Custo</dt>
-          <dd>{domain.cost === null ? "Não informado" : formatCurrency(domain.cost)}</dd>
+          <dd>{domain.cost === null ? "Não informado" : <Money value={domain.cost} />}</dd>
         </div>
       </dl>
       {domain.notes ? <p className="service-note">{domain.notes}</p> : null}

@@ -2,9 +2,9 @@
 
 import { useState, type ReactNode } from "react";
 
+import { Money } from "@/components/ui/money";
 import { Icon } from "@/components/ui/icon";
 import { RecordList } from "@/components/ui/record-row";
-import { formatCurrency } from "@/features/mvp/format";
 
 export type ChargeHistoryEntry = {
   id: string;
@@ -101,7 +101,10 @@ export function ClientChargeHistory({
           </RecordList>
           <p className="text-muted mt-3 text-sm" role="status">
             {visible.length} {visible.length === 1 ? "cobrança" : "cobranças"} neste recorte ·
-            recebido <strong className="text-foreground">{formatCurrency(received)}</strong>
+            recebido{" "}
+            <strong className="text-foreground">
+              <Money value={received} />
+            </strong>
             {hidden ? ` · ${hidden} mais antigas não listadas` : ""}
           </p>
         </>

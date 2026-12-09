@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { Money } from "@/components/ui/money";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Icon } from "@/components/ui/icon";
 import { clientEntityTypeLabel } from "@/features/clients/entity-schemas";
-import { formatCurrency } from "@/features/mvp/format";
 
 import { archiveClientEntity, restoreClientEntity } from "./entity-actions";
 import { ClientEntityForm, type ClientEntityValues } from "./entity-form";
@@ -70,7 +70,7 @@ export function ClientEntityCard({
         ) : null}
         {entity.paidRevenue > 0 ? (
           <span className="is-positive" title="Receita própria já recebida nesta empresa/marca">
-            <Icon name="wallet" /> {formatCurrency(entity.paidRevenue)}
+            <Icon name="wallet" /> <Money value={entity.paidRevenue} />
           </span>
         ) : null}
       </div>

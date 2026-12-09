@@ -112,7 +112,10 @@ describe("resumo de vencimentos", () => {
         },
       }),
     );
-    expect(screen.getByText(/receita R\$\s1\.500,00/)).toBeInTheDocument();
-    expect(screen.getAllByText(/^receita/)).toHaveLength(1);
+    const notes = document.querySelectorAll(".stat-strip__note");
+    expect(notes).toHaveLength(1);
+    expect(notes[0]?.textContent).toMatch(/^receita R\$\s1\.500,00$/);
+    // O valor some com "Esconder valores"; a palavra "receita" continua.
+    expect(notes[0]?.querySelector("[data-financial-value]")?.textContent).toMatch(/1\.500,00/);
   });
 });
