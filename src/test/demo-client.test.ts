@@ -268,7 +268,8 @@ describe("demo client — leitura", () => {
         p_workspace_id: demoWorkspaceId,
       })
       .maybeSingle();
-    expect(domains).toEqual({ active_cost: 179.9, due_this_week: 1, due_today: 0, overdue: 1 });
+    // Inclui o domínio da própria empresa, que não tem cliente.
+    expect(domains).toEqual({ active_cost: 249.9, due_this_week: 1, due_today: 0, overdue: 1 });
 
     const lifecycle = await client.rpc("get_current_account_lifecycle_requests");
     expect(lifecycle).toMatchObject({ data: [], error: null });

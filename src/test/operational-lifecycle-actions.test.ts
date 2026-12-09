@@ -547,4 +547,53 @@ describe("operational lifecycle actions", () => {
       "REDIRECT:/dominios?status=domain-renew-stale",
     );
   });
+
+  it("renova por vários anos e lança a despesa só quando pedido", async () => {
+    lifecycleMocks.chain.maybeSingle.mockResolvedValue({
+      data: {
+        client_entity_id: null,
+        client_id: clientId,
+        cost: "39.90",
+        domain: "exemplo.com.br",
+        id: recordId,
+      },
+      error: null,
+    });
+    lifecycleMocks.chain.insert.mockReturnValue(lifecycleMocks.chain);
+    const formData = new FormData();
+    formData.set("id", recordId);
+    formData.set("expiresOn", "2027-03-10");
+    formData.set("years", "3");
+
+    await expect(renewDomain(formData)).rejects.toThrow(
+      `REDIRECT:/dominios?focus=${recordId}&status=domain-renewed`,
+    );
+    expect(lifecycleMocks.chain.update).toHaveBeenCalledWith({ expires_on: "2030-03-10" });
+    expect(lifecycleMocks.chain.insert).not.toHaveBeenCalled();
+
+    formData.set("registerExpense", "on");
+    await expect(renewDomain(formData)).rejects.toThrow(
+      `REDIRECT:/dominios?focus=${recordId}&status=domain-renewed-with-expense`,
+    );
+    expect(lifecycleMocks.chain.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        amount: 119.7,
+        category: "domains",
+        client_id: clientId,
+        description: "Renovação de exemplo.com.br (3 anos)",
+        expense_scope: "company",
+        status: "paid",
+      }),
+    );
+  });
+
+  it("recusa um número de anos fora das opções", async () => {
+    const formData = new FormData();
+    formData.set("id", recordId);
+    formData.set("expiresOn", "2027-03-10");
+    formData.set("years", "40");
+
+    await expect(renewDomain(formData)).rejects.toThrow("REDIRECT:/dominios?status=error");
+    expect(lifecycleMocks.chain.update).not.toHaveBeenCalled();
+  });
 });

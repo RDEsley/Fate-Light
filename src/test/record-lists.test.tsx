@@ -33,6 +33,8 @@ import { DomainCard } from "@/app/dominios/domain-card";
 import { ChoiceChips } from "@/components/ui/choice-chips";
 import { RecordCell, RecordGroup, RecordList, RecordRow } from "@/components/ui/record-row";
 
+vi.mock("@/app/_actions/domain-lookup", () => ({ lookupDomainRegistration: vi.fn() }));
+
 const today = "2026-10-08";
 const clientId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
@@ -485,7 +487,7 @@ describe("domain row", () => {
       "href",
       "https://registro.br",
     );
-    for (const name of ["Editar", "Renovado por 1 ano", "Parar de acompanhar", "Excluir"]) {
+    for (const name of ["Editar", "Registrar renovação", "Parar de acompanhar", "Excluir"]) {
       expect(screen.getByRole("button", { name })).toBeInTheDocument();
     }
   });
@@ -506,6 +508,23 @@ describe("domain row", () => {
     expect(screen.getByText("Cancelado")).toHaveClass("charge-status--cancelled");
     expect(screen.getByRole("button", { name: "Voltar a acompanhar" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Parar de acompanhar" })).not.toBeInTheDocument();
+  });
+
+  it("mostra o domínio da empresa sem cliente e quanto falta para vencer", () => {
+    render(
+      <DomainCard
+        cancelled={false}
+        clientName={null}
+        clients={[]}
+        defaultOpen
+        domain={{ ...domain, clientId: null }}
+        today={today}
+      />,
+    );
+
+    expect(screen.getByText("Domínio da empresa")).toBeInTheDocument();
+    expect(screen.getByText(/^em \d+ dias$/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /ver cliente/i })).not.toBeInTheDocument();
   });
 });
 

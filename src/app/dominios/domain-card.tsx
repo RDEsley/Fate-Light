@@ -3,22 +3,18 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import {
-  cancelDomain,
-  deleteDomain,
-  reactivateDomain,
-  renewDomain,
-  updateDomain,
-} from "@/app/_actions/mvp";
+import { cancelDomain, deleteDomain, reactivateDomain, updateDomain } from "@/app/_actions/mvp";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { ClientEntityOption, ClientOption } from "@/components/ui/form-controls";
 import { Icon } from "@/components/ui/icon";
 import { Money } from "@/components/ui/money";
 import { RecordCell, RecordRow, type RecordTone } from "@/components/ui/record-row";
-import { expiryLabel, formatCurrency, formatDatePtBr, looksLikeHost } from "@/features/mvp/format";
-import { addBillingPeriod } from "@/features/mvp/recurrence";
+import { domainExpiry } from "@/features/domains/domain-status";
+import { formatCurrency, formatDatePtBr, looksLikeHost } from "@/features/mvp/format";
+import { persistedToCents } from "@/features/mvp/money";
 
 import { DomainForm, type DomainValues } from "./domain-form";
+import { DomainRenewDialog } from "./domain-renew-dialog";
 
 /** Colunas da lista de domínios em tela larga; a lista e as linhas usam a mesma medida. */
 export const domainColumns = "minmax(0, 1fr) 7rem 6.5rem 10.5rem 7rem 2.25rem 1rem";
@@ -61,7 +57,8 @@ export function DomainCard({
   today,
 }: {
   cancelled: boolean;
-  clientName: string;
+  /** Nulo quando o domínio é da própria empresa. */
+  clientName: string | null;
   clients: (ClientOption & { website?: string | null })[];
   defaultOpen?: boolean;
   domain: DomainValues;
@@ -70,7 +67,7 @@ export function DomainCard({
   today: string;
 }) {
   const [editing, setEditing] = useState(false);
-  const expiry = expiryLabel(domain.expiresOn, today);
+  const expiry = domainExpiry(domain.expiresOn, today, domain.autoRenew);
 
   if (editing) {
     return (
@@ -101,7 +98,13 @@ export function DomainCard({
       amountIsMoney={domain.cost !== null}
       cells={
         <>
-          <RecordCell label="Expira em">{formatDatePtBr(domain.expiresOn)}</RecordCell>
+          <RecordCell
+            label="Expira em"
+            note={cancelled ? undefined : expiry.note}
+            noteTone={expiry.tone === "danger" ? "negative" : "muted"}
+          >
+            {formatDatePtBr(domain.expiresOn)}
+          </RecordCell>
           <RecordCell label="Renovação">{domain.autoRenew ? "Automática" : "Manual"}</RecordCell>
         </>
       }
@@ -127,7 +130,9 @@ export function DomainCard({
           </span>
         )
       }
-      subtitle={[clientName, entityName].filter(Boolean).join(" · ")}
+      subtitle={
+        clientName ? [clientName, entityName].filter(Boolean).join(" · ") : "Domínio da empresa"
+      }
       title={domain.domain}
       tone={cancelled ? "muted" : (rowTones[expiry.tone] ?? "neutral")}
     >
@@ -165,27 +170,21 @@ export function DomainCard({
       {domain.notes ? <p className="service-note">{domain.notes}</p> : null}
 
       <div className="record-actions">
-        <Link className="service-action" href={`/clientes/${domain.clientId}`}>
-          <Icon className="size-4" name="user" /> Ver cliente
-        </Link>
+        {domain.clientId ? (
+          <Link className="service-action" href={`/clientes/${domain.clientId}`}>
+            <Icon className="size-4" name="user" /> Ver cliente
+          </Link>
+        ) : null}
         <button className="service-action" onClick={() => setEditing(true)} type="button">
           <Icon className="size-4" name="edit" /> Editar
         </button>
         {!cancelled ? (
-          <form action={renewDomain}>
-            <input name="id" type="hidden" value={domain.id} />
-            <input name="expiresOn" type="hidden" value={domain.expiresOn} />
-            <ConfirmDialog
-              className="service-action"
-              confirmLabel="Registrar renovação"
-              confirmation={`O vencimento passa de ${formatDatePtBr(domain.expiresOn)} para ${formatDatePtBr(addBillingPeriod(domain.expiresOn, "annual"))} e os alertas acompanham a nova data.`}
-              icon="refresh"
-              label="Renovado por 1 ano"
-              title={`Registrar a renovação de ${domain.domain}`}
-              tone="default"
-              triggerIcon="refresh"
-            />
-          </form>
+          <DomainRenewDialog
+            costCents={persistedToCents(domain.cost)}
+            domain={domain.domain}
+            expiresOn={domain.expiresOn}
+            id={domain.id}
+          />
         ) : null}
         {!cancelled ? (
           <form action={cancelDomain}>

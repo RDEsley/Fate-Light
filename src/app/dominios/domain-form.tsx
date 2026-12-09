@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useTransition } from "react";
 
+import { lookupDomainRegistration } from "@/app/_actions/domain-lookup";
 import { SubmitButton } from "@/app/_components/submit-button";
 import { FormActions, TextField, ToggleCard } from "@/components/ui/field";
 import { Form } from "@/components/ui/form";
@@ -13,13 +14,17 @@ import {
   type ClientOption,
 } from "@/components/ui/form-controls";
 import { FormMore } from "@/components/ui/form-panel";
+import { Icon } from "@/components/ui/icon";
 import { MoneyField } from "@/components/ui/money-field";
+import { pushToast } from "@/components/ui/toast-store";
+import { formatDatePtBr } from "@/features/mvp/format";
 import { initialActionState, submittedValues, type ActionState } from "@/lib/forms/action-state";
 
 export type DomainValues = {
   autoRenew: boolean;
   clientEntityId: string | null;
-  clientId: string;
+  /** Nulo quando o domínio é da própria empresa. */
+  clientId: string | null;
   cost: number | null;
   domain: string;
   expiresOn: string;
@@ -32,7 +37,9 @@ export type DomainValues = {
 /**
  * Formulário de domínio usado tanto na criação quanto na edição. Ao escolher o cliente,
  * o que já está cadastrado nele (site e responsável) é sugerido: redigitar dado que o
- * sistema já tem é a parte mais chata de acompanhar domínio.
+ * sistema já tem é a parte mais chata de acompanhar domínio. "Buscar no registro" lê a data
+ * de expiração e o registrador no RDAP público, para não depender de abrir o painel do
+ * registrador só para copiar uma data.
  */
 export function DomainForm({
   action,
@@ -54,6 +61,39 @@ export function DomainForm({
   const [domainName, setDomainName] = useState(domain?.domain ?? "");
   const [responsibility, setResponsibility] = useState(domain?.paymentResponsibility ?? "");
   const [suggestion, setSuggestion] = useState<string | null>(null);
+  // Os campos de data e registrador não são controlados: a busca os remonta com o valor novo.
+  const [lookup, setLookup] = useState<{
+    expiresOn: string | null;
+    registrar: string | null;
+    round: number;
+  }>({ expiresOn: null, registrar: null, round: 0 });
+  const [searching, startSearch] = useTransition();
+
+  const searchRegistry = () => {
+    if (!domainName.trim()) {
+      pushToast({ message: "Digite o domínio antes de buscar no registro.", tone: "warning" });
+      return;
+    }
+    startSearch(async () => {
+      const result = await lookupDomainRegistration(domainName);
+      if (result.status === "failed") {
+        pushToast({ message: result.message, tone: "warning" });
+        return;
+      }
+      setLookup((current) => ({
+        expiresOn: result.expiresOn ?? current.expiresOn,
+        registrar: result.registrar ?? current.registrar,
+        round: current.round + 1,
+      }));
+      const found = [
+        result.expiresOn ? `expira em ${formatDatePtBr(result.expiresOn)}` : null,
+        result.registrar ? `registrador ${result.registrar}` : null,
+      ]
+        .filter(Boolean)
+        .join(", ");
+      pushToast({ message: `Dados do registro preenchidos: ${found}. Confira antes de salvar.` });
+    });
+  };
   const hasEntities = Boolean(clientId) && entities.some((entity) => entity.clientId === clientId);
 
   const applyClient = (client: ClientOption | null) => {
@@ -77,8 +117,10 @@ export function DomainForm({
           className="lg:col-span-6"
           clients={clients}
           defaultFilter="all"
-          defaultValue={domain?.clientId}
+          defaultValue={domain?.clientId ?? ""}
+          hint="Deixe em branco quando o domínio é da própria empresa, como o seu site."
           onSelect={applyClient}
+          optional
         />
         <TextField
           className="lg:col-span-6"
@@ -94,7 +136,17 @@ export function DomainForm({
               >
                 Usar o site cadastrado no cliente: {suggestion}
               </button>
-            ) : undefined
+            ) : (
+              <button
+                className="inline-flex items-center gap-1 text-left font-semibold underline underline-offset-2 disabled:opacity-60"
+                disabled={searching}
+                onClick={searchRegistry}
+                type="button"
+              >
+                <Icon className="size-3.5" name="search" />
+                {searching ? "Buscando no registro…" : "Buscar data e registrador no registro"}
+              </button>
+            )
           }
           label="Domínio"
           maxLength={253}
@@ -106,7 +158,8 @@ export function DomainForm({
         />
         <DateField
           className="lg:col-span-4"
-          defaultValue={domain?.expiresOn}
+          defaultValue={lookup.expiresOn ?? domain?.expiresOn}
+          key={`expires-${lookup.round}`}
           label="Data de expiração"
           name="expiresOn"
           required
@@ -138,7 +191,8 @@ export function DomainForm({
       >
         <div className="form-grid sm:grid-cols-2">
           <TextField
-            defaultValue={sent.text("registrar", domain?.registrar ?? "")}
+            defaultValue={lookup.registrar ?? sent.text("registrar", domain?.registrar ?? "")}
+            key={`registrar-${lookup.round}`}
             hint="Cole o link do painel para abrir a renovação com um clique."
             label="Registrador"
             maxLength={120}
