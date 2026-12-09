@@ -183,12 +183,14 @@ test.describe("modo visitante", () => {
 
   test("o servidor recusa a ação mesmo quando o navegador é contornado", async ({ page }) => {
     await page.goto("/clientes/novo");
-    await page.getByLabel("Nome", { exact: true }).fill("Cliente do visitante");
+    await page
+      .getByLabel("Nome da empresa ou do cliente", { exact: true })
+      .fill("Cliente do visitante");
     // `form.submit()` não dispara o evento que o guarda do navegador intercepta: o
     // formulário vai direto ao servidor, como faria alguém sem JavaScript.
     await page
       .locator("form")
-      .filter({ has: page.getByLabel("Nome", { exact: true }) })
+      .filter({ has: page.getByLabel("Nome da empresa ou do cliente", { exact: true }) })
       .evaluate((form: HTMLFormElement) => form.submit());
 
     await expect(page).toHaveURL(/\/login\?status=guest$/, { timeout: 15_000 });

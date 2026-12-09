@@ -137,7 +137,7 @@ export function ClientForm({ action, cancelHref, clientId, submitLabel, values }
           <TextField
             className="lg:col-span-5"
             defaultValue={sent.text("name", values?.name ?? "")}
-            label="Nome"
+            label="Nome da empresa ou do cliente"
             maxLength={160}
             minLength={2}
             autoComplete="off"

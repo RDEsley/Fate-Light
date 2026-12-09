@@ -155,7 +155,7 @@ test.describe("authenticated MVP journey", () => {
     await page.getByRole("button", { name: /pular tutorial/i }).click();
 
     await page.getByRole("link", { name: "Novo cliente" }).click();
-    await page.getByLabel("Nome", { exact: true }).fill("Cliente MVP");
+    await page.getByLabel("Nome da empresa ou do cliente", { exact: true }).fill("Cliente MVP");
     await page.getByLabel(/razão social ou nome fantasia/i).fill("Empresa Cliente MVP");
     await page.getByLabel(/e-mail opcional/i).fill("cliente-mvp@example.test");
     await page.getByLabel(/telefone opcional/i).fill("81999999999");
