@@ -250,22 +250,29 @@ export const getAttentionItems = cache(async function getAttentionItems(
             ? `Despesa vence hoje: ${expense.description}`
             : `Despesa próxima: ${expense.description}`,
     })),
-    ...(domains ?? []).map((domain) => ({
-      date: domain.expires_on,
-      href: `/dominios?focus=${domain.id}` as Route,
-      id: `domain-${domain.id}`,
-      meta: `${ownerLabel(domain.clients?.name, domain.client_entities?.display_name)} · ${formatDatePtBr(domain.expires_on)}`,
-      owner: ownerLabel(domain.clients?.name, domain.client_entities?.display_name),
-      severity: domain.expires_on <= today ? ("danger" as const) : ("warning" as const),
-      source: "domain" as const,
-      subject: domain.domain,
-      title:
-        domain.expires_on < today
-          ? `Domínio expirado: ${domain.domain}`
-          : domain.expires_on === today
-            ? `Domínio expira hoje: ${domain.domain}`
-            : `Domínio ${dueLabel(domain.expires_on, today)}: ${domain.domain}`,
-    })),
+    ...(domains ?? []).map((domain) => {
+      // Sem cliente, o domínio é da própria empresa (o site, um domínio reservado).
+      const owner = ownerLabel(
+        domain.clients?.name ?? "Domínio da empresa",
+        domain.client_entities?.display_name,
+      );
+      return {
+        date: domain.expires_on,
+        href: `/dominios?focus=${domain.id}` as Route,
+        id: `domain-${domain.id}`,
+        meta: `${owner} · ${formatDatePtBr(domain.expires_on)}`,
+        owner,
+        severity: domain.expires_on <= today ? ("danger" as const) : ("warning" as const),
+        source: "domain" as const,
+        subject: domain.domain,
+        title:
+          domain.expires_on < today
+            ? `Domínio expirado: ${domain.domain}`
+            : domain.expires_on === today
+              ? `Domínio expira hoje: ${domain.domain}`
+              : `Domínio ${dueLabel(domain.expires_on, today)}: ${domain.domain}`,
+      };
+    }),
     ...(adjustments ?? []).map((service) => ({
       date: service.next_adjustment_date!,
       // Leva ao cartão do serviço que vence o reajuste, não à ficha inteira.

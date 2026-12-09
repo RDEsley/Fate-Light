@@ -10,16 +10,19 @@ import { FormPanel } from "@/components/ui/form-panel";
 import { ListPagination } from "@/components/ui/list-pagination";
 import { Icon } from "@/components/ui/icon";
 import { CollapsibleRecordGroup } from "@/components/ui/collapsible-record-group";
+import { ExportMenu } from "@/components/ui/export-menu";
 import { RecordList } from "@/components/ui/record-row";
 import { SearchClearField } from "@/components/ui/search-clear-field";
 import { clientEntityTypeLabel } from "@/features/clients/entity-schemas";
-import { addDays, formatCurrency, isoDateInTimeZone } from "@/features/mvp/format";
+import { domainListRequest, domainSelectColumns } from "@/features/domains/domain-list-request";
 import {
-  appendIdInFilter,
-  isPageBeyondEnd,
-  textSearchParts,
-  uuidParameter,
-} from "@/features/search/list-query";
+  domainExpiringLimit,
+  domainStateFilters,
+  parseDomainState,
+} from "@/features/domains/domain-status";
+import { exportOptions } from "@/features/export/options";
+import { formatCurrency, isoDateInTimeZone } from "@/features/mvp/format";
+import { isPageBeyondEnd, uuidParameter } from "@/features/search/list-query";
 import { findRelatedRecords } from "@/features/search/related-records";
 import { preloadAttentionItems } from "@/features/alerts/attention";
 import { defaultPageSize, parsePage, parsePageSize } from "@/features/search/pagination";
@@ -30,13 +33,6 @@ import { DomainCard, domainColumnLabels, domainColumns } from "./domain-card";
 import { DomainForm } from "./domain-form";
 
 export const metadata: Metadata = { title: "Domínios" };
-
-const stateFilters = [
-  ["all", "Todos"],
-  ["expiring", "Vencendo"],
-  ["active", "Ativos"],
-  ["cancelled", "Cancelados"],
-] as const;
 
 export default async function DomainsPage({
   searchParams,
@@ -56,11 +52,8 @@ export default async function DomainsPage({
   const [parameters, context] = await Promise.all([searchParams, requireWorkspaceContext()]);
   preloadAttentionItems(context);
   const query = parameters.q?.trim().slice(0, 80) ?? "";
-  const state = stateFilters.some(([value]) => value === parameters.state)
-    ? parameters.state!
-    : "all";
+  const state = parseDomainState(parameters.state);
   const today = isoDateInTimeZone(context.workspaceTimezone);
-  const nextMonth = addDays(today, 30);
   const filteredClientId = uuidParameter(parameters.clientId);
   const filteredEntityId = uuidParameter(parameters.entity);
   const page = parsePage(parameters.page);
@@ -94,7 +87,9 @@ export default async function DomainsPage({
     ),
     context.supabase
       .rpc("domain_operational_summary", {
-        p_next_week: addDays(today, 7),
+        // A RPC chama de "semana" o limite que recebe; aqui ele é a janela de 30 dias do filtro
+        // "Vencendo", para o número do resumo e a lista contarem a mesma coisa.
+        p_next_week: domainExpiringLimit(today),
         p_today: today,
         p_workspace_id: context.workspaceId,
       })
@@ -102,35 +97,21 @@ export default async function DomainsPage({
   ]);
   const { data: summary, error: summaryError } = summaryResult;
 
-  const domainSelect =
-    "id, client_id, client_entity_id, domain, registrar, expires_on, auto_renew, cost, payment_responsibility, status, notes, clients(name), client_entities(display_name)";
-  let domainsRequest = context.supabase
-    .from("domains")
-    .select(domainSelect, { count: "exact" })
-    .eq("workspace_id", context.workspaceId)
-    // Ativos antes dos cancelados ("active" < "cancelled"), cada grupo por expiração.
-    .order("status")
-    .order("expires_on")
+  const related = await relatedRequest;
+  const domainsRequest = domainListRequest(
+    context,
+    {
+      clientId: filteredClientId,
+      entityId: filteredEntityId,
+      query,
+      related,
+      state,
+      today,
+    },
+    { count: true },
+  )
     .order("id")
     .range(firstRow, firstRow + pageSize - 1);
-  if (filteredClientId) domainsRequest = domainsRequest.eq("client_id", filteredClientId);
-  if (filteredEntityId) domainsRequest = domainsRequest.eq("client_entity_id", filteredEntityId);
-  const related = await relatedRequest;
-  if (query) {
-    const parts = textSearchParts(
-      ["domain", "registrar", "payment_responsibility", "notes"],
-      query,
-    );
-    appendIdInFilter(parts, "client_id", related.clientIds);
-    appendIdInFilter(parts, "client_entity_id", related.entityIds);
-    domainsRequest = domainsRequest.or(parts.join(","));
-  }
-  if (state === "active" || state === "cancelled") {
-    domainsRequest = domainsRequest.eq("status", state);
-  }
-  if (state === "expiring") {
-    domainsRequest = domainsRequest.eq("status", "active").lte("expires_on", nextMonth);
-  }
 
   const { data: domains, error, count } = await domainsRequest;
 
@@ -154,7 +135,7 @@ export default async function DomainsPage({
   const focused = focusId
     ? await context.supabase
         .from("domains")
-        .select(domainSelect)
+        .select(domainSelectColumns)
         .eq("workspace_id", context.workspaceId)
         .eq("id", focusId)
     : null;
@@ -165,7 +146,7 @@ export default async function DomainsPage({
   const renderDomain = (domain: (typeof rows)[number]) => (
     <DomainCard
       cancelled={domain.status === "cancelled"}
-      clientName={domain.clients?.name ?? "Cliente"}
+      clientName={domain.client_id ? (domain.clients?.name ?? "Cliente") : null}
       clients={clientOptions}
       // O alerta leva até o domínio: ele já chega aberto, com os detalhes à vista.
       defaultOpen={parameters.focus === domain.id}
@@ -192,24 +173,28 @@ export default async function DomainsPage({
   const cancelledRows = rows.filter((domain) => domain.status === "cancelled");
   const overdue = Number(summary?.overdue ?? 0);
   const dueToday = Number(summary?.due_today ?? 0);
-  const dueThisWeek = Number(summary?.due_this_week ?? 0);
+  const dueWithinMonth = Number(summary?.due_this_week ?? 0);
   const totalCost = Number(summary?.active_cost ?? 0);
-  const domainHref = (targetPage: number, targetSize = pageSize) => {
+  const listSearch = (targetPage: number, targetSize = pageSize, targetState: string = state) => {
     const next = new URLSearchParams();
     if (query) next.set("q", query);
-    if (state !== "all") next.set("state", state);
+    if (targetState !== "all") next.set("state", targetState);
     if (filteredClientId) next.set("clientId", filteredClientId);
     if (filteredEntityId) next.set("entity", filteredEntityId);
     if (targetSize !== defaultPageSize) next.set("per", String(targetSize));
     if (targetPage > 1) next.set("page", String(targetPage));
     const suffix = next.toString();
-    return ("/dominios" + (suffix ? "?" + suffix : "")) as never;
+    return suffix ? `?${suffix}` : "";
   };
+  const domainHref = (targetPage: number, targetSize = pageSize) =>
+    `/dominios${listSearch(targetPage, targetSize)}` as never;
+  const stateHref = (targetState: string) => `/dominios${listSearch(1, pageSize, targetState)}`;
 
   if (page > 1 && isPageBeyondEnd(error)) redirect(domainHref(1));
 
   return (
     <AccountShell
+      actions={<ExportMenu options={exportOptions("/dominios", listSearch(1))} />}
       description="Acompanhe expirações e responsáveis antes que um domínio fique indisponível."
       title="Domínios"
     >
@@ -221,15 +206,38 @@ export default async function DomainsPage({
           Não foi possível calcular o resumo completo dos domínios.
         </p>
       ) : null}
-      <div className="stat-strip mb-4">
-        <SummaryCard label="Vencidos" tone="negative" value={String(overdue)} />
-        <SummaryCard label="Vencem hoje" tone="warning" value={String(dueToday)} />
-        <SummaryCard label="Nesta semana" tone="warning" value={String(dueThisWeek)} />
+      {/* Os números filtram a lista: "Vencidos" abre só os vencidos, e os prazos abrem
+          "Vencendo", que mostra tudo o que pede renovação nos próximos 30 dias. */}
+      <nav aria-label="Resumo dos domínios" className="stat-strip mb-4">
+        <SummaryCard
+          current={state === "overdue"}
+          href={stateHref("overdue")}
+          label="Vencidos"
+          tone="negative"
+          value={String(overdue)}
+        />
+        <SummaryCard
+          href={stateHref("expiring")}
+          label="Vencem hoje"
+          tone="warning"
+          value={String(dueToday)}
+        />
+        <SummaryCard
+          current={state === "expiring"}
+          href={stateHref("expiring")}
+          label="Em 30 dias"
+          tone="warning"
+          value={String(dueWithinMonth)}
+        />
         <SummaryCard label="Custo anual" money tone="brand" value={formatCurrency(totalCost)} />
-      </div>
+      </nav>
 
       <form className="panel-card mb-4 grid gap-3 p-3! sm:grid-cols-[1fr_auto]" method="get">
         {pageSize !== defaultPageSize ? <input name="per" type="hidden" value={pageSize} /> : null}
+        {/* Buscar não desfaz o filtro escolhido nem o cliente vindo da ficha. */}
+        {state !== "all" ? <input name="state" type="hidden" value={state} /> : null}
+        {filteredClientId ? <input name="clientId" type="hidden" value={filteredClientId} /> : null}
+        {filteredEntityId ? <input name="entity" type="hidden" value={filteredEntityId} /> : null}
         <label className="relative text-sm font-semibold">
           <span className="sr-only">Buscar domínios</span>
           <Icon
@@ -247,14 +255,10 @@ export default async function DomainsPage({
           Filtrar
         </button>
         <div className="client-filter-pills sm:col-span-2">
-          {stateFilters.map(([value, label]) => (
+          {domainStateFilters.map(([value, label]) => (
             <a
               aria-current={state === value ? "page" : undefined}
-              href={
-                query
-                  ? `/dominios?q=${encodeURIComponent(query)}&state=${value}`
-                  : `/dominios?state=${value}`
-              }
+              href={stateHref(value)}
               key={value}
             >
               {label}
@@ -324,24 +328,36 @@ export default async function DomainsPage({
 }
 
 function SummaryCard({
+  current = false,
+  href,
   label,
   money = false,
   tone,
   value,
 }: {
+  current?: boolean;
+  href?: string;
   label: string;
   money?: boolean;
   tone: "brand" | "negative" | "warning";
   value: string;
 }) {
-  return (
-    <div
-      className="stat-strip__item"
-      data-tone={tone}
-      data-zero={value === "0" ? "true" : undefined}
-    >
+  const content = (
+    <>
       <span>{label}</span>
       <strong data-financial-value={money ? "" : undefined}>{value}</strong>
-    </div>
+    </>
+  );
+  const shared = {
+    className: "stat-strip__item",
+    "data-tone": tone,
+    "data-zero": value === "0" ? "true" : undefined,
+  };
+  return href ? (
+    <a {...shared} aria-current={current ? "true" : undefined} href={href}>
+      {content}
+    </a>
+  ) : (
+    <div {...shared}>{content}</div>
   );
 }

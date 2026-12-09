@@ -793,6 +793,15 @@ export function buildDemoDataset(today: string) {
       expires_on: day(90),
       status: "cancelled",
     }),
+    // O site da própria agência: domínio sem cliente, pago pela empresa.
+    domain(6, {
+      auto_renew: true,
+      client_id: null,
+      cost: 70,
+      domain: "estudiohorizonte.example",
+      expires_on: day(48),
+      payment_responsibility: "Empresa",
+    }),
   ];
 
   const manualAlerts: Row<"manual_alerts">[] = [

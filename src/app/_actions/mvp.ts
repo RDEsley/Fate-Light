@@ -29,7 +29,9 @@ import {
 } from "@/features/mvp/schemas";
 import { readCommissionTerms } from "@/features/mvp/commission";
 import { isDefaultExpenseCategory } from "@/features/mvp/expense-categories";
+import { parseRenewalYears } from "@/features/domains/domain-status";
 import { isoDateInTimeZone } from "@/features/mvp/format";
+import { centsToCanonical, persistedToCents } from "@/features/mvp/money";
 import { addBillingPeriod } from "@/features/mvp/recurrence";
 import { pathOnly, withSearch } from "@/lib/navigation/search-params";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
@@ -1137,10 +1139,11 @@ export async function createDomain(_state: ActionState, formData: FormData): Pro
     return rejectSubmission(formData, message, fieldErrors);
   }
   const { supabase, workspaceId } = await requireWorkspaceContext();
+  const clientId = values.data.clientId || null;
   const entity = await resolveClientEntity(
     supabase,
     workspaceId,
-    values.data.clientId,
+    clientId,
     values.data.clientEntityId,
   );
   if (entity.id === undefined) {
@@ -1153,7 +1156,7 @@ export async function createDomain(_state: ActionState, formData: FormData): Pro
     .insert({
       auto_renew: values.data.autoRenew,
       client_entity_id: entity.id,
-      client_id: values.data.clientId,
+      client_id: clientId,
       cost: values.data.cost === "" ? null : values.data.cost,
       domain: values.data.domain,
       expires_on: values.data.expiresOn,
@@ -1180,10 +1183,11 @@ export async function updateDomain(_state: ActionState, formData: FormData): Pro
     return rejectSubmission(formData, message, fieldErrors);
   }
   const { supabase, workspaceId } = await requireWorkspaceContext();
+  const clientId = values.data.clientId || null;
   const entity = await resolveClientEntity(
     supabase,
     workspaceId,
-    values.data.clientId,
+    clientId,
     values.data.clientEntityId,
   );
   if (entity.id === undefined) {
@@ -1196,7 +1200,7 @@ export async function updateDomain(_state: ActionState, formData: FormData): Pro
     .update({
       auto_renew: values.data.autoRenew,
       client_entity_id: entity.id,
-      client_id: values.data.clientId,
+      client_id: clientId,
       cost: values.data.cost === "" ? null : values.data.cost,
       domain: values.data.domain,
       expires_on: values.data.expiresOn,
@@ -1247,29 +1251,62 @@ export async function reactivateDomain(formData: FormData) {
 }
 
 /**
- * Registra a renovação anual de um domínio em um clique, sem abrir o formulário. A data
- * mostrada na tela vai junto e precisa ser a gravada: um segundo envio (duas abas, clique
- * repetido) não encontra mais essa data e não empurra o vencimento mais um ano.
+ * Registra a renovação de um domínio por 1 a 5 anos, sem abrir o formulário. A data mostrada na
+ * tela vai junto e precisa ser a gravada: um segundo envio (duas abas, clique repetido) não
+ * encontra mais essa data e não empurra o vencimento de novo.
+ *
+ * Com "lançar como despesa" marcado e custo cadastrado, a renovação vira uma despesa paga hoje
+ * (custo anual × anos), na categoria Domínios e ligada ao cliente do domínio. É opcional e
+ * explícito: o sistema não decide sozinho que a empresa pagou.
  */
 export async function renewDomain(formData: FormData) {
   const id = identifierSchema.safeParse(formData.get("id"));
   const expiresOn = z.iso.date().safeParse(formData.get("expiresOn"));
-  if (!id.success || !expiresOn.success) statusRedirect("/dominios", "error");
-  const { supabase, workspaceId } = await requireWorkspaceContext();
+  const years = parseRenewalYears(formData.get("years"));
+  if (!id.success || !expiresOn.success || years === null) statusRedirect("/dominios", "error");
+  const { supabase, workspaceId, workspaceTimezone } = await requireWorkspaceContext();
   const { data, error } = await supabase
     .from("domains")
-    .update({ expires_on: addBillingPeriod(expiresOn.data, "annual") })
+    .update({ expires_on: addBillingPeriod(expiresOn.data, "annual", years) })
     .eq("id", id.data)
     .eq("workspace_id", workspaceId)
     .eq("status", "active")
     .eq("expires_on", expiresOn.data)
-    .select("id")
+    .select("id, domain, cost, client_id, client_entity_id")
     .maybeSingle();
   if (error) statusRedirect("/dominios", "error");
   revalidatePath("/dominios");
   revalidatePath("/alertas");
   revalidatePath("/dashboard");
   if (!data) statusRedirect("/dominios", "domain-renew-stale");
+
+  const costCents = persistedToCents(data.cost);
+  if (formData.get("registerExpense") === "on" && costCents !== null && costCents > 0) {
+    const today = isoDateInTimeZone(workspaceTimezone);
+    const { data: expense, error: expenseError } = await supabase
+      .from("expenses")
+      .insert({
+        // Centavos inteiros até aqui: o número sai com duas casas exatas para o numeric.
+        amount: Number(centsToCanonical(costCents * years)),
+        category: "domains",
+        client_entity_id: data.client_entity_id,
+        client_id: data.client_id,
+        description: `Renovação de ${data.domain} (${years} ${years === 1 ? "ano" : "anos"})`,
+        due_date: today,
+        expense_scope: "company",
+        expense_type: "variable",
+        paid_at: new Date(`${today}T12:00:00.000Z`).toISOString(),
+        status: "paid",
+        workspace_id: workspaceId,
+      })
+      .select("id")
+      .single();
+    if (expenseError || !expense) {
+      statusRedirect(`/dominios?focus=${id.data}`, "domain-renewed-expense-failed");
+    }
+    revalidateFinancialSurfaces({ clientId: data.client_id, includeExpenses: true });
+    statusRedirect(`/dominios?focus=${id.data}`, "domain-renewed-with-expense");
+  }
   statusRedirect(`/dominios?focus=${id.data}`, "domain-renewed");
 }
 

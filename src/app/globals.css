@@ -5541,6 +5541,24 @@ summary.action-row__head {
   color: var(--muted);
 }
 
+/* Item que filtra a lista: mesmo cartão, com resposta ao passar o mouse e foco visível. */
+a.stat-strip__item {
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+a.stat-strip__item:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-raised);
+}
+
+a.stat-strip__item[aria-current="true"] {
+  border-color: var(--brand);
+}
+
 /* Opções em pílulas: escolha única (rádio) ou múltipla (caixa), todas à vista. */
 .chip-group {
   display: flex;
