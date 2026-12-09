@@ -11,6 +11,7 @@ import {
   parseAlertRecurrence,
 } from "@/features/alerts/board";
 import { addDays, isoDateInTimeZone } from "@/features/mvp/format";
+import { undoToken } from "@/features/undo/token";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
 const manualAlertSchema = z.object({
@@ -215,5 +216,8 @@ export async function resolveManualAlert(formData: FormData) {
   });
   revalidateAlertSurfaces();
   if (error || data === "not_found") redirect(withStatus(back, "error"));
-  redirect(withStatus(back, data === "repeated" ? "alert-repeated" : "alert-resolved"));
+  if (data === "repeated") redirect(withStatus(back, "alert-repeated"));
+  // Sem repetição, resolver é só fechar: o aviso oferece reabrir. Na série, o próximo já
+  // foi criado e desfazer exigiria apagá-lo, então ali não há "Desfazer".
+  redirect(withStatus(back, `alert-resolved&undo=${undoToken("alert", id.data)}`));
 }

@@ -493,7 +493,7 @@ describe("operational lifecycle actions", () => {
     formData.set("id", recordId);
 
     await expect(cancelDomain(formData)).rejects.toThrow(
-      /REDIRECT:\/dominios\?focus=[0-9a-f-]+&status=domain-cancelled/,
+      /REDIRECT:\/dominios\?focus=[0-9a-f-]+&undo=domain\.[0-9a-f-]+&status=domain-cancelled/,
     );
     expect(lifecycleMocks.chain.update).toHaveBeenLastCalledWith({ status: "cancelled" });
     expect(lifecycleMocks.chain.eq).toHaveBeenCalledWith("status", "active");

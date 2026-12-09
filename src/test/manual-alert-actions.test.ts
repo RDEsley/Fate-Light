@@ -312,7 +312,9 @@ describe("manual alert actions", () => {
     const form = resolveForm();
     form.set("returnTo", `/clientes/${clientId}`);
     await expect(resolveManualAlert(form)).rejects.toThrow(
-      `REDIRECT:/clientes/${clientId}?status=alert-resolved#lembretes`,
+      new RegExp(
+        `REDIRECT:/clientes/${clientId}\\?status=alert-resolved&undo=alert\\.[0-9a-f-]+#lembretes`,
+      ),
     );
 
     const outside = resolveForm();

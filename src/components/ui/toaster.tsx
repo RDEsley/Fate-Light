@@ -41,20 +41,55 @@ function StatusToastTrigger({ message, param = "status", tone }: StatusToastProp
   const searchParams = useSearchParams();
   // Fora do roteador (testes de unidade) não há URL a observar: dispara uma vez.
   const active = searchParams ? searchParams.get(param) : "static";
+  // Ação reversível (arquivar, inativar, cancelar) deixa um token para o "Desfazer".
+  const undo = searchParams?.get("undo") ?? null;
 
   useEffect(() => {
     if (!active) return;
-    pushToast({ group: "status", message, tone });
+    const token = tone === "success" ? undo : null;
+    pushToast({
+      action: token
+        ? { label: "Desfazer", onAction: () => runUndo(token), pendingLabel: "Desfazendo…" }
+        : undefined,
+      group: "status",
+      message,
+      tone,
+    });
     // O resultado já foi mostrado: tirá-lo da URL evita repetir o aviso ao recarregar ou
     // voltar no histórico, e faz a mesma ação repetida (pagar duas cobranças seguidas)
     // voltar a ser uma navegação nova — antes o segundo aviso simplesmente não aparecia.
     const url = new URL(window.location.href);
     if (!url.searchParams.has(param)) return;
     url.searchParams.delete(param);
+    url.searchParams.delete("undo");
     window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
-  }, [active, message, param, tone]);
+  }, [active, message, param, tone, undo]);
 
   return null;
+}
+
+/**
+ * A ação de servidor revalida as telas afetadas, e o Next redesenha a página aberta com os
+ * dados novos: não é preciso navegar nem recarregar para o registro voltar à lista.
+ */
+async function runUndo(token: string) {
+  // Importada só no clique: a ação de servidor não entra no pacote de quem só mostra avisos.
+  const { undoChange } = await import("@/app/_actions/undo");
+  const result = await undoChange(token).catch(() => null);
+  if (!result?.ok) {
+    pushToast({
+      group: "status",
+      message: result?.message ?? "Não foi possível desfazer. Tente de novo.",
+      tone: "error",
+    });
+    return;
+  }
+  pushToast({
+    action: result.href ? { href: result.href, label: "Abrir" } : undefined,
+    group: "status",
+    message: "Alteração desfeita. O registro voltou como estava.",
+    tone: "success",
+  });
 }
 
 /**

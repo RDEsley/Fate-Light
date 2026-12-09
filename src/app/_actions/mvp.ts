@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { inspectFiscalDocument } from "@/features/documents/fiscal-document";
 import { databaseErrorMessage, formErrors } from "@/features/mvp/messages";
+import { undoToken } from "@/features/undo/token";
 import { actionError, rejectSubmission, type ActionState } from "@/lib/forms/action-state";
 import {
   cancellationSchema,
@@ -1224,5 +1225,8 @@ export async function cancelDomain(formData: FormData) {
   if (error || !data) statusRedirect("/dominios", "error");
   revalidatePath("/dominios");
   revalidatePath("/dashboard");
-  statusRedirect(`/dominios?focus=${id.data}`, "domain-cancelled");
+  statusRedirect(
+    `/dominios?focus=${id.data}&undo=${undoToken("domain", id.data)}`,
+    "domain-cancelled",
+  );
 }
