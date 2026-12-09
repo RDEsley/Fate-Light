@@ -5,7 +5,7 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
-## [0.56.0] - 2026-12-09
+## [0.56.0] - 2026-12-08
 
 ### Added
 
