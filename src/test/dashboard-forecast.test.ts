@@ -13,6 +13,7 @@ const service = (values: Partial<ForecastService> = {}): ForecastService => ({
   additional_fee: 0,
   additional_fee_is_revenue: true,
   billing_type: "monthly",
+  client_id: "client-1",
   clients: { commercial_status: "active" },
   company_revenue: "1000.00",
   id: "service-1",
@@ -97,15 +98,18 @@ describe("previsão de caixa", () => {
   it("soma o adicional só quando ele é receita, sem verba de mídia", () => {
     const months = byMonth(
       cashForecast({
-        charges: [],
+        charges: [
+          pendingCharge({ client_service_id: "a" }),
+          pendingCharge({ billing_day: 12, client_service_id: "b", due_date: "2026-12-12" }),
+        ],
         expenses: [],
         services: [
-          service({ additional_fee: "50", id: "a", next_due_date: "2027-01-10" }),
+          service({ additional_fee: "50", id: "a" }),
           service({
             additional_fee: "80",
             additional_fee_is_revenue: false,
             id: "b",
-            next_due_date: "2027-01-12",
+            next_due_date: "2026-12-12",
           }),
         ],
         today,
@@ -126,6 +130,18 @@ describe("previsão de caixa", () => {
       today,
     });
     expect(forecast.months.every((month) => month.inCents === 0)).toBe(true);
+  });
+
+  it("deixa de fora o serviço ativo que ficou sem cobrança pendente", () => {
+    // A cobrança foi excluída: nada será cobrado até alguém gerar a próxima na ficha.
+    const forecast = cashForecast({
+      charges: [],
+      expenses: [],
+      services: [service({ client_id: "client-9", next_due_date: "2026-12-08" })],
+      today,
+    });
+    expect(forecast.months.every((month) => month.inCents === 0)).toBe(true);
+    expect(forecast.stalledServiceClientIds).toEqual(["client-9"]);
   });
 
   it("projeta só a partir de hoje e separa o atraso e o sem data", () => {

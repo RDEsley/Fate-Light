@@ -22,18 +22,20 @@ function monthLabel(month: string, index: number, currentYear: string) {
 
 /**
  * Entra, sai e saldo dos próximos meses. É projeção, não lançamento (ADR-0035): os números juntam
- * o que já está lançado com o que serviços e despesas mensais ainda vão gerar, e o "ainda não
+ * o que já está lançado com o que serviços e despesas recorrentes ainda vão gerar, e o "ainda não
  * lançado" de cada mês diz quanto do total é estimativa.
  */
 export function CashForecastPanel({ forecast }: { forecast: CashForecast }) {
   const currentYear = forecast.months[0]?.month.slice(0, 4) ?? "";
-  const { overdue, undatedInCents } = forecast;
+  const { overdue, stalledServiceClientIds, undatedInCents } = forecast;
+  const stalledCount = stalledServiceClientIds.length;
+  const stalledClients = new Set(stalledServiceClientIds);
   const outside = [
     overdue.inCents
       ? {
           href: "/cobrancas?state=overdue",
           amount: centsToDisplay(overdue.inCents),
-          text: "a receber em atraso",
+          text: "de receita própria em atraso",
         }
       : null,
     overdue.outCents
@@ -50,6 +52,20 @@ export function CashForecastPanel({ forecast }: { forecast: CashForecast }) {
           text: "em cobranças sem data",
         }
       : null,
+    stalledCount
+      ? {
+          // Um cliente só: a ficha dele, onde está o "Gerar próxima cobrança".
+          href:
+            stalledClients.size === 1
+              ? `/clientes/${[...stalledClients][0]}#servicos`
+              : "/clientes",
+          amount: null,
+          text:
+            stalledCount === 1
+              ? "1 serviço ativo sem cobrança pendente"
+              : `${stalledCount} serviços ativos sem cobrança pendente`,
+        }
+      : null,
   ].filter((item) => item !== null);
 
   return (
@@ -62,7 +78,8 @@ export function CashForecastPanel({ forecast }: { forecast: CashForecast }) {
           <h2 id="cash-forecast-title">Previsão de caixa</h2>
           <p>
             Receita própria e despesas dos próximos meses: o que já está lançado e o que serviços
-            ativos e despesas mensais ainda vão gerar. É uma projeção; nada aqui vira lançamento.
+            ativos e despesas recorrentes ainda vão gerar. É uma projeção; nada aqui vira
+            lançamento.
           </p>
         </div>
       </div>
@@ -125,7 +142,12 @@ export function CashForecastPanel({ forecast }: { forecast: CashForecast }) {
               <span key={item.href}>
                 {index ? (index === outside.length - 1 ? " e " : ", ") : null}
                 <Link href={item.href as Route}>
-                  <span data-financial-value>{item.amount}</span> {item.text}
+                  {item.amount ? (
+                    <>
+                      <span data-financial-value>{item.amount}</span>{" "}
+                    </>
+                  ) : null}
+                  {item.text}
                 </Link>
               </span>
             ))}

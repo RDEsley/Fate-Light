@@ -33,6 +33,7 @@ export type ForecastService = {
   additional_fee: Amount;
   additional_fee_is_revenue: boolean;
   billing_type: string;
+  client_id: string;
   clients: { commercial_status: string } | null;
   company_revenue: Amount;
   id: string;
@@ -52,7 +53,7 @@ export type ForecastMonth = {
   projectedRevenueCents: number;
   /** Despesas a pagar já lançadas que vencem no mês. */
   payableCents: number;
-  /** Ocorrências das despesas mensais que a série ainda vai lançar no mês. */
+  /** Ocorrências das despesas recorrentes que a série ainda vai lançar no mês. */
   projectedExpenseCents: number;
   inCents: number;
   outCents: number;
@@ -65,6 +66,11 @@ export type CashForecast = {
   overdue: { inCents: number; outCents: number };
   /** Cobranças pendentes sem data prevista (ADR-0032): sem mês, ficam de fora. */
   undatedInCents: number;
+  /**
+   * Clientes com serviço recorrente ativo sem nenhuma cobrança pendente. Um serviço assim parou
+   * de faturar (a ficha pede "Gerar próxima cobrança"), então não entra na projeção.
+   */
+  stalledServiceClientIds: string[];
 };
 
 const monthlyFrequencies = new Set<BillingFrequency>([
@@ -120,7 +126,7 @@ export function forecastMonths(today: string, count: number) {
  * - Entra: receita própria das cobranças pendentes que vencem no mês, mais os ciclos futuros dos
  *   serviços recorrentes ativos. Verba de mídia e repasse ficam de fora, como no resultado do
  *   painel (ADR-0001 e ADR-0018).
- * - Sai: despesas a pagar que vencem no mês, mais as ocorrências futuras das séries mensais ativas.
+ * - Sai: despesas a pagar que vencem no mês, mais as ocorrências futuras das séries recorrentes ativas.
  * - Serviço pausado, encerrado ou de cliente em lista negra/arquivado não projeta ciclo, igual ao
  *   banco (`private.insert_service_cycle`); a cobrança pendente de serviço pausado também fica de
  *   fora, como em Alertas (ADR-0015).
@@ -152,6 +158,7 @@ export function cashForecast({
     date >= today ? months.find((month) => date >= month.start && date <= month.end) : undefined;
   const overdue = { inCents: 0, outCents: 0 };
   let undatedInCents = 0;
+  const stalledServiceClientIds: string[] = [];
 
   // Data e dia da série das pendentes de cada serviço: a projeção não conta duas vezes o ciclo
   // que já existe como cobrança.
@@ -195,6 +202,12 @@ export function cashForecast({
       continue;
     }
     const pending = pendingByService.get(service.id);
+    // Sem pendente, o próximo ciclo só nasce quando alguém gera a cobrança na ficha: projetar
+    // receita aqui prometeria um dinheiro que o sistema não vai cobrar.
+    if (!pending) {
+      stalledServiceClientIds.push(service.client_id);
+      continue;
+    }
     const base = persistedToCents(service.company_revenue) ?? 0;
     const promotional = persistedToCents(service.promotional_price);
     const fee = service.additional_fee_is_revenue
@@ -202,9 +215,9 @@ export function cashForecast({
       : 0;
     // O passo 0 é o "próximo vencimento", ciclo de número `promotional_cycles_used + 1`.
     for (let step = 0; step < 400; step += 1) {
-      const date = seriesDate(service.next_due_date, frequency, step, pending?.billingDay ?? null);
+      const date = seriesDate(service.next_due_date, frequency, step, pending.billingDay);
       if (date > horizonEnd) break;
-      if (pending?.dates.has(date)) continue;
+      if (pending.dates.has(date)) continue;
       const month = monthOf(date);
       if (!month) continue;
       const inPromotion =
@@ -270,6 +283,7 @@ export function cashForecast({
       };
     }),
     overdue,
+    stalledServiceClientIds,
     undatedInCents,
   };
 }
