@@ -6,6 +6,7 @@ import { useId, useState, type ReactNode } from "react";
 
 import { restoreClient } from "@/app/clientes/actions";
 import { ClientCardStatusMenu } from "@/app/clientes/client-card-status-menu";
+import { Money } from "@/components/ui/money";
 import { Icon } from "@/components/ui/icon";
 import type { Partnership } from "@/features/clients/partnership";
 import { readClientLinks, type ClientLink } from "@/features/clients/schemas";
@@ -185,10 +186,10 @@ export function ClientSummaryCard({
               aria-label={`${countLabel(overdueCharges, "vencida", "vencidas")}, ${formatCurrency(overdueAmount)} em atraso. Abrir vencidas`}
               className="client-card-signal is-critical"
               href={`/cobrancas?clientId=${clientId}&state=overdue`}
-              title={`${overdueCharges} cobrança(s) vencida(s), ${formatCurrency(overdueAmount)} em atraso`}
+              title={`${overdueCharges} cobrança(s) vencida(s) em atraso`}
             >
               <Icon name="alert" /> {countLabel(overdueCharges, "vencida", "vencidas")} ·{" "}
-              {formatCurrency(overdueAmount)}
+              <Money value={overdueAmount} />
             </Link>
           ) : null}
           {expiringDomains ? (
@@ -223,7 +224,7 @@ export function ClientSummaryCard({
               href={`/cobrancas?clientId=${clientId}&state=paid`}
               title="Total já recebido deste cliente"
             >
-              <Icon name="wallet" /> {formatCurrency(earned)}
+              <Icon name="wallet" /> <Money value={earned} />
             </Link>
           ) : null}
         </div>

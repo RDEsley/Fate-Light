@@ -15,6 +15,10 @@ projeto. O versionamento segue SemVer.
 
 ### Fixed
 
+- "Esconder valores" vale para o sistema inteiro (Cobranças, Despesas, Domínios, Alertas, Clientes,
+  ficha, Serviços e modais), não só para o painel. Esconde apenas dinheiro, inclusive receita e
+  resultado; datas, prazos e quantidades continuam à vista. Os pontos ocupam largura fixa, sem o
+  vão que sobrava ao lado deles.
 - WhatsApp: celular antigo sem o nono dígito (`(61) 9999-1234`) ganha o 9 e fixo fica como está.
   Número com código de operadora (`0 41 61 …`) não vira mais DDI de outro país, e número com `+`
   ou `00` de fora do Brasil não ganha mais o 55.
