@@ -4370,10 +4370,70 @@ summary.action-row__head {
   overflow-wrap: anywhere;
 }
 
+/* Duas colunas iguais: as ações principais lado a lado, com a mesma largura, e "Copiar
+   mensagem" ocupando a linha de baixo inteira quando sobra sozinha. */
 .whatsapp-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
+}
+
+.whatsapp-actions > .button {
+  justify-content: center;
+  width: 100%;
+}
+
+.whatsapp-actions > .whatsapp-actions__copy:nth-child(3) {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 26rem) {
+  .whatsapp-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.whatsapp-paste-step {
+  display: flex;
+  gap: 0.7rem;
+  align-items: flex-start;
+  border: 1.5px solid color-mix(in srgb, var(--brand-strong) 30%, transparent);
+  border-radius: 1rem;
+  padding: 0.75rem 0.9rem;
+  background: color-mix(in srgb, var(--brand-strong) 6%, var(--surface-raised));
+}
+
+.whatsapp-paste-step strong {
+  font-size: 0.9rem;
+}
+
+.whatsapp-paste-step p {
+  margin: 0.2rem 0 0.55rem;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.whatsapp-paste-step kbd {
+  border: 1px solid var(--line);
+  border-radius: 0.3rem;
+  padding: 0 0.3rem;
+  background: var(--surface-raised);
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.whatsapp-paste-step__icon {
+  display: grid;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-strong);
 }
 
 .whatsapp-trigger[data-sent="true"] {
