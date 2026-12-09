@@ -5,6 +5,13 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.60.0] - 2026-12-09
+
+### Added
+
+- Central de alertas: os grupos Atrasados, Esta semana, Mais adiante e Sem data prevista podem ser
+  recolhidos, e a escolha fica salva no dispositivo.
+
 ## [0.59.0] - 2026-12-09
 
 ### Added
