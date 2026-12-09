@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { SubmitButton } from "@/app/_components/submit-button";
 import type { ActionState } from "@/lib/forms/action-state";
@@ -68,6 +69,8 @@ export function UnsavedChangesBar({
   state?: ActionState;
 }) {
   const anchorRef = useRef<HTMLSpanElement>(null);
+  const fallbackFormId = useId();
+  const [formId, setFormId] = useState<string | null>(null);
   const baseline = useRef<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [attention, setAttention] = useState(0);
@@ -141,33 +144,51 @@ export function UnsavedChangesBar({
     };
   }, [dirty]);
 
+  // A barra vai para o body: dentro da página, um ancestral com transform, filter ou animação
+  // vira o bloco de referência do position: fixed, e ela parava no fim da página, não da tela.
+  // Fora do formulário no DOM, o botão de salvar o alcança pelo atributo form.
+  useEffect(() => {
+    if (!dirty) return;
+    const form = anchorRef.current?.closest("form");
+    if (!form) return;
+    if (!form.id) form.id = `unsaved-form-${fallbackFormId.replace(/:/g, "")}`;
+    setFormId(form.id);
+  }, [dirty, fallbackFormId]);
+
   return (
     <>
       <span hidden ref={anchorRef} />
-      {dirty ? (
-        <div
-          aria-label="Alterações não salvas"
-          className="unsaved-bar"
-          data-attention={attention || undefined}
-          key={attention}
-          role="region"
-        >
-          <span className="unsaved-bar__message">
-            <Icon className="size-4" name="alert" />
-            Você tem alterações não salvas.
-          </span>
-          <span className="unsaved-bar__actions">
-            <button
-              className="button button--ghost button--small"
-              onClick={onDiscard}
-              type="button"
+      {dirty && formId
+        ? createPortal(
+            <div
+              aria-label="Alterações não salvas"
+              className="unsaved-bar"
+              data-attention={attention || undefined}
+              key={attention}
+              role="region"
             >
-              Descartar
-            </button>
-            <SubmitButton className="button--small" idleLabel="Salvar alterações" />
-          </span>
-        </div>
-      ) : null}
+              <span className="unsaved-bar__message">
+                <Icon className="size-4" name="alert" />
+                Você tem alterações não salvas.
+              </span>
+              <span className="unsaved-bar__actions">
+                <button
+                  className="button button--ghost button--small"
+                  onClick={onDiscard}
+                  type="button"
+                >
+                  Descartar
+                </button>
+                <SubmitButton
+                  className="button--small"
+                  form={formId}
+                  idleLabel="Salvar alterações"
+                />
+              </span>
+            </div>,
+            document.body,
+          )
+        : null}
     </>
   );
 }
