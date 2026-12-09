@@ -165,7 +165,11 @@ describe("alert board rules", () => {
 describe("AlertBoard", () => {
   const renderBoard = () =>
     render(<AlertBoard rows={toAlertRows(items, today)} today={today} total={7} />);
-  const card = (name: RegExp) => screen.getByRole("button", { name });
+  // Os grupos da lista também são botões com o nome do prazo; o cartão é o filtro.
+  const card = (name: RegExp) =>
+    screen
+      .getAllByRole("button", { name })
+      .find((button) => button.classList.contains("alert-filter"))!;
   const titles = () =>
     screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
 
@@ -179,9 +183,26 @@ describe("AlertBoard", () => {
     expect(card(/próximos/i)).toHaveTextContent("1");
     expect(titles()).toHaveLength(5);
     for (const group of ["Atrasados", "Esta semana", "Mais adiante"]) {
-      expect(screen.getByText(group, { selector: ".record-list__group" })).toBeInTheDocument();
+      expect(screen.getByText(group, { selector: ".record-list__group span" })).toBeInTheDocument();
     }
     expect(screen.queryByRole("button", { name: /limpar filtro/i })).not.toBeInTheDocument();
+  });
+
+  it("recolhe um prazo inteiro e mostra a contagem dele", () => {
+    renderBoard();
+    const overdue = screen
+      .getByText("Atrasados", { selector: ".record-list__group span" })
+      .closest("button")!;
+
+    expect(overdue).toHaveAttribute("aria-expanded", "true");
+    expect(overdue).toHaveTextContent("2");
+    fireEvent.click(overdue);
+
+    expect(overdue).toHaveAttribute("aria-expanded", "false");
+    expect(titles()).not.toContain("Site institucional");
+    expect(titles()).toHaveLength(3);
+    fireEvent.click(overdue);
+    expect(titles()).toHaveLength(5);
   });
 
   it("filtra pelo cartão clicado, marca a seleção e limpa com um clique", () => {

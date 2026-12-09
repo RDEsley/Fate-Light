@@ -376,13 +376,16 @@ test.describe("authenticated MVP journey", () => {
     await alertPanel.getByRole("button", { exact: true, name: "Criar alerta" }).click();
     await expect(page.getByText(/alerta criado/i)).toBeVisible();
     // Os cartões do topo filtram a lista e mostram qual está ativo.
-    const weekFilter = page.getByRole("button", { name: /^Esta semana/ });
+    // Os grupos recolhíveis da lista também levam o nome do prazo: o filtro é o cartão.
+    const filter = (name: RegExp) =>
+      page.locator(".alert-filter").and(page.getByRole("button", { name }));
+    const weekFilter = filter(/^Esta semana/);
     await weekFilter.click();
     await expect(weekFilter).toHaveAttribute("aria-pressed", "true");
     const reminder = page.locator("article").filter({ hasText: "Ligar para o cliente" });
     await expect(reminder).toBeVisible();
     await expect(reminder).toContainText("Cliente MVP");
-    await page.getByRole("button", { name: /^Atrasados/ }).click();
+    await filter(/^Atrasados/).click();
     await expect(reminder).toHaveCount(0);
     await page.getByRole("button", { name: "Limpar filtro" }).first().click();
     await expect(page.getByRole("button", { name: /^Total aberto/ })).toHaveAttribute(
