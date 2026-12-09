@@ -5,6 +5,18 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.57.0] - 2026-12-09
+
+### Added
+
+- Serviço: preço promocional e lembrete de reajuste mostram o cartão "Como fica", com o novo
+  valor, a diferença em R$ e %, o período da promoção, a data em que o valor cheio volta, o
+  desconto total e a data do lembrete de reajuste.
+
+### Fixed
+
+- A barra de alterações não salvas fica presa ao rodapé da tela, e não ao fim da página.
+
 ## [0.56.0] - 2026-12-08
 
 ### Added
