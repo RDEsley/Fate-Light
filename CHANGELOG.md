@@ -5,6 +5,23 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.59.0] - 2026-12-09
+
+### Added
+
+- Cobranças e Despesas exportam em planilha do Excel (.xlsx), com cabeçalho fixo, filtro, valores
+  em reais, datas de verdade e total no fim. O CSV continua disponível.
+
+### Changed
+
+- "Conciliar extrato" e o menu "Exportar" ficam no cabeçalho de Cobranças e Despesas.
+- Colunas da exportação na ordem de leitura: vencimento, situação, de quem é e valores primeiro.
+- Prévia da mensagem de cobrança com cara de conversa do WhatsApp: fundo, ponta do balão e hora.
+
+### Fixed
+
+- Menus abertos pelas ações do topo da página ficavam por baixo da lista.
+
 ## [0.58.0] - 2026-12-09
 
 ### Added
