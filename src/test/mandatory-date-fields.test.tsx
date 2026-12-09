@@ -11,6 +11,8 @@ import { ExpenseForm } from "@/app/despesas/expense-form";
 import { DomainForm } from "@/app/dominios/domain-form";
 import type { ActionState } from "@/lib/forms/action-state";
 
+vi.mock("@/app/_actions/domain-lookup", () => ({ lookupDomainRegistration: vi.fn() }));
+
 async function action(state: ActionState) {
   return state;
 }

@@ -894,7 +894,7 @@ export type Database = {
         Row: {
           auto_renew: boolean
           client_entity_id: string | null
-          client_id: string
+          client_id: string | null
           cost: number | null
           created_at: string
           created_by: string
@@ -912,7 +912,7 @@ export type Database = {
         Insert: {
           auto_renew?: boolean
           client_entity_id?: string | null
-          client_id: string
+          client_id?: string | null
           cost?: number | null
           created_at?: string
           created_by?: string
@@ -930,7 +930,7 @@ export type Database = {
         Update: {
           auto_renew?: boolean
           client_entity_id?: string | null
-          client_id?: string
+          client_id?: string | null
           cost?: number | null
           created_at?: string
           created_by?: string

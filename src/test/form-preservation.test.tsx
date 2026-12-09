@@ -9,6 +9,8 @@ import {
   type ActionState,
 } from "@/lib/forms/action-state";
 
+vi.mock("@/app/_actions/domain-lookup", () => ({ lookupDomainRegistration: vi.fn() }));
+
 const clients = [
   { id: "a", name: "Ana Ativa", status: "active", tradeName: "Estúdio Ana", website: "ana.com.br" },
 ];
@@ -35,7 +37,7 @@ async function alwaysRejects(_state: ActionState, formData: FormData): Promise<A
 
 /** O combobox de cliente é obrigatório aqui; sem escolher, o browser nem envia. */
 async function chooseClient(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole("combobox", { name: "Cliente" }));
+  await user.click(screen.getByRole("combobox", { name: /^Cliente/ }));
   await user.click(screen.getByRole("option", { name: /Ana Ativa/ }));
   await user.type(screen.getByRole("combobox", { name: "Data de expiração" }), "10012027");
 }

@@ -332,17 +332,27 @@ export const paidFinancialDeletionSchema = z.object({
   returnTo: z.union([z.literal(""), financialReturnToSchema]).optional(),
 });
 
+/** Nome do domínio como o banco guarda: minúsculo, sem protocolo nem caminho. */
+export const domainNameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .transform(
+    (value) =>
+      value
+        .replace(/^https?:\/\//, "")
+        .replace(/^www\./, "")
+        .split("/")[0] ?? "",
+  )
+  .pipe(z.string().regex(/^[a-z0-9]([a-z0-9.-]{1,251}[a-z0-9])?$/));
+
 export const domainSchema = z.object({
   autoRenew: z.boolean(),
   clientEntityId: optionalIdentifier,
-  clientId: identifierSchema,
+  // Sem cliente: o domínio é da própria empresa (o site, um domínio reservado).
+  clientId: z.union([z.literal(""), z.null(), identifierSchema]).transform((value) => value ?? ""),
   cost: optionalMoney,
-  domain: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .transform((value) => value.replace(/^https?:\/\//, "").split("/")[0] ?? "")
-    .pipe(z.string().regex(/^[a-z0-9]([a-z0-9.-]{1,251}[a-z0-9])?$/)),
+  domain: domainNameSchema,
   expiresOn: z.string().date(),
   notes: optionalText(5000),
   paymentResponsibility: z.string().trim().min(2).max(120),

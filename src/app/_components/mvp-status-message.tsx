@@ -61,7 +61,11 @@ const messages: Record<string, string> = {
   "domain-cancelled": "Domínio fora do radar. Ele continua na lista como cancelado.",
   "domain-deleted": "Domínio removido do acompanhamento.",
   "domain-reactivated": "Domínio de volta ao acompanhamento.",
-  "domain-renewed": "Renovação registrada: o vencimento avançou um ano.",
+  "domain-renewed": "Renovação registrada: o vencimento e os alertas acompanham a nova data.",
+  "domain-renewed-with-expense":
+    "Renovação registrada e lançada em Despesas como paga hoje, na categoria Domínios.",
+  "domain-renewed-expense-failed":
+    "Renovação registrada, mas a despesa não foi lançada. Cadastre-a em Despesas.",
   "domain-renew-stale":
     "Este domínio já tinha mudado de vencimento ou deixou de ser acompanhado. Nada foi alterado.",
   "domain-updated": "Domínio atualizado.",
@@ -103,7 +107,9 @@ export function MvpStatusMessage({ status }: { status?: string }) {
   if (!message) return null;
   // A cobrança foi recebida; só o anexo falhou. Não é um erro da operação principal.
   const tone =
-    status === "paid-proof-error" || status === "expense-paid-invoice-error"
+    status === "paid-proof-error" ||
+    status === "expense-paid-invoice-error" ||
+    status === "domain-renewed-expense-failed"
       ? "warning"
       : status?.includes("error") ||
           status?.includes("invalid") ||
