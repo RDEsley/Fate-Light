@@ -89,9 +89,10 @@ function readExpenseOwnership(formData: FormData) {
 }
 
 /**
- * Marca (ou desmarca) uma despesa pessoal como paga pela conta da empresa, junto com as
- * ocorrências seguintes da mesma série. Gravação à parte do insert de propósito: antes da
- * migration a coluna não existe, e a despesa continua sendo criada normalmente.
+ * Marca (ou desmarca) uma despesa pessoal como paga pela conta da empresa, com a série inteira:
+ * quem paga é uma característica da assinatura, não de um mês. Marcar só "daqui em diante"
+ * deixava de fora a ocorrência já paga, e era justamente ela que o painel soma. Gravação à parte
+ * do insert de propósito: antes da migration a coluna não existe, e a despesa é criada igual.
  */
 async function writePaidByCompany(
   supabase: Awaited<ReturnType<typeof requireWorkspaceContext>>["supabase"],
@@ -101,7 +102,7 @@ async function writePaidByCompany(
 ) {
   const { data: expense } = await supabase
     .from("expenses")
-    .select("id, recurrence_group_id, recurrence_sequence")
+    .select("id, recurrence_group_id")
     .eq("id", expenseId)
     .eq("workspace_id", workspaceId)
     .eq("expense_scope", "personal")
@@ -112,12 +113,9 @@ async function writePaidByCompany(
     .update({ paid_by_company: value })
     .eq("workspace_id", workspaceId)
     .eq("expense_scope", "personal");
-  request =
-    expense.recurrence_group_id && expense.recurrence_sequence !== null
-      ? request
-          .eq("recurrence_group_id", expense.recurrence_group_id)
-          .gte("recurrence_sequence", expense.recurrence_sequence)
-      : request.eq("id", expense.id);
+  request = expense.recurrence_group_id
+    ? request.eq("recurrence_group_id", expense.recurrence_group_id)
+    : request.eq("id", expense.id);
   const { error } = await request;
   return !error;
 }
