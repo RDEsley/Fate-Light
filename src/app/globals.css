@@ -8885,3 +8885,75 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
     transform: translate(0.5rem, -0.9rem);
   }
 }
+
+/* Barra de alterações não salvas: fixa no rodapé enquanto o formulário difere do salvo. */
+.unsaved-bar {
+  position: fixed;
+  z-index: 40;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  width: min(40rem, calc(100% - 2rem));
+  border: 1.5px solid var(--line);
+  border-radius: 1rem;
+  padding: 0.6rem 0.7rem 0.6rem 1rem;
+  background: var(--surface-raised);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--foreground) 16%, transparent);
+  transform: translateX(-50%);
+  animation: unsaved-bar-enter 200ms ease-out;
+}
+
+.unsaved-bar[data-attention] {
+  border-color: var(--negative);
+  animation: unsaved-bar-shake 380ms ease-in-out;
+}
+
+.unsaved-bar__message {
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.unsaved-bar__message .icon,
+.unsaved-bar__message svg {
+  color: var(--warning);
+}
+
+.unsaved-bar__actions {
+  display: inline-flex;
+  gap: 0.4rem;
+  margin-left: auto;
+}
+
+@keyframes unsaved-bar-enter {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 0.75rem);
+  }
+}
+
+@keyframes unsaved-bar-shake {
+  0%,
+  100% {
+    transform: translateX(-50%);
+  }
+  25% {
+    transform: translateX(calc(-50% - 6px));
+  }
+  75% {
+    transform: translateX(calc(-50% + 6px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unsaved-bar,
+  .unsaved-bar[data-attention] {
+    animation: none;
+  }
+}

@@ -134,6 +134,8 @@ export type ManualReminder = {
   contactName: string;
   description: string;
   dueDate: string;
+  /** Linha final opcional, como "Mensagem automática.". */
+  footer?: string | null;
   pixKey: string | null;
   supportContact: string | null;
 };
@@ -164,7 +166,10 @@ export function manualReminderText(kind: ReminderKind, reminder: ManualReminder)
       ? `Se você já pagou, envie o comprovante ${channel}. Em caso de dúvida, é só chamar.`
       : `Após o pagamento, envie o comprovante ${channel}. Obrigado pela parceria!`;
 
-  return `Olá, ${greeting}! ${opening}\n\n${details.join("\n")}\n\n${closing}`;
+  // Rodapé em itálico do WhatsApp (`_texto_`), como o rodapé dos modelos da Meta.
+  const footer = reminder.footer?.trim();
+  const signature = footer ? `\n\n_${footer.replace(/_/g, "")}_` : "";
+  return `Olá, ${greeting}! ${opening}\n\n${details.join("\n")}\n\n${closing}${signature}`;
 }
 
 /** Link que abre a conversa com o cliente no WhatsApp, já com a mensagem escrita. */

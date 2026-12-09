@@ -1694,6 +1694,8 @@ export type Database = {
           days_before: number
           enabled: boolean
           header_image_url: string | null
+          message_footer: string | null
+          message_image: string
           phone_number_id: string | null
           pix_key: string | null
           support_contact: string | null
@@ -1712,6 +1714,8 @@ export type Database = {
           days_before?: number
           enabled?: boolean
           header_image_url?: string | null
+          message_footer?: string | null
+          message_image?: string
           phone_number_id?: string | null
           pix_key?: string | null
           support_contact?: string | null
@@ -1730,6 +1734,8 @@ export type Database = {
           days_before?: number
           enabled?: boolean
           header_image_url?: string | null
+          message_footer?: string | null
+          message_image?: string
           phone_number_id?: string | null
           pix_key?: string | null
           support_contact?: string | null

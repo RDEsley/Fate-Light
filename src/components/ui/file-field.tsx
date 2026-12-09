@@ -19,6 +19,7 @@ export function FileField({
   label,
   maxBytes,
   name,
+  onFileChange,
   optional = false,
   tooLargeMessage,
 }: {
@@ -29,6 +30,8 @@ export function FileField({
   label: string;
   maxBytes: number;
   name: string;
+  /** Para quem mostra uma prévia do arquivo escolhido. */
+  onFileChange?: (file: File | null) => void;
   optional?: boolean;
   tooLargeMessage: string;
 }) {
@@ -41,6 +44,7 @@ export function FileField({
     const file = event.target.files?.[0];
     // `customError` entra na validação do <Form> e vira a mensagem do campo.
     event.target.setCustomValidity(file && file.size > maxBytes ? tooLargeMessage : "");
+    onFileChange?.(file ?? null);
   }
 
   return (

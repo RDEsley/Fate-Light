@@ -15,8 +15,15 @@ resolvido, o usuário continua precisando cobrar os clientes, e hoje redigia cad
 - Cada cobrança pendente, com data e valor, ganha o botão **Cobrar**. Ele monta a mensagem com o
   mesmo texto dos modelos da Meta e abre `https://wa.me/<telefone>?text=…` no WhatsApp do
   usuário. Quem aperta enviar é o usuário; o sistema não envia nada.
-- A imagem de cabeçalho configurada acompanha a mensagem: no celular pela folha de
-  compartilhamento (imagem e legenda juntas); no computador copiada para a área de transferência.
+- A imagem acompanha a mensagem: no celular pela folha de compartilhamento (imagem e legenda
+  juntas); no computador ela é copiada para a área de transferência e a prévia passa a mostrar o
+  passo que falta, colar com Ctrl+V na conversa, porque o link `wa.me` só leva texto.
+- A imagem é a padrão do sistema, uma enviada pelo usuário ou nenhuma
+  (`whatsapp_reminder_settings.message_image`). A enviada fica no bucket privado `message-images`,
+  um objeto por workspace (`{workspace_id}/whatsapp-header`), com as mesmas regras de tipo, assinatura
+  e tamanho da foto de perfil, e é exibida por URL assinada de 15 minutos, nunca persistida.
+  `header_image_url` continua valendo só para o modelo da Meta.
+- `message_footer` é a linha final opcional, em itálico do WhatsApp, como o rodapé dos modelos.
 - O telefone segue a mesma prioridade da automação: o do lembrete na ficha, depois o do cadastro,
   normalizado por `normalizeWhatsAppPhone`. Sem telefone, a mensagem ainda pode ser copiada.
 - `charges.reminded_at` guarda o último lembrete marcado como enviado, só para avisar "enviado
@@ -44,4 +51,5 @@ resolvido, o usuário continua precisando cobrar os clientes, e hoje redigia cad
 ## Verificação
 
 - Vitest: texto da mensagem, escolha do momento, link, regra de exibição e rótulo do envio.
-- pgTAP: dono registra `reminded_at`; outro workspace não; `support_contact` validado.
+- pgTAP: dono registra `reminded_at`; outro workspace não; `support_contact` validado; imagem
+  só no caminho do próprio workspace, invisível para outro; rodapé e escolha de imagem validados.

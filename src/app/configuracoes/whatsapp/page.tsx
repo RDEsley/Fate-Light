@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { AccountShell } from "@/app/_components/account-shell";
 import { SettingsTabs } from "@/app/_components/settings-tabs";
+import { parseMessageImageMode, resolveMessageImage } from "@/features/whatsapp/message-image";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
 import { DeliveryList } from "./delivery-list";
@@ -10,21 +11,22 @@ import { WhatsAppSettingsForm } from "./whatsapp-settings-form";
 export const metadata: Metadata = { title: "Lembretes pelo WhatsApp" };
 
 export default async function WhatsAppSettingsPage() {
-  const { guest, supabase, workspaceId, workspaceTimezone } = await requireWorkspaceContext();
+  const context = await requireWorkspaceContext();
+  const { guest, supabase, workspaceId, workspaceTimezone } = context;
 
-  const [{ data: baseSettings }, contact, { data: hasToken }, { data: deliveries }] =
+  const [{ data: baseSettings }, extra, { data: hasToken }, { data: deliveries }, customImage] =
     await Promise.all([
       supabase
         .from("whatsapp_reminder_settings")
         .select(
-          "enabled, phone_number_id, template_language, template_before, template_due, template_overdue, days_before, days_after, header_image_url, pix_key",
+          "enabled, phone_number_id, template_language, template_before, template_due, template_overdue, days_before, days_after, header_image_url, pix_key, support_contact",
         )
         .eq("workspace_id", workspaceId)
         .maybeSingle(),
-      // À parte: se o app sair antes da migration (ADR-0037), a tela abre sem o canal.
+      // À parte: se o app sair antes da migration, a tela abre sem rodapé e com a imagem padrão.
       supabase
         .from("whatsapp_reminder_settings")
-        .select("support_contact")
+        .select("message_footer, message_image")
         .eq("workspace_id", workspaceId)
         .maybeSingle(),
       // No modo visitante o RPC é recusado; sem token salvo é a leitura correta.
@@ -37,11 +39,14 @@ export default async function WhatsAppSettingsPage() {
         .eq("workspace_id", workspaceId)
         .order("created_at", { ascending: false })
         .limit(30),
+      // A imagem já enviada, se houver, para a prévia de "Minha imagem".
+      resolveMessageImage(context, "custom"),
     ]);
   const settings = baseSettings
     ? {
         ...baseSettings,
-        support_contact: contact.error ? null : (contact.data?.support_contact ?? null),
+        message_footer: extra.error ? null : (extra.data?.message_footer ?? null),
+        message_image: parseMessageImageMode(extra.error ? null : extra.data?.message_image),
       }
     : null;
 
@@ -57,6 +62,7 @@ export default async function WhatsAppSettingsPage() {
 
         <div className="settings-layout__content">
           <WhatsAppSettingsForm
+            customImageUrl={customImage}
             hasToken={hasToken === true}
             readOnly={guest}
             settings={settings ?? null}

@@ -1,12 +1,20 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 
 import { SubmitButton } from "@/app/_components/submit-button";
 import { CheckboxField, FormActions, TextField, ToggleCard } from "@/components/ui/field";
+import { ChoiceChips } from "@/components/ui/choice-chips";
+import { FileField } from "@/components/ui/file-field";
 import { Form } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
 import { IntegerField } from "@/components/ui/integer-field";
+import { UnsavedChangesBar } from "@/components/ui/unsaved-changes";
+import {
+  defaultMessageImage,
+  maxMessageImageBytes,
+  type MessageImageMode,
+} from "@/features/whatsapp/message-image";
 import {
   manualReminderText,
   previewReminderText,
@@ -35,6 +43,8 @@ export type WhatsAppSettings = {
   days_before: number;
   enabled: boolean;
   header_image_url: string | null;
+  message_footer: string | null;
+  message_image: MessageImageMode;
   phone_number_id: string | null;
   pix_key: string | null;
   support_contact: string | null;
@@ -44,24 +54,55 @@ export type WhatsAppSettings = {
   template_overdue: string | null;
 };
 
-export function WhatsAppSettingsForm({
-  hasToken,
-  readOnly,
-  settings,
-}: {
+type FormProps = {
+  /** Imagem já enviada pelo usuário (URL assinada), se houver. */
+  customImageUrl: string | null;
   hasToken: boolean;
   readOnly: boolean;
   settings: WhatsAppSettings | null;
-}) {
+};
+
+/**
+ * "Descartar" na barra de alterações remonta o formulário: tudo volta ao que está salvo,
+ * inclusive os campos controlados da prévia.
+ */
+export function WhatsAppSettingsForm(props: FormProps) {
+  const [version, setVersion] = useState(0);
+  return (
+    <SettingsForm key={version} onDiscard={() => setVersion((value) => value + 1)} {...props} />
+  );
+}
+
+function SettingsForm({
+  customImageUrl,
+  hasToken,
+  onDiscard,
+  readOnly,
+  settings,
+}: FormProps & { onDiscard: () => void }) {
   const [state, formAction] = useActionState(updateWhatsAppSettings, initialActionState);
   const sent = submittedValues(state);
   const [pixKey, setPixKey] = useState(sent.text("pixKey", settings?.pix_key ?? ""));
   const [supportContact, setSupportContact] = useState(
     sent.text("supportContact", settings?.support_contact ?? ""),
   );
-  const [imageUrl, setImageUrl] = useState(
-    sent.text("headerImageUrl", settings?.header_image_url ?? ""),
+  const [footer, setFooter] = useState(sent.text("messageFooter", settings?.message_footer ?? ""));
+  const [imageMode, setImageMode] = useState(
+    sent.text("messageImage", settings?.message_image ?? "default"),
   );
+  // Prévia do arquivo escolhido antes de salvar; a URL local é liberada ao trocar.
+  const [chosenImage, setChosenImage] = useState<string | null>(null);
+  useEffect(
+    () => () => (chosenImage ? URL.revokeObjectURL(chosenImage) : undefined),
+    [chosenImage],
+  );
+
+  const previewImage =
+    imageMode === "none"
+      ? null
+      : imageMode === "custom"
+        ? (chosenImage ?? customImageUrl)
+        : defaultMessageImage;
 
   return (
     <Form action={formAction} className="grid gap-4" state={state}>
@@ -99,21 +140,49 @@ export function WhatsAppSettingsForm({
               optional
             />
             <TextField
-              defaultValue={imageUrl}
-              hint="Imagem que acompanha a mensagem, em PNG. Endereço público https://."
-              label="Imagem da mensagem"
-              maxLength={1000}
-              name="headerImageUrl"
-              onValueChange={setImageUrl}
+              defaultValue={footer}
+              hint="Última linha da mensagem, em itálico, como o rodapé dos modelos da Meta. Ex.: Mensagem automática."
+              label="Rodapé"
+              maxLength={80}
+              name="messageFooter"
+              onValueChange={setFooter}
               optional
+              placeholder="Mensagem automática."
             />
+            <ChoiceChips
+              defaultValue={imageMode}
+              label="Imagem da mensagem"
+              name="messageImage"
+              onValueChange={setImageMode}
+              options={[
+                { label: "Padrão", value: "default" },
+                { label: "Minha imagem", value: "custom" },
+                { label: "Sem imagem", value: "none" },
+              ]}
+            />
+            {imageMode === "custom" ? (
+              <FileField
+                accept="image/png,image/jpeg,image/webp"
+                hint={
+                  customImageUrl
+                    ? "Já existe uma imagem sua salva. Escolha outro arquivo só para trocar."
+                    : "PNG, JPG ou WebP de até 2 MB. Formato largo, como 1200 × 628, fica melhor."
+                }
+                label={customImageUrl ? "Trocar a imagem" : "Arquivo da imagem"}
+                maxBytes={maxMessageImageBytes}
+                name="messageImageFile"
+                onFileChange={(file) => setChosenImage(file ? URL.createObjectURL(file) : null)}
+                optional={Boolean(customImageUrl)}
+                tooLargeMessage="A imagem precisa ter até 2 MB."
+              />
+            ) : null}
           </div>
           <figure className="whatsapp-preview">
             <figcaption className="whatsapp-preview__caption">Como o cliente recebe</figcaption>
             <div className="whatsapp-preview__bubble">
-              {/^https:\/\/\S+$/.test(imageUrl) ? (
-                // eslint-disable-next-line @next/next/no-img-element -- prévia de endereço digitado pelo usuário; o otimizador exigiria liberar cada domínio.
-                <img alt="" className="whatsapp-preview__image" src={imageUrl} />
+              {previewImage ? (
+                // eslint-disable-next-line @next/next/no-img-element -- prévia local ou URL assinada de curta duração; o otimizador não serve nenhuma das duas.
+                <img alt="" className="whatsapp-preview__image" src={previewImage} />
               ) : null}
               <p className="whatsapp-preview__text">
                 <WhatsAppFormatted
@@ -122,6 +191,7 @@ export function WhatsAppSettingsForm({
                     contactName: "Marina",
                     description: "Gestão de tráfego",
                     dueDate: "2026-12-10",
+                    footer: footer || null,
                     pixKey: pixKey || null,
                     supportContact: supportContact || null,
                   })}
@@ -211,6 +281,15 @@ export function WhatsAppSettingsForm({
             name="accessToken"
             optional
             placeholder={hasToken ? "••••••••••••" : undefined}
+          />
+          <TextField
+            className="sm:col-span-2"
+            defaultValue={sent.text("headerImageUrl", settings?.header_image_url ?? "")}
+            hint="Só para o envio automático: a Meta busca a imagem do cabeçalho do modelo neste endereço público https://. O botão Cobrar usa a imagem escolhida em Mensagem de cobrança."
+            label="Imagem do cabeçalho do modelo"
+            maxLength={1000}
+            name="headerImageUrl"
+            optional
           />
           {hasToken ? (
             <CheckboxField className="sm:col-span-2" name="removeToken">
@@ -306,6 +385,7 @@ export function WhatsAppSettingsForm({
         </div>
       </section>
 
+      {readOnly ? null : <UnsavedChangesBar onDiscard={onDiscard} state={state} />}
       {readOnly ? null : (
         <FormActions className="form-actions--page">
           <SubmitButton idleLabel="Salvar configuração" />
