@@ -27,6 +27,7 @@ import { findRelatedRecords } from "@/features/search/related-records";
 import { preloadAttentionItems } from "@/features/alerts/attention";
 import { paidSinceForMonth, summarizeDue } from "@/features/mvp/due-summary";
 import { expenseCategoryLabel } from "@/features/mvp/expense-categories";
+import { expenseRecurrenceShortLabel } from "@/features/mvp/expense-recurrence";
 import { parseExpenseScope } from "@/features/mvp/expense-scope";
 import {
   type ExpenseListFilters,
@@ -262,10 +263,10 @@ export default async function ExpensesPage({
         expenseScope: expense.expense_scope,
         expenseType: expense.expense_type,
         id: expense.id,
-        monthly:
-          expense.expense_type === "fixed" &&
-          Boolean(expense.recurrence_group_id) &&
-          expense.recurrence_frequency === "monthly",
+        recurrenceLabel:
+          expense.expense_type === "fixed"
+            ? expenseRecurrenceShortLabel(expense.recurrence_group_id, expense.recurrence_frequency)
+            : null,
         notes: expense.notes,
         paymentMethod: expense.payment_method,
         paidAt: expense.paid_at
@@ -287,7 +288,7 @@ export default async function ExpensesPage({
   return (
     <AccountShell
       actions={<ExportMenu options={exportOptions("/despesas", expenseSearch(1))} />}
-      description="Registre custos pagos ou pendentes. Despesas fixas podem repetir todo mês ao serem quitadas."
+      description="Registre custos pagos ou pendentes. Despesas fixas podem se repetir ao serem quitadas."
       title="Despesas"
     >
       <MvpStatusMessage status={parameters.status} />

@@ -230,7 +230,8 @@ export function cashForecast({
     if (
       expense.recurrence_group_id &&
       expense.recurrence_active &&
-      expense.recurrence_frequency === "monthly"
+      expense.recurrence_frequency &&
+      monthlyFrequencies.has(expense.recurrence_frequency as BillingFrequency)
     ) {
       const latest = latestBySeries.get(expense.recurrence_group_id);
       if (!latest || expense.due_date > latest.due_date) {
@@ -241,7 +242,12 @@ export function cashForecast({
   for (const latest of latestBySeries.values()) {
     const cents = persistedToCents(latest.amount) ?? 0;
     for (let step = 1; step < 400; step += 1) {
-      const date = seriesDate(latest.due_date, "monthly", step, latest.billing_day);
+      const date = seriesDate(
+        latest.due_date,
+        latest.recurrence_frequency as BillingFrequency,
+        step,
+        latest.billing_day,
+      );
       if (date > horizonEnd) break;
       const month = monthOf(date);
       if (month) month.projectedExpenseCents += cents;

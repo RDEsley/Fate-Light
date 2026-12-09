@@ -10,6 +10,7 @@ import {
   isoDateInTimeZone,
   isoDateOfInstant,
 } from "@/features/mvp/format";
+import { isExpenseRecurrence } from "@/features/mvp/expense-recurrence";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
 export type AttentionItem = {
@@ -35,8 +36,8 @@ export type AttentionItem = {
   recurrence?: string;
   severity: "danger" | "warning";
   source: "adjustment" | "charge" | "domain" | "expense" | "manual";
-  /** Despesa de série mensal ativa: pagar já cria a próxima ocorrência. */
-  monthly?: boolean;
+  /** Despesa de série ativa: pagar já cria a próxima ocorrência. */
+  recurring?: boolean;
   /** Id da cobrança ou despesa, para dar baixa sem abrir a lista de origem. */
   recordId?: string;
   /** O registro em si, sem o prefixo de situação que `title` carrega. */
@@ -227,10 +228,10 @@ export const getAttentionItems = cache(async function getAttentionItems(
       date: expense.due_date,
       href: `/despesas?focus=${expense.id}` as Route,
       id: `expense-${expense.id}`,
-      monthly:
+      recurring:
         expense.expense_type === "fixed" &&
         Boolean(expense.recurrence_active && expense.recurrence_group_id) &&
-        expense.recurrence_frequency === "monthly",
+        isExpenseRecurrence(expense.recurrence_frequency),
       recordId: expense.id,
       meta: expense.client_entities?.display_name
         ? `${expense.client_entities.display_name} · vencimento ${formatDatePtBr(expense.due_date)}`

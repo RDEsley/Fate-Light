@@ -66,8 +66,8 @@ const expense = {
   expenseScope: "company",
   expenseType: "fixed",
   id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
-  monthly: true,
   recurrenceActive: true,
+  recurrenceLabel: "Mensal",
   status: "pending",
 };
 
@@ -396,7 +396,7 @@ describe("expense row", () => {
     expect(screen.getByText("Mensal")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: `Pagar ${expense.description}` }));
-    expect(screen.getByRole("dialog")).toHaveTextContent(/próxima ocorrência mensal é criada/i);
+    expect(screen.getByRole("dialog")).toHaveTextContent(/próxima ocorrência é criada/i);
     expect(screen.getByRole("button", { name: "Marcar como paga" })).toBeEnabled();
   });
 
@@ -405,8 +405,8 @@ describe("expense row", () => {
       <ExpenseRow categoryOptions={categoryOptions} defaultOpen expense={expense} today={today} />,
     );
 
-    expect(screen.getByText("Série mensal ativa")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Parar mensal" })).toBeInTheDocument();
+    expect(screen.getByText("Mensal · série ativa")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Parar repetição" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Excluir" })).toBeInTheDocument();
   });
 
@@ -438,7 +438,7 @@ describe("expense row", () => {
         expense={{
           ...expense,
           clientName: "Padaria Pão Dourado",
-          monthly: false,
+          recurrenceLabel: null,
           paidAt: "2026-10-06",
           recurrenceActive: false,
           status: "paid",
@@ -452,7 +452,7 @@ describe("expense row", () => {
     expect(screen.getByText("Avulsa")).toBeInTheDocument();
     expect(screen.getByText("Não se repete")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Excluir paga" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Parar mensal" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Parar repetição" })).not.toBeInTheDocument();
     // A data errada do pagamento se corrige aqui, sem excluir e lançar de novo.
     const correction = screen.getByText("Corrigir data do pagamento").closest("details")!;
     expect(within(correction).getByLabelText(/data do pagamento/i)).toHaveValue("06/10/2026");
@@ -506,5 +506,20 @@ describe("domain row", () => {
     expect(screen.getByText("Cancelado")).toHaveClass("charge-status--cancelled");
     expect(screen.getByRole("button", { name: "Voltar a acompanhar" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Parar de acompanhar" })).not.toBeInTheDocument();
+  });
+});
+
+describe("expense row: frequência da série", () => {
+  it("mostra a frequência anual na coluna e nos detalhes", () => {
+    render(
+      <ExpenseRow
+        categoryOptions={categoryOptions}
+        defaultOpen
+        expense={{ ...expense, recurrenceLabel: "Anual" }}
+        today={today}
+      />,
+    );
+    expect(screen.getByText("Anual · série ativa")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Parar repetição" })).toBeInTheDocument();
   });
 });
