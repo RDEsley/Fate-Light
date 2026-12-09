@@ -2217,6 +2217,7 @@ export type Database = {
           p_expense_scope?: string
           p_expense_type: string
           p_notes?: string
+          p_recurrence_frequency?: string
           p_reimbursed_by?: string
           p_status: string
         }

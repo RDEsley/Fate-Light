@@ -39,7 +39,7 @@ const statusMessages: Record<string, { message: string; tone: "error" | "success
     tone: "warning",
   },
   "expense-next-scheduled": {
-    message: "Despesa paga. A próxima ocorrência mensal já está no radar.",
+    message: "Despesa paga. A próxima ocorrência já está no radar.",
     tone: "success",
   },
   invalid: { message: "Revise o título, a data e a prioridade.", tone: "error" },

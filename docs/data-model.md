@@ -394,6 +394,10 @@ Já implementado ([ADR-0036](adr/0036-expense-scope-and-automatic-payment.md)): 
 `paid_by_company` (só em `personal`: saiu da conta da empresa e aparece no painel como retirada,
 sem entrar no resultado). A ocorrência seguinte de uma série herda os quatro.
 
+A série de uma despesa fixa guarda a frequência em `recurrence_frequency`: `monthly`,
+`bimonthly`, `quarterly`, `semiannual` ou `annual`. A próxima data segue `next_billing_date`,
+a mesma regra das cobranças, que mantém o dia da série depois de um mês curto.
+
 | Aspecto                | Definição                                                                                                                                                                                                                                                                                                                                                    |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Finalidade             | Obrigação ou saída operacional com natureza explícita.                                                                                                                                                                                                                                                                                                       |

@@ -24,8 +24,8 @@ export type EditableExpense = {
   dueDate: string;
   expenseScope: string;
   id: string;
-  /** Série mensal ativa: a próxima ocorrência herda valor e dia desta. */
-  monthly: boolean;
+  /** Série ativa: a próxima ocorrência herda valor e dia desta. */
+  recurring: boolean;
   notes?: string | null;
   paidByCompany?: boolean;
   reimbursedBy?: string | null;
@@ -89,12 +89,12 @@ function EditExpenseForm({
     <Form action={formAction} className="grid gap-4" state={state}>
       <input name="id" type="hidden" value={expense.id} />
 
-      {expense.monthly ? (
+      {expense.recurring ? (
         <p className="helper-note" role="note">
           <Icon className="size-4" name="info" />
           <span>
-            Despesa de uma série mensal: a <strong>próxima ocorrência</strong> nasce com o valor e o
-            dia desta quando ela for paga.
+            Despesa de uma série: a <strong>próxima ocorrência</strong> nasce com o valor e o dia
+            desta quando ela for paga.
           </span>
         </p>
       ) : null}

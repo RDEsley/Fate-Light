@@ -29,15 +29,15 @@ const messages: Record<string, string> = {
   "paid-deleted-storage-pending":
     "Registro excluído, mas um anexo privado ficou pendente de limpeza. Os totais já estão corretos.",
   "expense-next-scheduled":
-    "Despesa marcada como paga e próxima ocorrência mensal criada automaticamente.",
+    "Despesa marcada como paga e próxima ocorrência criada automaticamente.",
   "charge-already-settled": "Esta cobrança já estava recebida. Nada foi alterado.",
   "expense-already-settled": "Esta despesa já estava paga. Nenhuma nova ocorrência foi criada.",
   "expense-updated": "Despesa atualizada.",
   "expense-paid-by-company": "Despesa marcada como paga pela conta da empresa.",
   "expense-paid-personally": "Despesa marcada como paga do seu bolso.",
-  "expense-not-recurring": "Esta despesa não faz parte de uma série mensal.",
+  "expense-not-recurring": "Esta despesa não faz parte de uma série que se repete.",
   "expense-recurrence-stopped":
-    "Recorrência mensal encerrada. Novas ocorrências deixam de ser criadas automaticamente.",
+    "Recorrência encerrada. Novas ocorrências deixam de ser criadas automaticamente.",
   "service-activated": "Serviço reativado no catálogo.",
   "service-created": "Serviço criado no catálogo.",
   "service-deleted": "Serviço removido do catálogo.",

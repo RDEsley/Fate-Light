@@ -327,7 +327,7 @@ function AlertQuickAction({ row }: { row: AlertRow }) {
         amountLabel={amountLabel}
         description={row.subject}
         expenseId={row.recordId}
-        monthly={row.monthly}
+        recurring={row.recurring}
         returnTo="/alertas"
       />
     );

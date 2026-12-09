@@ -1,4 +1,5 @@
 import { expenseCategoryLabel } from "@/features/mvp/expense-categories";
+import { expenseRecurrenceShortLabel } from "@/features/mvp/expense-recurrence";
 import { expenseScopeLabel } from "@/features/mvp/expense-scope";
 import { ownRevenueCents } from "@/features/mvp/schemas";
 
@@ -161,11 +162,10 @@ export function expenseExportRow(expense: ExpenseCsvSource, timeZone: string, to
     text(expenseCategoryLabel(expense.category)),
     money(expense.amount),
     text(expense.expense_type === "fixed" ? "Fixa" : "Variável"),
-    // Mesma regra da coluna "Tipo" da lista: mensal só quando faz parte de uma recorrência.
+    // Mesma regra da coluna "Tipo" da lista: a frequência só quando faz parte de uma série.
     text(
-      expense.recurrence_group_id && expense.recurrence_frequency === "monthly"
-        ? "Mensal"
-        : "Avulsa",
+      expenseRecurrenceShortLabel(expense.recurrence_group_id, expense.recurrence_frequency) ??
+        "Avulsa",
     ),
     instantDate(expense.paid_at, timeZone),
     text(expense.payment_method),

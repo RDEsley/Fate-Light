@@ -16,6 +16,7 @@ import {
 import { MoneyField } from "@/components/ui/money-field";
 import { SelectField } from "@/components/ui/select-field";
 import { type ExpenseCategoryOption } from "@/features/mvp/expense-categories";
+import { expenseRecurrenceOptions } from "@/features/mvp/expense-recurrence";
 import { initialActionState, submittedValues, type ActionState } from "@/lib/forms/action-state";
 
 import { ExpenseCategoryField } from "./expense-category-field";
@@ -23,7 +24,7 @@ import { AutoPayField, ExpenseScopeFields } from "./expense-ownership-fields";
 
 const expenseTypeOptions = [
   {
-    description: "Custo fixo. Você pode marcar para repetir todo mês ao pagar.",
+    description: "Custo fixo. Pode repetir todo mês, todo ano ou em outro intervalo.",
     label: "Fixa",
     value: "fixed",
   },
@@ -72,6 +73,9 @@ export function ExpenseForm({
   const [state, formAction] = useActionState(action, initialActionState);
   const sent = submittedValues(state);
   const [expenseType, setExpenseType] = useState(sent.text("expenseType", "fixed"));
+  const [recurring, setRecurring] = useState(
+    sent.checkbox("enableRecurrence", Boolean(defaults.enableRecurrence)),
+  );
   // A empresa/marca depende do cliente escolhido, então o id vive aqui e não no combobox.
   const [clientId, setClientId] = useState(sent.text("clientId", defaults.clientId ?? ""));
   const hasEntities = Boolean(clientId) && entities.some((entity) => entity.clientId === clientId);
@@ -113,7 +117,7 @@ export function ExpenseForm({
         />
         <SelectField
           className="lg:col-span-4"
-          hint="Fixa é aluguel ou assinatura. Variável é avulsa ou muda de valor. Só a fixa pode repetir todo mês."
+          hint="Fixa é aluguel ou assinatura. Variável é avulsa ou muda de valor. Só a fixa pode se repetir."
           label="Tipo"
           name="expenseType"
           onValueChange={setExpenseType}
@@ -123,7 +127,7 @@ export function ExpenseForm({
         <SelectField
           className="sm:col-span-2 lg:col-span-4"
           defaultValue={sent.text("status", "pending")}
-          hint="“Paga” registra o pagamento na data informada, não na de hoje. Em despesa mensal, a próxima ocorrência nasce ao marcar como paga."
+          hint="“Paga” registra o pagamento na data informada, não na de hoje. Em despesa que se repete, a próxima ocorrência nasce ao marcar como paga."
           label="Status"
           name="status"
           options={statusOptions}
@@ -154,11 +158,21 @@ export function ExpenseForm({
 
       {expenseType === "fixed" ? (
         <ToggleCard
-          defaultChecked={sent.checkbox("enableRecurrence", Boolean(defaults.enableRecurrence))}
+          checked={recurring}
           description="Ao marcar como paga, a próxima ocorrência é criada com o mesmo valor. Você pode encerrar a série depois."
           name="enableRecurrence"
-          title="Repetir todo mês"
-        />
+          onCheckedChange={setRecurring}
+          title="Repetir esta despesa"
+        >
+          {recurring ? (
+            <SelectField
+              defaultValue={sent.text("recurrenceFrequency", "monthly")}
+              label="Com que frequência"
+              name="recurrenceFrequency"
+              options={expenseRecurrenceOptions}
+            />
+          ) : null}
+        </ToggleCard>
       ) : null}
 
       <AutoPayField defaultChecked={sent.checkbox("autoPay", false)} />

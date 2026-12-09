@@ -5,6 +5,7 @@ import {
   isDefaultExpenseCategory,
   normalizeExpenseCategory,
 } from "./expense-categories";
+import { expenseRecurrenceValues } from "./expense-recurrence";
 import { persistedToCents } from "./money";
 import { billingFrequencyValues } from "./recurrence";
 import { expenseScopeValues } from "./expense-scope";
@@ -295,6 +296,7 @@ export const expenseSchema = z
     enableRecurrence: z.boolean(),
     expenseType: z.enum(["fixed", "variable"]),
     notes: optionalText(5000),
+    recurrenceFrequency: z.enum(expenseRecurrenceValues).default("monthly"),
     status: z.enum(["pending", "paid"]),
     ...expenseOwnership,
   })

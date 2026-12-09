@@ -39,8 +39,8 @@ export type ExpenseRowData = {
   expenseScope: string;
   expenseType: string;
   id: string;
-  /** Faz parte de uma série mensal (fixa com recorrência). */
-  monthly: boolean;
+  /** "Mensal", "Anual"…: a despesa faz parte de uma série; `null` quando é avulsa. */
+  recurrenceLabel?: string | null;
   notes?: string | null;
   paidAt?: string | null;
   /** Pessoal pago pela conta da empresa: aparece no painel como retirada. */
@@ -53,7 +53,7 @@ export type ExpenseRowData = {
 
 /**
  * Uma despesa em uma linha, no mesmo formato das cobranças: pagar fica a um clique (com
- * confirmação, porque em série mensal o pagamento já agenda a próxima) e o resto mora
+ * confirmação, porque numa série o pagamento já agenda a próxima) e o resto mora
  * nos detalhes.
  */
 export function ExpenseRow({
@@ -85,7 +85,8 @@ export function ExpenseRow({
   ]
     .filter(Boolean)
     .join(" · ");
-  const seriesRunning = expense.monthly && expense.recurrenceActive;
+  const recurrence = expense.recurrenceLabel ?? null;
+  const seriesRunning = Boolean(recurrence) && expense.recurrenceActive;
 
   return (
     <RecordRow
@@ -99,7 +100,7 @@ export function ExpenseRow({
           >
             {formatDatePtBr(expense.dueDate)}
           </RecordCell>
-          <RecordCell label="Tipo">{expense.monthly ? "Mensal" : "Avulsa"}</RecordCell>
+          <RecordCell label="Tipo">{recurrence ?? "Avulsa"}</RecordCell>
         </>
       }
       defaultOpen={defaultOpen}
@@ -110,7 +111,7 @@ export function ExpenseRow({
             amountLabel={formatCurrency(expense.amount)}
             description={expense.description}
             expenseId={expense.id}
-            monthly={seriesRunning}
+            recurring={seriesRunning}
             returnTo={returnTo}
           />
         )
@@ -140,10 +141,8 @@ export function ExpenseRow({
         <div>
           <dt>Recorrência</dt>
           <dd>
-            {expense.monthly
-              ? expense.recurrenceActive
-                ? "Série mensal ativa"
-                : "Série mensal encerrada"
+            {recurrence
+              ? `${recurrence} · ${expense.recurrenceActive ? "série ativa" : "série encerrada"}`
               : "Não se repete"}
           </dd>
         </div>
@@ -199,7 +198,7 @@ export function ExpenseRow({
               dueDate: expense.dueDate,
               expenseScope: expense.expenseScope,
               id: expense.id,
-              monthly: seriesRunning,
+              recurring: seriesRunning,
               notes: expense.notes,
               paidByCompany,
               reimbursedBy: expense.reimbursedBy,
@@ -235,7 +234,7 @@ export function ExpenseRow({
               confirmLabel="Parar recorrência"
               confirmation="As próximas ocorrências deixam de ser criadas automaticamente. O histórico já lançado permanece."
               icon="pause"
-              label="Parar mensal"
+              label="Parar repetição"
               title={expense.description}
               tone="default"
               triggerIcon="pause"
@@ -268,7 +267,7 @@ export function ExpenseRow({
               confirmLabel="Excluir despesa"
               confirmation={
                 seriesRunning
-                  ? "Esta ocorrência some e a recorrência mensal para. O histórico já pago permanece."
+                  ? "Esta ocorrência some e a repetição para. O histórico já pago permanece."
                   : "A despesa ainda não paga some do sistema sem deixar registro."
               }
               icon="trash"

@@ -307,7 +307,7 @@ test.describe("authenticated MVP journey", () => {
     await fillMoney(expensePanel.getByRole("textbox", { name: "Valor" }), "200");
     await fillDate(expensePanel.getByLabel("Vencimento ou data", { exact: true }), dateOffset(0));
     await selectField(expensePanel, "expenseType", "Fixa");
-    await expensePanel.getByLabel(/Repetir todo mês/i).check();
+    await expensePanel.getByLabel(/Repetir esta despesa/i).check();
     await selectField(expensePanel, "status", "Paga");
     await expensePanel.getByRole("button", { name: "Criar despesa" }).click();
     await expect(page).toHaveURL(/\/despesas/);
@@ -323,9 +323,9 @@ test.describe("authenticated MVP journey", () => {
     // Próxima ocorrência pendente nasce automaticamente.
     await expect(pendingMonthly).toBeVisible();
     await openRecord(pendingMonthly, "Ferramenta mensal");
-    await pendingMonthly.getByRole("button", { name: "Parar mensal" }).click();
+    await pendingMonthly.getByRole("button", { name: "Parar repetição" }).click();
     await page.getByRole("button", { name: "Parar recorrência" }).click();
-    await expect(page.getByText(/recorrência mensal encerrada/i)).toBeVisible();
+    await expect(page.getByText(/recorrência encerrada/i)).toBeVisible();
 
     await clickMainNav(page, "dominios");
     const domainPanel = page.locator("details").filter({ hasText: "Novo domínio" });
