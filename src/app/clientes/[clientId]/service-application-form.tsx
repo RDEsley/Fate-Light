@@ -6,6 +6,7 @@ import { applyServiceToClient, editClientService } from "@/app/_actions/client-s
 import { FormActions, FormSection, TextField, ToggleCard } from "@/components/ui/field";
 import { Form } from "@/components/ui/form";
 import { DateField, EntitySelect, type ClientEntityOption } from "@/components/ui/form-controls";
+import { ChoiceChips } from "@/components/ui/choice-chips";
 import { FormMore } from "@/components/ui/form-panel";
 import { Icon } from "@/components/ui/icon";
 import { IntegerField } from "@/components/ui/integer-field";
@@ -13,7 +14,7 @@ import { MoneyField } from "@/components/ui/money-field";
 import { PercentField } from "@/components/ui/percent-field";
 import { SelectField } from "@/components/ui/select-field";
 import { persistedToCents } from "@/features/mvp/money";
-import { formatCurrency, formatPercent } from "@/features/mvp/format";
+import { formatCurrency, formatDatePtBr, formatPercent } from "@/features/mvp/format";
 import { billingFrequencies, type BillingFrequency } from "@/features/mvp/recurrence";
 import { initialActionState, submittedValues } from "@/lib/forms/action-state";
 
@@ -34,6 +35,12 @@ export type ClientServiceValues = {
   additionalFeeIsRevenue: boolean;
   adjustmentIntervalMonths: number | null;
   adjustmentRate: number | null;
+  /** `false`: lembrete único, daqui a N meses. Ausente vale como recorrente. */
+  adjustmentRepeats?: boolean;
+  /** Novo valor mensal pretendido no reajuste; só referência. */
+  adjustmentTargetPrice?: number | null;
+  /** Data já agendada da revisão; mantida enquanto o intervalo não muda. */
+  nextAdjustmentDate?: string | null;
   billingType: BillingFrequency;
   /** Item do catálogo de que o serviço partiu; `null` quando é personalizado. */
   catalogServiceId?: string | null;
@@ -182,6 +189,19 @@ export function ServiceApplicationForm({
   const [adjustmentRate, setAdjustmentRate] = useState(
     service?.adjustmentRate ? String(service.adjustmentRate) : "",
   );
+  const [adjustmentMode, setAdjustmentMode] = useState(
+    sent.text("adjustmentMode", service?.adjustmentRepeats === false ? "once" : "repeat"),
+  );
+  // Referência do reajuste: percentual ou o novo valor mensal que se quer cobrar.
+  const [adjustmentBasis, setAdjustmentBasis] = useState(
+    sent.text(
+      "adjustmentBasis",
+      service?.adjustmentTargetPrice != null && service.adjustmentRate === null ? "value" : "rate",
+    ),
+  );
+  const [adjustmentTargetCents, setAdjustmentTargetCents] = useState<number | null>(
+    persistedToCents(service?.adjustmentTargetPrice ?? null),
+  );
 
   const [chargeEntry, setChargeEntry] = useState(sent.checkbox("chargeEntry"));
   const [courtesy, setCourtesy] = useState(
@@ -243,7 +263,11 @@ export function ServiceApplicationForm({
       ? `${promoValue === 0 ? "Grátis" : formatCurrency(promoValue)} nas ${cycles} primeira${cycles === 1 ? "" : "s"}`
       : null,
     installmentCount > 1 ? `${installmentCount} parcelas mensais` : null,
-    adjustment ? `Reajuste a cada ${adjustmentInterval || "?"} meses` : null,
+    adjustment
+      ? adjustmentMode === "once"
+        ? `Reajuste daqui a ${adjustmentInterval || "?"} meses`
+        : `Reajuste a cada ${adjustmentInterval || "?"} meses`
+      : null,
     mediaBudget > 0 ? `Mídia ${formatCurrency(mediaBudget)}` : null,
     additionalFee > 0 && additionalNature === "passthrough"
       ? `Repasse ${formatCurrency(additionalFee)}`
@@ -606,26 +630,26 @@ export function ServiceApplicationForm({
               title="Lembrete de reajuste"
             >
               {adjustment ? (
-                <div className="form-grid sm:grid-cols-2">
-                  <IntegerField
-                    defaultValue={adjustmentInterval}
-                    key={`adjustment-interval-${presetKey}`}
-                    label="A cada quantos meses"
-                    max={60}
-                    min={1}
-                    name="adjustmentIntervalMonths"
-                    onValueChange={setAdjustmentInterval}
-                    required
-                  />
-                  <PercentField
-                    defaultValue={adjustmentRate}
-                    key={`adjustment-rate-${presetKey}`}
-                    label="Reajuste sugerido (%)"
-                    name="adjustmentRate"
-                    onCanonicalChange={setAdjustmentRate}
-                    required
-                  />
-                </div>
+                <AdjustmentPlanFields
+                  basis={adjustmentBasis}
+                  currentPrice={finalPrice}
+                  editing={editing}
+                  interval={adjustmentInterval}
+                  mode={adjustmentMode}
+                  onBasisChange={setAdjustmentBasis}
+                  onIntervalChange={setAdjustmentInterval}
+                  onModeChange={setAdjustmentMode}
+                  onRateChange={setAdjustmentRate}
+                  onTargetChange={setAdjustmentTargetCents}
+                  presetKey={presetKey}
+                  rate={adjustmentRate}
+                  savedDate={
+                    service?.adjustmentIntervalMonths === Number(adjustmentInterval)
+                      ? (service.nextAdjustmentDate ?? null)
+                      : null
+                  }
+                  targetCents={adjustmentTargetCents}
+                />
               ) : null}
             </ToggleCard>
           </div>
@@ -639,6 +663,7 @@ export function ServiceApplicationForm({
             <>
               <input name="adjustmentIntervalMonths" type="hidden" value="" />
               <input name="adjustmentRate" type="hidden" value="" />
+              <input name="adjustmentTargetPrice" type="hidden" value="" />
             </>
           )}
         </FormSection>
@@ -710,5 +735,159 @@ export function ServiceApplicationForm({
         <SubmitButton idleLabel={editing ? "Salvar alterações" : "Aplicar serviço"} />
       </FormActions>
     </Form>
+  );
+}
+
+/**
+ * Lembrete de reajuste: quando lembrar (uma vez ou sempre) e a referência, em percentual ou no
+ * novo valor mensal. O resultado aparece na hora, nos dois sentidos, e é só informação: o
+ * preço do serviço muda apenas quando o usuário edita o valor.
+ */
+function AdjustmentPlanFields({
+  basis,
+  currentPrice,
+  editing,
+  interval,
+  mode,
+  onBasisChange,
+  onIntervalChange,
+  onModeChange,
+  onRateChange,
+  onTargetChange,
+  presetKey,
+  rate,
+  savedDate,
+  targetCents,
+}: {
+  basis: string;
+  currentPrice: number;
+  editing: boolean;
+  interval: string;
+  mode: string;
+  onBasisChange: (value: string) => void;
+  onIntervalChange: (value: string) => void;
+  onModeChange: (value: string) => void;
+  onRateChange: (value: string) => void;
+  onTargetChange: (value: number | null) => void;
+  presetKey: number;
+  rate: string;
+  savedDate: string | null;
+  targetCents: number | null;
+}) {
+  const once = mode === "once";
+  const months = Number(interval) || 0;
+  const target = targetCents === null ? null : targetCents / 100;
+  const rateValue = Number(rate) || 0;
+  const newPrice =
+    basis === "value"
+      ? target
+      : currentPrice > 0 && rate.trim() !== ""
+        ? currentPrice * (1 + rateValue / 100)
+        : null;
+  const increase = newPrice === null ? null : newPrice - currentPrice;
+  const increaseRate =
+    basis === "value" && target !== null && currentPrice > 0
+      ? ((target - currentPrice) / currentPrice) * 100
+      : rateValue;
+  const monthsLabel = `${months} ${months === 1 ? "mês" : "meses"}`;
+  const when = savedDate
+    ? `Próximo lembrete em ${formatDatePtBr(savedDate)}.`
+    : months > 0
+      ? `Lembra ${monthsLabel} depois ${editing ? "de hoje" : "do início do serviço"}${once ? ", uma única vez" : ` e volta a cada ${monthsLabel}`}.`
+      : null;
+
+  return (
+    <div className="grid gap-4">
+      <div className="form-grid sm:grid-cols-2">
+        <ChoiceChips
+          defaultValue={mode}
+          key={`adjustment-mode-${presetKey}`}
+          label="Quando lembrar"
+          name="adjustmentMode"
+          onValueChange={onModeChange}
+          options={[
+            { label: "Uma vez", value: "once" },
+            { label: "Sempre", value: "repeat" },
+          ]}
+        />
+        <IntegerField
+          defaultValue={interval}
+          key={`adjustment-interval-${presetKey}`}
+          label={once ? "Daqui a quantos meses" : "A cada quantos meses"}
+          max={60}
+          min={1}
+          name="adjustmentIntervalMonths"
+          onValueChange={onIntervalChange}
+          required
+        />
+        <ChoiceChips
+          className="sm:col-span-2"
+          defaultValue={basis}
+          key={`adjustment-basis-${presetKey}`}
+          label="Referência do reajuste"
+          name="adjustmentBasis"
+          onValueChange={onBasisChange}
+          options={[
+            { label: "Porcentagem", value: "rate" },
+            { label: "Novo valor", value: "value" },
+          ]}
+        />
+        {basis === "value" ? (
+          <>
+            <MoneyField
+              defaultValue={target}
+              key={`adjustment-target-${presetKey}`}
+              label="Novo valor mensal"
+              name="adjustmentTargetPrice"
+              onCentsChange={onTargetChange}
+              required
+            />
+            <input name="adjustmentRate" type="hidden" value="" />
+          </>
+        ) : (
+          <>
+            <PercentField
+              defaultValue={rate}
+              key={`adjustment-rate-${presetKey}`}
+              label="Reajuste (%)"
+              name="adjustmentRate"
+              onCanonicalChange={onRateChange}
+              required
+            />
+            <input name="adjustmentTargetPrice" type="hidden" value="" />
+          </>
+        )}
+        <div className="adjustment-result" aria-live="polite">
+          <span className="adjustment-result__label">Como fica</span>
+          {newPrice !== null && increase !== null ? (
+            <>
+              <span className="adjustment-result__price">
+                {formatCurrency(currentPrice)}
+                <Icon className="size-4" name="chevron-right" />
+                <strong>{formatCurrency(newPrice)}</strong>
+              </span>
+              <span
+                className="adjustment-result__delta"
+                data-direction={increase < 0 ? "down" : "up"}
+              >
+                {increase < 0 ? "−" : "+"}
+                {formatCurrency(Math.abs(increase))} ({increase < 0 ? "−" : "+"}
+                {formatPercent(Math.abs(Math.round(increaseRate * 100) / 100))})
+              </span>
+            </>
+          ) : (
+            <span className="adjustment-result__empty">
+              {currentPrice > 0 ? "Informe a referência." : "Informe o valor do serviço."}
+            </span>
+          )}
+        </div>
+      </div>
+      <p className="helper-note" role="note">
+        <Icon className="size-4" name="info" />
+        <span>
+          {when ? `${when} ` : ""}O cálculo é só referência: o preço do serviço não muda sozinho.
+        </span>
+      </p>
+    </div>
   );
 }

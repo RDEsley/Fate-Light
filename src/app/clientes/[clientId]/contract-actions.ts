@@ -15,6 +15,7 @@ import {
 import { inspectFiscalDocument } from "@/features/documents/fiscal-document";
 import { isoDateInTimeZone } from "@/features/mvp/format";
 import { databaseErrorMessage, formErrors } from "@/features/mvp/messages";
+import { undoToken } from "@/features/undo/token";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { actionError, rejectSubmission, type ActionState } from "@/lib/forms/action-state";
 
@@ -274,7 +275,9 @@ export async function archiveClientContract(formData: FormData) {
     .single();
   if (error || !data) contractRedirect(clientId.data, "contract-error");
   revalidatePath(`/clientes/${clientId.data}`);
-  contractRedirect(clientId.data, "contract-archived");
+  redirect(
+    `/clientes/${clientId.data}?status=contract-archived&undo=${undoToken("contract", contractId.data)}#contratos` as Route,
+  );
 }
 
 /** Link assinado de 5 minutos, gerado na hora e nunca guardado. */

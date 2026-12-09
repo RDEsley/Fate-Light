@@ -6,6 +6,8 @@ import {
   parseWhatsAppSettingsForm,
   whatsappSettingsFieldMessages,
 } from "@/features/whatsapp/schemas";
+import { inspectAvatar } from "@/features/profile/avatar";
+import { messageImageBucket, messageImageObjectPath } from "@/features/whatsapp/message-image";
 import { rejectSubmission, type ActionState } from "@/lib/forms/action-state";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
@@ -59,6 +61,8 @@ export async function updateWhatsAppSettings(
     days_before: input.templateBefore ? input.daysBefore : 0,
     enabled: input.enabled,
     header_image_url: input.headerImageUrl,
+    message_footer: input.messageFooter,
+    message_image: input.messageImage,
     phone_number_id: input.phoneNumberId,
     pix_key: input.pixKey,
     support_contact: input.supportContact,
@@ -68,11 +72,41 @@ export async function updateWhatsAppSettings(
     template_overdue: input.daysAfter > 0 ? input.templateOverdue : null,
   };
 
+  // `*` e não a lista de colunas: a leitura funciona antes e depois da migration da imagem.
   const { data: existing } = await supabase
     .from("whatsapp_reminder_settings")
-    .select("workspace_id")
+    .select("*")
     .eq("workspace_id", workspaceId)
     .maybeSingle();
+
+  // Imagem própria: um arquivo novo substitui o anterior; sem arquivo, vale o já enviado.
+  const imageFile = formData.get("messageImageFile");
+  const newImage = imageFile instanceof File && imageFile.size > 0 ? imageFile : null;
+  if (input.messageImage === "custom") {
+    if (newImage) {
+      // Mesmas regras da foto de perfil: JPG, PNG ou WebP de até 2 MB, com assinatura conferida.
+      const inspection = await inspectAvatar(newImage);
+      if (!inspection.ok) {
+        const message = whatsappSettingsFieldMessages.messageImageFile;
+        return rejectSubmission(formData, message, { messageImageFile: message });
+      }
+      const { error: uploadError } = await supabase.storage
+        .from(messageImageBucket)
+        .upload(messageImageObjectPath(workspaceId), Buffer.from(await newImage.arrayBuffer()), {
+          cacheControl: "60",
+          contentType: newImage.type,
+          upsert: true,
+        });
+      if (uploadError) {
+        return rejectSubmission(formData, "Não foi possível enviar a imagem agora.", {
+          messageImageFile: "Não foi possível enviar a imagem agora.",
+        });
+      }
+    } else if (existing?.message_image !== "custom") {
+      const message = "Escolha o arquivo da imagem para usar a sua.";
+      return rejectSubmission(formData, message, { messageImageFile: message });
+    }
+  }
 
   // Sem upsert: o grant de update não inclui `workspace_id`, que nunca muda.
   const save = (row: Partial<typeof values>) =>
@@ -80,9 +114,9 @@ export async function updateWhatsAppSettings(
       ? supabase.from("whatsapp_reminder_settings").update(row).eq("workspace_id", workspaceId)
       : supabase.from("whatsapp_reminder_settings").insert({ ...row, workspace_id: workspaceId });
   let { error } = await save(values);
-  // App publicado antes da migration do canal (ADR-0037): salva o resto em vez de recusar tudo.
-  if (error && /support_contact/.test(error.message)) {
-    ({ error } = await save({ ...values, support_contact: undefined }));
+  // App publicado antes da migration do rodapé e da imagem: salva o resto em vez de recusar tudo.
+  if (error && /message_(footer|image)/.test(error.message)) {
+    ({ error } = await save({ ...values, message_footer: undefined, message_image: undefined }));
   }
 
   if (error) return rejectSubmission(formData, "Não foi possível salvar a configuração.");

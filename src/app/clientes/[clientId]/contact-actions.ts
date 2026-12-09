@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { contactChannelMessage, parseClientContactForm } from "@/features/clients/contacts";
 import { databaseErrorMessage, formErrors } from "@/features/mvp/messages";
+import { undoToken } from "@/features/undo/token";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { actionError, rejectSubmission, type ActionState } from "@/lib/forms/action-state";
 
@@ -100,5 +101,7 @@ export async function archiveClientContact(formData: FormData) {
     .single();
   if (error || !data) contactRedirect(clientId.data, "contact-error");
   revalidatePath(`/clientes/${clientId.data}`);
-  contactRedirect(clientId.data, "contact-archived");
+  redirect(
+    `/clientes/${clientId.data}?status=contact-archived&undo=${undoToken("contact", contactId.data)}#contatos` as Route,
+  );
 }

@@ -82,6 +82,30 @@ describe("botão Cobrar no WhatsApp", () => {
     expect(recordChargeReminder).toHaveBeenCalledWith("charge-1");
   });
 
+  it("no computador copia a imagem, abre a conversa e mostra o passo de colar", async () => {
+    const write = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { write } });
+    vi.stubGlobal(
+      "ClipboardItem",
+      class {
+        constructor(public items: Record<string, Promise<Blob>>) {}
+      },
+    );
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(new Blob(["png"], { type: "image/png" })),
+    );
+    const open = vi.spyOn(window, "open").mockReturnValue({} as Window);
+    const dialog = openPreview({ imageUrl: "/whatsapp/cabecalho-cobranca.png" });
+
+    fireEvent.click(within(dialog).getByRole("button", { name: /Enviar com imagem/ }));
+
+    await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
+    expect(write).toHaveBeenCalledTimes(1);
+    // O link do WhatsApp não leva a imagem: a prévia diz o que falta fazer.
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Falta colar a imagem");
+    vi.unstubAllGlobals();
+  });
+
   it("sem telefone, deixa copiar e marcar como enviado", async () => {
     const dialog = openPreview({ phone: null });
 

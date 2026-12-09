@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { inspectFiscalDocument } from "@/features/documents/fiscal-document";
 import { databaseErrorMessage, formErrors } from "@/features/mvp/messages";
+import { undoToken } from "@/features/undo/token";
 import { actionError, rejectSubmission, type ActionState } from "@/lib/forms/action-state";
 import {
   cancellationSchema,
@@ -30,13 +31,19 @@ import { readCommissionTerms } from "@/features/mvp/commission";
 import { isDefaultExpenseCategory } from "@/features/mvp/expense-categories";
 import { isoDateInTimeZone } from "@/features/mvp/format";
 import { addBillingPeriod } from "@/features/mvp/recurrence";
+import { pathOnly, withSearch } from "@/lib/navigation/search-params";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { revalidateFinancialSurfaces } from "@/lib/cache/revalidate-financial-surfaces";
 import { storeFiscalDocument } from "@/lib/documents/store-fiscal-document";
 import { revalidatePath } from "next/cache";
 
 function statusRedirect(path: string, status: string): never {
-  redirect(`${path}${path.includes("?") ? "&" : "?"}status=${status}` as Route);
+  redirect(withSearch(path, { status }) as Route);
+}
+
+/** Na própria lista, a linha afetada volta aberta e em destaque; na ficha, volta à ficha. */
+function focusIn(returnTo: string, list: "/cobrancas" | "/despesas", id: string) {
+  return pathOnly(returnTo) === list ? withSearch(returnTo, { focus: id }) : returnTo;
 }
 
 /** Destino pós-mutação: /cobrancas, /despesas ou /clientes/{uuid}. */
@@ -450,9 +457,9 @@ export async function createCharge(_state: ActionState, formData: FormData): Pro
   await rememberCommissionTerms(supabase, workspaceId, values.data.clientId, formData);
   revalidateFinancialSurfaces({ clientId: values.data.clientId, includeCharges: true });
   if (returnTo.startsWith("/clientes/")) {
-    statusRedirect(returnTo, "charge-created");
+    statusRedirect(`${returnTo}#cobrancas-pendentes`, "charge-created");
   }
-  statusRedirect(`${returnTo}?focus=${data.id}`, settled ? "created-paid" : "created");
+  statusRedirect(withSearch(returnTo, { focus: data.id }), settled ? "created-paid" : "created");
 }
 
 /**
@@ -520,10 +527,7 @@ export async function updateCharge(_state: ActionState, formData: FormData): Pro
     );
   }
   revalidateFinancialSurfaces({ clientId: data.client_id, includeCharges: true });
-  statusRedirect(
-    returnTo === "/cobrancas" ? `/cobrancas?focus=${data.id}` : returnTo,
-    "charge-updated",
-  );
+  statusRedirect(focusIn(returnTo, "/cobrancas", data.id), "charge-updated");
 }
 
 export async function markChargePaid(formData: FormData) {
@@ -694,10 +698,7 @@ export async function correctChargePaymentDate(formData: FormData) {
   });
   if (error) statusRedirect(returnTo, "error");
   revalidateFinancialSurfaces({ includeCharges: true });
-  statusRedirect(
-    returnTo === "/cobrancas" ? `/cobrancas?focus=${values.data.id}` : returnTo,
-    "payment-date-corrected",
-  );
+  statusRedirect(focusIn(returnTo, "/cobrancas", values.data.id), "payment-date-corrected");
 }
 
 export async function recordChargeDelayReason(formData: FormData) {
@@ -859,8 +860,9 @@ export async function createExpense(_state: ActionState, formData: FormData): Pr
   // O nome só existe no repasse: o banco recusa um pagador em custo da empresa ou pessoal.
   const reimbursedBy = values.data.expenseScope === "third_party" ? values.data.reimbursedBy : null;
 
+  let createdId = "";
   if (values.data.enableRecurrence && values.data.expenseType === "fixed") {
-    const { error } = await supabase.rpc("create_expense_with_recurrence", {
+    const { data: created, error } = await supabase.rpc("create_expense_with_recurrence", {
       p_amount: values.data.amount,
       p_auto_pay: values.data.autoPay,
       p_category: category.category,
@@ -876,34 +878,41 @@ export async function createExpense(_state: ActionState, formData: FormData): Pr
       p_status: values.data.status,
     });
     if (error) return rejectSubmission(formData, databaseErrorMessage(error));
+    createdId = rpcField(created, "expense_id");
   } else {
-    const { error } = await supabase.from("expenses").insert({
-      amount: values.data.amount,
-      auto_pay: values.data.autoPay,
-      category: category.category,
-      client_entity_id: entity.id,
-      client_id: clientId,
-      description: values.data.description,
-      due_date: values.data.dueDate,
-      expense_scope: values.data.expenseScope,
-      expense_type: values.data.expenseType,
-      notes: optional(values.data.notes),
-      reimbursed_by: reimbursedBy,
-      // Despesa já paga é ancorada na data informada, como a cobrança já paga: usar "agora"
-      // jogava um custo antigo no período de hoje e o resultado do painel não fechava.
-      paid_at:
-        values.data.status === "paid"
-          ? new Date(`${values.data.dueDate}T12:00:00.000Z`).toISOString()
-          : null,
-      status: values.data.status,
-      workspace_id: workspaceId,
-    });
-    if (error) return rejectSubmission(formData, databaseErrorMessage(error));
+    const { data: created, error } = await supabase
+      .from("expenses")
+      .insert({
+        amount: values.data.amount,
+        auto_pay: values.data.autoPay,
+        category: category.category,
+        client_entity_id: entity.id,
+        client_id: clientId,
+        description: values.data.description,
+        due_date: values.data.dueDate,
+        expense_scope: values.data.expenseScope,
+        expense_type: values.data.expenseType,
+        notes: optional(values.data.notes),
+        reimbursed_by: reimbursedBy,
+        // Despesa já paga é ancorada na data informada, como a cobrança já paga: usar "agora"
+        // jogava um custo antigo no período de hoje e o resultado do painel não fechava.
+        paid_at:
+          values.data.status === "paid"
+            ? new Date(`${values.data.dueDate}T12:00:00.000Z`).toISOString()
+            : null,
+        status: values.data.status,
+        workspace_id: workspaceId,
+      })
+      .select("id")
+      .single();
+    if (error || !created) return rejectSubmission(formData, databaseErrorMessage(error));
+    createdId = created.id;
   }
 
   await rememberExpenseCategory(supabase, workspaceId, category);
   revalidateFinancialSurfaces({ clientId, includeExpenses: true });
-  statusRedirect("/despesas", "created");
+  // A despesa nova abre em destaque: sem isso ela podia cair fora da primeira página.
+  statusRedirect(createdId ? `/despesas?focus=${createdId}` : "/despesas", "created");
 }
 
 /** Corrige uma despesa ainda não paga; a paga não é reescrita por aqui. */
@@ -970,10 +979,7 @@ export async function correctExpensePaymentDate(formData: FormData) {
   });
   if (error) statusRedirect(returnTo, "error");
   revalidateFinancialSurfaces({ includeExpenses: true });
-  statusRedirect(
-    returnTo === "/despesas" ? `/despesas?focus=${values.data.id}` : returnTo,
-    "payment-date-corrected",
-  );
+  statusRedirect(focusIn(returnTo, "/despesas", values.data.id), "payment-date-corrected");
 }
 
 export async function markExpensePaid(formData: FormData) {
@@ -1058,7 +1064,7 @@ export async function stopExpenseRecurrence(formData: FormData) {
   if (status === "not_recurring") statusRedirect("/despesas", "expense-not-recurring");
   if (status !== "stopped") statusRedirect("/despesas", "error");
   revalidateFinancialSurfaces({ includeExpenses: true });
-  statusRedirect("/despesas", "expense-recurrence-stopped");
+  statusRedirect(`/despesas?focus=${id.data}`, "expense-recurrence-stopped");
 }
 
 export async function createDomain(_state: ActionState, formData: FormData): Promise<ActionState> {
@@ -1079,23 +1085,27 @@ export async function createDomain(_state: ActionState, formData: FormData): Pro
       clientEntityId: foreignEntityMessage,
     });
   }
-  const { error } = await supabase.from("domains").insert({
-    auto_renew: values.data.autoRenew,
-    client_entity_id: entity.id,
-    client_id: values.data.clientId,
-    cost: values.data.cost === "" ? null : values.data.cost,
-    domain: values.data.domain,
-    expires_on: values.data.expiresOn,
-    notes: optional(values.data.notes),
-    payment_responsibility: values.data.paymentResponsibility,
-    registrar: optional(values.data.registrar),
-    status: "active",
-    workspace_id: workspaceId,
-  });
-  if (error) return rejectSubmission(formData, databaseErrorMessage(error));
+  const { data: created, error } = await supabase
+    .from("domains")
+    .insert({
+      auto_renew: values.data.autoRenew,
+      client_entity_id: entity.id,
+      client_id: values.data.clientId,
+      cost: values.data.cost === "" ? null : values.data.cost,
+      domain: values.data.domain,
+      expires_on: values.data.expiresOn,
+      notes: optional(values.data.notes),
+      payment_responsibility: values.data.paymentResponsibility,
+      registrar: optional(values.data.registrar),
+      status: "active",
+      workspace_id: workspaceId,
+    })
+    .select("id")
+    .single();
+  if (error || !created) return rejectSubmission(formData, databaseErrorMessage(error));
   revalidatePath("/dominios");
   revalidatePath("/dashboard");
-  statusRedirect("/dominios", "created");
+  statusRedirect(`/dominios?focus=${created.id}`, "created");
 }
 
 export async function updateDomain(_state: ActionState, formData: FormData): Promise<ActionState> {
@@ -1138,7 +1148,7 @@ export async function updateDomain(_state: ActionState, formData: FormData): Pro
   if (error || !data) return rejectSubmission(formData, databaseErrorMessage(error));
   revalidatePath("/dominios");
   revalidatePath("/dashboard");
-  statusRedirect("/dominios", "domain-updated");
+  statusRedirect(`/dominios?focus=${id.data}`, "domain-updated");
 }
 
 /** Exclusão direta do domínio: diferente de cobrança, não há valor financeiro a preservar. */
@@ -1170,7 +1180,7 @@ export async function reactivateDomain(formData: FormData) {
   if (error || !data) statusRedirect("/dominios", "error");
   revalidatePath("/dominios");
   revalidatePath("/dashboard");
-  statusRedirect("/dominios", "domain-reactivated");
+  statusRedirect(`/dominios?focus=${id.data}`, "domain-reactivated");
 }
 
 /**
@@ -1215,5 +1225,8 @@ export async function cancelDomain(formData: FormData) {
   if (error || !data) statusRedirect("/dominios", "error");
   revalidatePath("/dominios");
   revalidatePath("/dashboard");
-  statusRedirect("/dominios", "domain-cancelled");
+  statusRedirect(
+    `/dominios?focus=${id.data}&undo=${undoToken("domain", id.data)}`,
+    "domain-cancelled",
+  );
 }

@@ -13,6 +13,7 @@ import {
   readConsolidationPayload,
 } from "@/features/clients/entity-schemas";
 import { databaseErrorMessage, formErrors } from "@/features/mvp/messages";
+import { undoToken } from "@/features/undo/token";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { actionError, rejectSubmission, type ActionState } from "@/lib/forms/action-state";
 
@@ -150,7 +151,11 @@ export async function archiveClientEntity(formData: FormData) {
     .single();
   if (error || !data) entityRedirect(formData, clientId.data, "entity-error");
   revalidateEntitySurfaces(clientId.data);
-  entityRedirect(formData, clientId.data, "entity-archived");
+  entityRedirect(
+    formData,
+    clientId.data,
+    `entity-archived&undo=${undoToken("entity", entityId.data)}`,
+  );
 }
 
 export async function restoreClientEntity(formData: FormData) {

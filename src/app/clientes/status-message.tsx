@@ -110,6 +110,11 @@ const messages: Record<string, string> = {
     "A situação do cliente não permite novas cobranças. Altere a situação comercial para retomar.",
   "service-settled": "Pendências já vencidas do serviço marcadas como pagas.",
   "service-updated": "Serviço atualizado. Cobranças pendentes acompanharam o novo valor.",
+  "adjustment-advanced":
+    "Reajuste registrado. O próximo lembrete já está agendado. Para mudar o preço, edite o serviço.",
+  "adjustment-closed":
+    "Reajuste registrado e lembrete encerrado. Para mudar o preço, edite o serviço.",
+  "adjustment-stale": "Este reajuste já tinha sido registrado. Nada foi alterado.",
   "status-updated": "Situação comercial atualizada.",
   updated: "Cliente atualizado.",
   "updated-with-reminder": "Cliente atualizado. O lembrete da observação já está em Alertas.",
@@ -140,7 +145,8 @@ export function ClientStatusMessage({ status }: { status?: string }) {
               status?.includes("blocked") ||
               status?.includes("already-settled") ||
               status?.includes("storage-pending") ||
-              status === "alert-not-open"
+              status === "alert-not-open" ||
+              status === "adjustment-stale"
             ? "warning"
             : "success"
       }

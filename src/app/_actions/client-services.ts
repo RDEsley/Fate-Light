@@ -5,7 +5,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { isoDateInTimeZone } from "@/features/mvp/format";
 import { databaseErrorMessage, formErrors } from "@/features/mvp/messages";
+import { addBillingPeriod } from "@/features/mvp/recurrence";
 import { clientServiceSchema, identifierSchema, serviceEntrySchema } from "@/features/mvp/schemas";
 import { actionError, rejectSubmission, type ActionState } from "@/lib/forms/action-state";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
@@ -47,12 +49,47 @@ function readServiceEntry(formData: FormData, firstDueDate: string) {
 
 const optionalIdentifierSchema = z.union([z.literal(""), identifierSchema]);
 
+type ActionSupabase = Awaited<ReturnType<typeof requireWorkspaceContext>>["supabase"];
+
+/**
+ * Modo do lembrete (uma vez ou a cada N meses) e o novo valor pretendido. As RPCs de aplicar e
+ * editar não conhecem essas colunas, então elas vão num update logo depois. Sem lembrete, o
+ * valor pretendido é limpo junto.
+ */
+async function saveAdjustmentPlan(
+  supabase: ActionSupabase,
+  workspaceId: string,
+  serviceId: string,
+  values: {
+    adjustmentIntervalMonths: number | null;
+    adjustmentRepeats: boolean;
+    adjustmentTargetPrice: number | null;
+  },
+) {
+  const enabled = values.adjustmentIntervalMonths !== null;
+  // Melhor esforço: antes da migration as colunas não existem, e o serviço já foi salvo.
+  try {
+    await supabase
+      .from("client_services")
+      .update({
+        adjustment_repeats: enabled ? values.adjustmentRepeats : true,
+        adjustment_target_price: enabled ? values.adjustmentTargetPrice : null,
+      })
+      .eq("id", serviceId)
+      .eq("workspace_id", workspaceId);
+  } catch {
+    // O lembrete continua salvo no modo recorrente e com o percentual.
+  }
+}
+
 function readServiceForm(formData: FormData) {
   return clientServiceSchema.safeParse({
     additionalFee: formData.get("additionalFee"),
     additionalFeeIsRevenue: formData.get("additionalFeeNature") ?? "",
     adjustmentIntervalMonths: formData.get("adjustmentIntervalMonths"),
     adjustmentRate: formData.get("adjustmentRate"),
+    adjustmentRepeats: formData.get("adjustmentMode") ?? "",
+    adjustmentTargetPrice: formData.get("adjustmentTargetPrice"),
     billingType: formData.get("billingType"),
     description: formData.get("description"),
     discountType: formData.get("discountType"),
@@ -99,7 +136,7 @@ export async function applyServiceToClient(
   // Os parâmetros da função aceitam NULL, mas o tipo gerado do Supabase não expressa isso.
   const sqlNullable = <Value>(value: Value | null) => value as Value;
   // A própria RPC confere que a entidade é do cliente, do workspace e está ativa.
-  const { error } = await supabase.rpc("apply_service_to_client", {
+  const { data: createdServiceId, error } = await supabase.rpc("apply_service_to_client", {
     p_additional_fee: values.data.additionalFee,
     p_additional_fee_is_revenue: values.data.additionalFeeIsRevenue,
     p_adjustment_interval_months: sqlNullable(values.data.adjustmentIntervalMonths),
@@ -122,6 +159,10 @@ export async function applyServiceToClient(
     p_start_date: values.data.startDate,
   });
   if (error) return actionError(databaseErrorMessage(error));
+  // O serviço já existe: falhar aqui só deixa o lembrete no modo padrão, sem perder nada.
+  if (values.data.adjustmentIntervalMonths !== null) {
+    await saveAdjustmentPlan(supabase, workspaceId, createdServiceId, values.data);
+  }
 
   // A entrada é cobrança avulsa (sem client_service_id): vinculá-la ao serviço faria a
   // quitação dela avançar a agenda e criar um ciclo a mais. A RPC acima já validou a
@@ -214,6 +255,8 @@ export async function editClientService(
     });
   }
 
+  await saveAdjustmentPlan(supabase, workspaceId, serviceId.data, values.data);
+
   // As parcelas só mudam em cobrança única e enquanto nenhuma foi paga; a função confere
   // as duas coisas e não faz nada quando a quantidade é a mesma.
   if (values.data.billingType === "single") {
@@ -239,4 +282,69 @@ export async function editClientService(
   revalidatePath("/cobrancas");
   revalidatePath("/dashboard");
   redirect(`/clientes/${clientId.data}?status=service-updated` as Route);
+}
+
+/** Próxima revisão de um reajuste recorrente: o primeiro intervalo que cai depois de hoje. */
+function nextAdjustmentAfter(dueOn: string, intervalMonths: number, today: string) {
+  let next = addBillingPeriod(dueOn, "monthly", intervalMonths);
+  while (next <= today) next = addBillingPeriod(next, "monthly", intervalMonths);
+  return next;
+}
+
+/**
+ * Marca o reajuste como feito. No lembrete recorrente a data avança um intervalo (ou mais, se
+ * ficou atrasado); no único, o lembrete se encerra. A data mostrada na tela vai junto e precisa
+ * ser a gravada: um segundo clique não empurra a revisão mais um intervalo.
+ */
+export async function completeServiceAdjustment(formData: FormData) {
+  const clientId = identifierSchema.safeParse(formData.get("clientId"));
+  const serviceId = identifierSchema.safeParse(formData.get("id"));
+  const dueOn = z.iso.date().safeParse(formData.get("dueOn"));
+  if (!clientId.success) redirect("/clientes?status=error" as Route);
+  if (!serviceId.success || !dueOn.success) {
+    redirect(`/clientes/${clientId.data}?status=service-error#servicos` as Route);
+  }
+  const back = (status: string) =>
+    redirect(
+      `/clientes/${clientId.data}?focus=service-${serviceId.data}&status=${status}#servicos` as Route,
+    );
+
+  const context = await requireWorkspaceContext();
+  const { data: service, error: readError } = await context.supabase
+    .from("client_services")
+    .select("adjustment_interval_months, adjustment_repeats")
+    .eq("id", serviceId.data)
+    .eq("workspace_id", context.workspaceId)
+    .eq("next_adjustment_date", dueOn.data)
+    .maybeSingle();
+  if (readError) return back("service-error");
+  const interval = service?.adjustment_interval_months;
+  if (!service || !interval) return back("adjustment-stale");
+
+  const repeats = service.adjustment_repeats;
+  const today = isoDateInTimeZone(context.workspaceTimezone);
+  const { data, error } = await context.supabase
+    .from("client_services")
+    .update(
+      repeats
+        ? { next_adjustment_date: nextAdjustmentAfter(dueOn.data, interval, today) }
+        : {
+            adjustment_interval_months: null,
+            adjustment_rate: null,
+            adjustment_repeats: true,
+            adjustment_target_price: null,
+            next_adjustment_date: null,
+          },
+    )
+    .eq("id", serviceId.data)
+    .eq("workspace_id", context.workspaceId)
+    .eq("next_adjustment_date", dueOn.data)
+    .select("id")
+    .maybeSingle();
+  if (error) return back("service-error");
+  revalidatePath(`/clientes/${clientId.data}`);
+  revalidatePath("/alertas");
+  revalidatePath("/dashboard");
+  if (!data) return back("adjustment-stale");
+  back(repeats ? "adjustment-advanced" : "adjustment-closed");
 }

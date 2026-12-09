@@ -31,7 +31,9 @@ export type IconName =
   | "info"
   | "link"
   | "logout"
+  | "image"
   | "mail"
+  | "message"
   | "maximize"
   | "menu"
   | "merge"
@@ -120,6 +122,9 @@ export function Icon({ className = "size-5", name, ...properties }: IconProps) {
       <path d="M10 13.5a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7l-1.4 1.4m-.4 4.6a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.4-1.4" />
     ),
     logout: <path d="M10 17l5-5-5-5m5 5H3m10-9h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />,
+    image: <path d="M4 5h16v14H4V5Zm0 11 4.5-4.5 3.5 3.5 2.5-2.5L20 16M15.5 9.5h.01" />,
+    // Balão de conversa com linhas de texto: mensagem só com texto.
+    message: <path d="M4 5h16v11H9l-5 4V5Zm4 4.5h8M8 12.5h5" />,
     mail: (
       <path d="M4 6h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Zm0 0 8 7 8-7" />
     ),

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { databaseErrorMessage, formErrors } from "@/features/mvp/messages";
 import { identifierSchema, optional, serviceCatalogSchema } from "@/features/mvp/schemas";
+import { undoToken } from "@/features/undo/token";
 import { actionError, rejectSubmission, type ActionState } from "@/lib/forms/action-state";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
@@ -116,5 +117,7 @@ export async function toggleCatalogService(formData: FormData) {
     .single();
   if (error || !data) finish("service-error");
   revalidatePath("/servicos");
-  finish(active ? "service-activated" : "service-inactivated");
+  finish(
+    active ? "service-activated" : `service-inactivated&undo=${undoToken("catalog", id.data)}`,
+  );
 }

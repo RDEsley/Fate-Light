@@ -10,6 +10,7 @@ const fieldLabels: Record<string, string> = {
   additionalFeeIsRevenue: "Natureza do custo adicional",
   adjustmentIntervalMonths: "Intervalo de reajuste",
   adjustmentRate: "Sugestão de reajuste",
+  adjustmentTargetPrice: "Novo valor mensal",
   amount: "Valor",
   autoRenew: "Renovação automática",
   billingType: "Periodicidade",
@@ -52,7 +53,9 @@ const fieldLabels: Record<string, string> = {
 /** Mensagens específicas quando a regra violada não é óbvia pelo campo. */
 const ruleMessages: Record<string, string> = {
   adjustmentIntervalMonths:
-    "Preencha o intervalo e a porcentagem do reajuste juntos, com a porcentagem até 100.",
+    "Preencha os meses (de 1 a 60) e a referência do reajuste, com a porcentagem até 100.",
+  adjustmentRate: "Informe a porcentagem (até 100) ou o novo valor mensal do reajuste.",
+  adjustmentTargetPrice: "Informe o novo valor mensal, maior que zero.",
   amount: "Informe um valor maior que zero.",
   clientEntityId:
     "Escolha uma empresa/marca do cliente selecionado, ou deixe em “Geral / sem empresa”.",

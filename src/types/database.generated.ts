@@ -605,6 +605,8 @@ export type Database = {
           additional_fee_is_revenue: boolean
           adjustment_interval_months: number | null
           adjustment_rate: number | null
+          adjustment_repeats: boolean
+          adjustment_target_price: number | null
           billing_type: string
           client_entity_id: string | null
           client_id: string
@@ -638,6 +640,8 @@ export type Database = {
           additional_fee_is_revenue?: boolean
           adjustment_interval_months?: number | null
           adjustment_rate?: number | null
+          adjustment_repeats?: boolean
+          adjustment_target_price?: number | null
           billing_type?: string
           client_entity_id?: string | null
           client_id: string
@@ -671,6 +675,8 @@ export type Database = {
           additional_fee_is_revenue?: boolean
           adjustment_interval_months?: number | null
           adjustment_rate?: number | null
+          adjustment_repeats?: boolean
+          adjustment_target_price?: number | null
           billing_type?: string
           client_entity_id?: string | null
           client_id?: string
@@ -1694,6 +1700,8 @@ export type Database = {
           days_before: number
           enabled: boolean
           header_image_url: string | null
+          message_footer: string | null
+          message_image: string
           phone_number_id: string | null
           pix_key: string | null
           support_contact: string | null
@@ -1712,6 +1720,8 @@ export type Database = {
           days_before?: number
           enabled?: boolean
           header_image_url?: string | null
+          message_footer?: string | null
+          message_image?: string
           phone_number_id?: string | null
           pix_key?: string | null
           support_contact?: string | null
@@ -1730,6 +1740,8 @@ export type Database = {
           days_before?: number
           enabled?: boolean
           header_image_url?: string | null
+          message_footer?: string | null
+          message_image?: string
           phone_number_id?: string | null
           pix_key?: string | null
           support_contact?: string | null

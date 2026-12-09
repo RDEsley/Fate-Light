@@ -1,6 +1,9 @@
 export type ToastTone = "error" | "info" | "success" | "warning";
 
-export type ToastAction = { href: string; label: string };
+/** Atalho dentro do aviso: um link para o próximo passo ou uma ação, como "Desfazer". */
+export type ToastAction =
+  | { href: string; label: string }
+  | { label: string; onAction: () => Promise<void> | void; pendingLabel?: string };
 
 export type ToastEntry = {
   /** Atalho opcional dentro do aviso, para quando ele pede um próximo passo. */

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { messageImageModes } from "./message-image";
 import { normalizeWhatsAppPhone } from "./phone";
 
 const optionalTemplate = z
@@ -32,6 +33,13 @@ export const whatsappSettingsSchema = z
       .max(140)
       .refine((value) => !value || value.length >= 3)
       .transform((value) => value || null),
+    messageFooter: z
+      .string()
+      .trim()
+      .max(80)
+      .refine((value) => !value || value.length >= 2)
+      .transform((value) => value || null),
+    messageImage: z.enum(messageImageModes),
     removeToken: z.boolean(),
     supportContact: z
       .string()
@@ -60,6 +68,9 @@ export const whatsappSettingsFieldMessages: Record<string, string> = {
   daysBefore: "Use de 0 a 15 dias.",
   headerImageUrl: "Use um endereço https:// da imagem.",
   phoneNumberId: "Informe o ID do número (só dígitos), não o telefone.",
+  messageFooter: "Use de 2 a 80 caracteres no rodapé.",
+  messageImage: "Escolha uma das opções de imagem.",
+  messageImageFile: "Use uma imagem PNG, JPG ou WebP de até 2 MB.",
   pixKey: "Informe a chave PIX com pelo menos 3 caracteres.",
   supportContact: "Use de 3 a 200 caracteres, como telefone ou e-mail.",
   templateBefore: "Use o nome do template: letras minúsculas, números e _.",
@@ -77,6 +88,8 @@ export function parseWhatsAppSettingsForm(formData: FormData) {
     enabled: formData.get("enabled") === "on",
     headerImageUrl: text("headerImageUrl"),
     phoneNumberId: text("phoneNumberId"),
+    messageFooter: text("messageFooter"),
+    messageImage: text("messageImage") || "default",
     pixKey: text("pixKey"),
     removeToken: formData.get("removeToken") === "on",
     supportContact: text("supportContact"),

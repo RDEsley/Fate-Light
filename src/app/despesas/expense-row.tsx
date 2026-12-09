@@ -56,11 +56,14 @@ export function ExpenseRow({
   categoryOptions,
   defaultOpen = false,
   expense,
+  returnTo = "/despesas",
   today,
 }: {
   categoryOptions: ExpenseCategoryOption[];
   defaultOpen?: boolean;
   expense: ExpenseRowData;
+  /** Lista com os filtros atuais: depois da ação o usuário volta exatamente para ela. */
+  returnTo?: string;
   today: string;
 }) {
   const paid = expense.status === "paid";
@@ -102,6 +105,7 @@ export function ExpenseRow({
             description={expense.description}
             expenseId={expense.id}
             monthly={seriesRunning}
+            returnTo={returnTo}
           />
         )
       }
@@ -160,7 +164,12 @@ export function ExpenseRow({
       {expense.notes ? <p className="service-note">{expense.notes}</p> : null}
 
       {paid && expense.paidAt ? (
-        <PaymentDateCorrection paidOn={expense.paidAt} record="expense" recordId={expense.id} />
+        <PaymentDateCorrection
+          paidOn={expense.paidAt}
+          record="expense"
+          recordId={expense.id}
+          returnTo={returnTo}
+        />
       ) : null}
 
       {paid ? (
@@ -168,6 +177,7 @@ export function ExpenseRow({
           documents={expense.documents ?? []}
           entityId={expense.id}
           entityType="expense"
+          returnTo={returnTo}
         />
       ) : null}
 
@@ -208,7 +218,7 @@ export function ExpenseRow({
           <form action={deletePaidFinancialRecord}>
             <input name="id" type="hidden" value={expense.id} />
             <input name="recordType" type="hidden" value="expense" />
-            <input name="returnTo" type="hidden" value="/despesas" />
+            <input name="returnTo" type="hidden" value={returnTo} />
             <ConfirmDialog
               className="service-action service-action--danger"
               confirmLabel="Excluir despesa paga"

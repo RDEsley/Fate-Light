@@ -1,12 +1,15 @@
 import type { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { formatDatePtBr, isoDateOfInstant } from "@/features/mvp/format";
 
+import { parseMessageImageMode, resolveMessageImage } from "./message-image";
 import { normalizeWhatsAppPhone } from "./phone";
 import { manualReminderText, reminderKindFor } from "./template";
 
 type WorkspaceContext = Awaited<ReturnType<typeof requireWorkspaceContext>>;
 
 export type ManualReminderSettings = {
+  footer: string | null;
+  /** Imagem já resolvida: a padrão, a enviada (URL assinada) ou nenhuma. */
   headerImageUrl: string | null;
   pixKey: string | null;
   supportContact: string | null;
@@ -52,6 +55,7 @@ export function buildManualReminder(
       contactName: contact?.name ?? "",
       description: charge.description,
       dueDate: charge.dueDate,
+      footer: settings.footer,
       pixKey: settings.pixKey,
       supportContact: settings.supportContact,
     }),
@@ -71,9 +75,9 @@ export function greetingName(contactName: string | null | undefined, clientName:
  * Configuração da mensagem, contato de cada cliente e último lembrete de cada cobrança pendente
  * da tela. O telefone e o nome do lembrete (ficha → WhatsApp) têm prioridade sobre os do cadastro.
  *
- * `reminded_at` e `support_contact` são lidos à parte e com tolerância a erro: se o app for
- * publicado antes da migration (ADR-0037), o botão perde só o "enviado hoje" e o canal, em vez de
- * derrubar Cobranças e a ficha do cliente.
+ * Rodapé e escolha de imagem são lidos à parte e com tolerância a erro: se o app for publicado
+ * antes da migration, a mensagem sai sem rodapé e com a imagem padrão, em vez de derrubar
+ * Cobranças e a ficha do cliente.
  */
 export async function loadManualReminderSources(
   context: WorkspaceContext,
@@ -84,6 +88,7 @@ export async function loadManualReminderSources(
   const remindedAt = new Map<string, string>();
   const contacts = new Map<string, ManualReminderContact>();
   const settings: ManualReminderSettings = {
+    footer: null,
     headerImageUrl: null,
     pixKey: null,
     supportContact: null,
@@ -94,12 +99,12 @@ export async function loadManualReminderSources(
     await Promise.all([
       context.supabase
         .from("whatsapp_reminder_settings")
-        .select("header_image_url, pix_key")
+        .select("pix_key, support_contact")
         .eq("workspace_id", context.workspaceId)
         .maybeSingle(),
       context.supabase
         .from("whatsapp_reminder_settings")
-        .select("support_contact")
+        .select("message_footer, message_image")
         .eq("workspace_id", context.workspaceId)
         .maybeSingle(),
       context.supabase
@@ -119,11 +124,14 @@ export async function loadManualReminderSources(
         .in("id", chargeIds),
     ]);
 
-  settings.headerImageUrl = baseSettings.data?.header_image_url ?? null;
   settings.pixKey = baseSettings.data?.pix_key ?? null;
-  settings.supportContact = extraSettings.error
-    ? null
-    : (extraSettings.data?.support_contact ?? null);
+  settings.supportContact = baseSettings.data?.support_contact ?? null;
+  const extra = extraSettings.error ? null : extraSettings.data;
+  settings.footer = extra?.message_footer ?? null;
+  settings.headerImageUrl = await resolveMessageImage(
+    context,
+    parseMessageImageMode(extra?.message_image),
+  );
   for (const row of reminders.error ? [] : (reminders.data ?? [])) {
     if (row.reminded_at) remindedAt.set(row.id, row.reminded_at);
   }

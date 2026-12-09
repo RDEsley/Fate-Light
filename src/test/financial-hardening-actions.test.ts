@@ -254,7 +254,7 @@ describe("financial hardening actions", () => {
     formData.set("id", chargeId);
 
     await expect(stopExpenseRecurrence(formData)).rejects.toThrow(
-      "REDIRECT:/despesas?status=expense-recurrence-stopped",
+      /REDIRECT:\/despesas\?focus=[0-9a-f-]+&status=expense-recurrence-stopped/,
     );
   });
 });

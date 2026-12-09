@@ -7,6 +7,8 @@ import { Icon, type IconName } from "./icon";
 import type { ToastAction, ToastTone } from "./toast-store";
 
 const duration = 6500;
+/** Aviso com ação (Desfazer) fica mais tempo: dá para ler, decidir e clicar sem correr. */
+const actionDuration = 10000;
 /** Espelha a duração de `status-toast-leave` no globals.css. */
 const exitDuration = 180;
 
@@ -62,7 +64,9 @@ export function ToastNotification({
   // Erro não some sozinho: a mensagem costuma dizer o que corrigir, e no celular 6,5 s nem
   // sempre bastam para ler (WCAG 2.2.1). Ele fica até a pessoa fechar ou ser substituído.
   const persistent = tone === "error";
-  const remaining = useRef(duration);
+  const total = action ? actionDuration : duration;
+  const remaining = useRef(total);
+  const [running, setRunning] = useState(false);
   const startedAt = useRef(0);
   const timer = useRef<number | undefined>(undefined);
   const exitTimer = useRef<number | undefined>(undefined);
@@ -141,17 +145,34 @@ export function ToastNotification({
       <span className="min-w-0 flex-1">
         <strong className="status-toast__title">{title ?? titles[tone]}</strong>
         <span className="status-toast__message">{message}</span>
-        {action ? (
+        {action && "href" in action ? (
           <a className="status-toast__action" href={action.href}>
             {action.label}
           </a>
+        ) : null}
+        {action && "onAction" in action ? (
+          <button
+            className="status-toast__action"
+            disabled={running}
+            onClick={async () => {
+              setRunning(true);
+              try {
+                await action.onAction();
+              } finally {
+                leave();
+              }
+            }}
+            type="button"
+          >
+            {running ? (action.pendingLabel ?? action.label) : action.label}
+          </button>
         ) : null}
       </span>
       <button aria-label="Fechar notificação" onClick={leave} type="button">
         <Icon className="size-4" name="x" />
       </button>
       {persistent ? null : (
-        <span className="status-toast__progress" style={{ animationDuration: `${duration}ms` }} />
+        <span className="status-toast__progress" style={{ animationDuration: `${total}ms` }} />
       )}
     </div>,
     document.getElementById("toast-viewport") ??

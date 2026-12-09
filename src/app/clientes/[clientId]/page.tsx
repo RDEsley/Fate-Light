@@ -104,6 +104,7 @@ export default async function ClientDetailsPage({
     { data: clientAlerts },
     { data: contactRows },
     { data: contractRows, error: contractsError },
+    { data: adjustmentPlanRows },
   ] = await Promise.all([
     context.supabase
       .from("clients")
@@ -211,7 +212,14 @@ export default async function ClientDetailsPage({
       .is("archived_at", null)
       .order("starts_on", { ascending: false })
       .limit(20),
+    // À parte e sem derrubar a ficha: o modo do reajuste chegou depois das outras colunas.
+    context.supabase
+      .from("client_services")
+      .select("id, adjustment_repeats, adjustment_target_price")
+      .eq("client_id", clientId.data)
+      .eq("workspace_id", context.workspaceId),
   ]);
+  const adjustmentPlans = new Map((adjustmentPlanRows ?? []).map((row) => [row.id, row]));
   // Falha de consulta não é "cliente inexistente": virar 404 escondeu que a coluna nova ainda
   // não estava no banco. O erro sobe para error.tsx, que mostra a mensagem genérica.
   if (error || servicesError || catalogError) {
@@ -718,6 +726,11 @@ export default async function ClientDetailsPage({
                   adjustmentIntervalMonths: service.adjustment_interval_months,
                   adjustmentRate:
                     service.adjustment_rate === null ? null : Number(service.adjustment_rate),
+                  adjustmentRepeats: adjustmentPlans.get(service.id)?.adjustment_repeats ?? true,
+                  adjustmentTargetPrice:
+                    adjustmentPlans.get(service.id)?.adjustment_target_price == null
+                      ? null
+                      : Number(adjustmentPlans.get(service.id)?.adjustment_target_price),
                   billingType: service.billing_type as BillingFrequency,
                   catalogServiceId: service.service_id,
                   description: service.description,

@@ -12,6 +12,7 @@ import {
 } from "@/features/whatsapp/template";
 
 const settings = {
+  footer: null,
   headerImageUrl: "https://example.test/cabecalho.png",
   pixKey: "financeiro@example.test",
   supportContact: "(61) 90000-0000 ou contato@example.test",
@@ -69,6 +70,20 @@ describe("mensagem manual de cobrança", () => {
     expect(greetingName("Ester Lima", "Padaria Sol")).toBe("Ester");
     expect(greetingName(null, "Studio Movimento")).toBe("Studio Movimento");
     expect(greetingName("  ", "Studio Movimento")).toBe("Studio Movimento");
+  });
+
+  it("fecha com o rodapé em itálico do WhatsApp quando configurado", () => {
+    const text = manualReminderText("due", {
+      amount: 300,
+      contactName: "Ana",
+      description: "Site",
+      dueDate: "2026-12-10",
+      footer: " Mensagem automática. ",
+      pixKey: null,
+      supportContact: null,
+    });
+
+    expect(text.endsWith("\n\n_Mensagem automática._")).toBe(true);
   });
 
   it("codifica o texto no link do WhatsApp", () => {
@@ -142,7 +157,7 @@ describe("fontes do botão Cobrar", () => {
     } as unknown as Parameters<typeof loadManualReminderSources>[0];
   }
 
-  it("sem a migration (coluna ausente), monta a mensagem sem o canal e sem o último envio", async () => {
+  it("sem a migration (coluna ausente), monta a mensagem sem rodapé, com a imagem padrão e sem o último envio", async () => {
     const missing = { data: null, error: { code: "42703", message: "column does not exist" } };
     const sources = await loadManualReminderSources(
       fakeContext({
@@ -160,17 +175,21 @@ describe("fontes do botão Cobrar", () => {
           error: null,
         }),
         whatsapp_reminder_settings: (columns) =>
-          columns.includes("support_contact")
+          columns.includes("message_image")
             ? missing
-            : { data: { header_image_url: null, pix_key: "pix@example.test" }, error: null },
+            : {
+                data: { pix_key: "pix@example.test", support_contact: "contato@example.test" },
+                error: null,
+              },
       }),
       [{ clientId: "client-1", id: "charge-1" }],
     );
 
     expect(sources.settings).toEqual({
-      headerImageUrl: null,
+      footer: null,
+      headerImageUrl: "/whatsapp/cabecalho-cobranca.png",
       pixKey: "pix@example.test",
-      supportContact: null,
+      supportContact: "contato@example.test",
     });
     expect(sources.remindedAt.size).toBe(0);
     expect(sources.contacts.get("client-1")).toEqual({ name: "Ana", phone: "5561900000000" });
