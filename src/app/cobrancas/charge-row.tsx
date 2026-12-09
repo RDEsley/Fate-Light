@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { deleteOperationalRecord, deletePaidFinancialRecord } from "@/app/_actions/mvp";
+import { Money } from "@/components/ui/money";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { ClientEntityOption } from "@/components/ui/form-controls";
 import {
@@ -138,6 +139,7 @@ export function ChargeRow({
   return (
     <RecordRow
       amount={amountLabel}
+      amountIsMoney={gross !== 0}
       amountNote={gross !== revenue ? `receita ${formatCurrency(revenue)}` : undefined}
       cells={
         charge.dueDate ? (
@@ -192,18 +194,24 @@ export function ChargeRow({
       <dl className="record-facts">
         <div>
           <dt>Receita própria</dt>
-          <dd>{formatCurrency(charge.companyRevenue)}</dd>
+          <dd>
+            <Money value={charge.companyRevenue} />
+          </dd>
         </div>
         <div>
           <dt>Verba de mídia</dt>
-          <dd>{formatCurrency(charge.mediaBudget)}</dd>
+          <dd>
+            <Money value={charge.mediaBudget} />
+          </dd>
         </div>
         <div>
           <dt>
             Adicional
             {Number(charge.additionalFee) > 0 && !charge.additionalFeeIsRevenue ? " (repasse)" : ""}
           </dt>
-          <dd>{formatCurrency(charge.additionalFee)}</dd>
+          <dd>
+            <Money value={charge.additionalFee} />
+          </dd>
         </div>
         <div>
           <dt>Total bruto</dt>

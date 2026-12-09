@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { AccountShell } from "@/app/_components/account-shell";
 import { ChargeRow, chargeListColumns, chargeListLabels } from "@/app/cobrancas/charge-row";
+import { Money } from "@/components/ui/money";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FocusRecord } from "@/components/ui/focus-record";
 import { FormPanel } from "@/components/ui/form-panel";
@@ -18,12 +19,7 @@ import { clientStatusInfo, isBillableClientStatus } from "@/features/clients/sta
 import { ClientStatusChip } from "@/features/clients/status-chip";
 import { toFiscalDocumentKind } from "@/features/documents/fiscal-document";
 import { alertDeadline, alertRecurrences } from "@/features/alerts/board";
-import {
-  formatCurrency,
-  formatDatePtBr,
-  isoDateInTimeZone,
-  isoDateOfInstant,
-} from "@/features/mvp/format";
+import { formatDatePtBr, isoDateInTimeZone, isoDateOfInstant } from "@/features/mvp/format";
 import {
   buildManualReminder,
   loadManualReminderSources,
@@ -438,11 +434,15 @@ export default async function ClientDetailsPage({
           <dl className="client-kpis">
             <div className="client-kpi client-kpi--positive">
               <dt>Já recebido</dt>
-              <dd>{formatCurrency(earned)}</dd>
+              <dd>
+                <Money value={earned} />
+              </dd>
             </div>
             <div className="client-kpi">
               <dt>A receber</dt>
-              <dd>{formatCurrency(pending)}</dd>
+              <dd>
+                <Money value={pending} />
+              </dd>
             </div>
           </dl>
           {client.trade_name ||
@@ -601,9 +601,9 @@ export default async function ClientDetailsPage({
               href={`/despesas?clientId=${client.id}&entity=${focusedEntityId}`}
             >
               <Icon className="size-4" name="wallet" /> {focusedExpenses.length} despesa(s) ·{" "}
-              {formatCurrency(
-                focusedExpenses.reduce((total, item) => total + Number(item.amount), 0),
-              )}
+              <Money
+                value={focusedExpenses.reduce((total, item) => total + Number(item.amount), 0)}
+              />
             </Link>
             <Link
               className="helper-note"

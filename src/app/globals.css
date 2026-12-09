@@ -1,18 +1,25 @@
 @import "tailwindcss";
 
+/* "Esconder valores": só dinheiro some. A largura fixa evita o vão que o texto original deixava
+   ao lado dos pontos em selos e frases ("1 vencida · ••••••"). */
 .financial-privacy--hidden [data-financial-value] {
+  display: inline-block;
+  width: 3.6em;
+  overflow: hidden;
   color: transparent !important;
   position: relative;
+  vertical-align: bottom;
+  white-space: nowrap;
   -webkit-user-select: none;
   user-select: none;
 }
 
 .financial-privacy--hidden [data-financial-value]::after {
-  color: var(--color-muted);
+  color: var(--muted);
   content: "••••••";
-  inset-inline: 0;
+  inset: 0;
   position: absolute;
-  text-align: inherit;
+  text-align: start;
 }
 
 :root {

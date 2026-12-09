@@ -21,6 +21,7 @@ import { getInitials } from "@/lib/profile/initials";
 import { AssistantPanel } from "./assistant/assistant-panel";
 import { ProductTour } from "./product-tour";
 import { FullscreenToggle } from "./fullscreen-toggle";
+import { FinancialPrivacyToggle } from "./financial-privacy";
 
 const navigation: { href: Route; icon: IconName; label: string }[] = [
   { href: "/dashboard", icon: "dashboard", label: "Visão geral" },
@@ -40,7 +41,11 @@ const dismissedKey = "fate-light:dismissed-alerts";
  * Chave de uma notificação dispensada. Leva prazo e gravidade junto do id: se a situação
  * muda (o vencimento passa, a data é remarcada), o aviso volta ao sino em vez de sumir de vez.
  */
-export function dismissalKey({ date, id, severity }: Pick<AttentionItem, "date" | "id" | "severity">) {
+export function dismissalKey({
+  date,
+  id,
+  severity,
+}: Pick<AttentionItem, "date" | "id" | "severity">) {
   return `${id}|${severity}|${date}`;
 }
 
@@ -300,7 +305,7 @@ export function AppFrame({
           {/* O painel de notificações ancora na borda direita deste grupo, e não no sino,
               para abrir sempre logo abaixo do bloco da conta. */}
           <div className="relative ml-auto flex items-center gap-2">
-            <div className="contents" id="financial-privacy-control" />
+            <FinancialPrivacyToggle />
             {/* Tela cheia pouco serve no celular, e o espaço da barra é disputado. */}
             <span className="hidden sm:contents">
               <FullscreenToggle />
@@ -372,9 +377,7 @@ export function AppFrame({
                             </span>
                             <span className="min-w-0">
                               <strong className="block truncate text-sm">{item.title}</strong>
-                              <small className="text-muted mt-1 block truncate">
-                                {item.meta}
-                              </small>
+                              <small className="text-muted mt-1 block truncate">{item.meta}</small>
                             </span>
                           </Link>
                           <button
