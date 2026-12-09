@@ -2,7 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { Fragment, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { SubmitButton } from "@/app/_components/submit-button";
 import { SettleChargeButton } from "@/app/cobrancas/settle-charge-button";
@@ -12,7 +12,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { ClientOption } from "@/components/ui/form-controls";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { ListPagination } from "@/components/ui/list-pagination";
-import { RecordCell, RecordGroup, RecordList, RecordRow } from "@/components/ui/record-row";
+import { CollapsibleRecordGroup } from "@/components/ui/collapsible-record-group";
+import { RecordCell, RecordList, RecordRow } from "@/components/ui/record-row";
 import {
   alertBucketLabels,
   alertRecurrences,
@@ -65,6 +66,24 @@ const groupTitles: Record<AlertBucket, string> = {
   undated: "Sem data prevista",
   week: "Esta semana",
 };
+
+const groupIcons: Record<AlertBucket, IconName> = {
+  later: "calendar",
+  overdue: "alert-circle",
+  undated: "help",
+  week: "bell",
+};
+
+/** Linhas seguidas do mesmo prazo viram um grupo; a lista já chega ordenada por prazo. */
+function groupByBucket(rows: AlertRow[]) {
+  const groups: { bucket: AlertBucket; rows: AlertRow[] }[] = [];
+  for (const row of rows) {
+    const last = groups.at(-1);
+    if (last?.bucket === row.bucket) last.rows.push(row);
+    else groups.push({ bucket: row.bucket, rows: [row] });
+  }
+  return groups;
+}
 
 const snoozeOptions = [
   { days: "1", label: "Adiar para amanhã" },
@@ -134,6 +153,16 @@ export function AlertBoard({
   const shown = visible.slice((currentPage - 1) * size, currentPage * size);
   const countIn = (value: BucketFilter) =>
     value === "all" ? total : rows.filter((row) => row.bucket === value).length;
+
+  const renderRow = (row: AlertRow) => (
+    <AlertListRow
+      clients={clients}
+      defaultOpen={row.id === focusId}
+      key={row.id}
+      row={row}
+      today={today}
+    />
+  );
 
   const clear = () => {
     setBucket("all");
@@ -225,19 +254,21 @@ export function AlertBoard({
 
       {visible.length ? (
         <RecordList columns={columns} head={columnLabels}>
-          {shown.map((row, index) => (
-            <Fragment key={row.id}>
-              {bucket === "all" && shown[index - 1]?.bucket !== row.bucket ? (
-                <RecordGroup>{groupTitles[row.bucket]}</RecordGroup>
-              ) : null}
-              <AlertListRow
-                clients={clients}
-                defaultOpen={row.id === focusId}
-                row={row}
-                today={today}
-              />
-            </Fragment>
-          ))}
+          {bucket === "all"
+            ? groupByBucket(shown).map((group) => (
+                // Cada prazo recolhe sozinho, e a escolha fica salva no dispositivo.
+                <CollapsibleRecordGroup
+                  count={visible.filter((row) => row.bucket === group.bucket).length}
+                  forceOpen={group.rows.some((row) => row.id === focusId)}
+                  icon={groupIcons[group.bucket]}
+                  key={group.bucket}
+                  storageKey={`alerts-${group.bucket}`}
+                  title={groupTitles[group.bucket]}
+                >
+                  {group.rows.map(renderRow)}
+                </CollapsibleRecordGroup>
+              ))
+            : shown.map(renderRow)}
         </RecordList>
       ) : (
         <section className="empty-state">

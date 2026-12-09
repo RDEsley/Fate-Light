@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 
-import { Icon } from "@/components/ui/icon";
+import { Icon, type IconName } from "@/components/ui/icon";
 
 /**
  * Bloco recolhível de uma lista, como "Pagas" e "Resolvidas": o que já foi feito sai do caminho
@@ -12,6 +12,7 @@ export function CollapsibleRecordGroup({
   children,
   count,
   forceOpen = false,
+  icon = "check",
   storageKey,
   title,
 }: {
@@ -19,6 +20,7 @@ export function CollapsibleRecordGroup({
   count: number;
   /** Abre mesmo recolhido: o registro citado por um alerta está aqui dentro. */
   forceOpen?: boolean;
+  icon?: IconName;
   storageKey: string;
   title: string;
 }) {
@@ -42,7 +44,7 @@ export function CollapsibleRecordGroup({
   return (
     <div className="record-list__section" data-open={open ? "true" : "false"}>
       <button aria-expanded={open} className="record-list__group" onClick={toggle} type="button">
-        <Icon className="size-4" name="check" />
+        <Icon className="size-4" name={icon} />
         <span>{title}</span>
         <span className="record-list__group-count">{count}</span>
         <span className="record-list__group-action">
