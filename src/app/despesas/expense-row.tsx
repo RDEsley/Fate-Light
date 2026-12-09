@@ -211,9 +211,19 @@ export function ExpenseRow({
             <input name="id" type="hidden" value={expense.id} />
             <input name="returnTo" type="hidden" value={returnTo} />
             {paidByCompany ? null : <input name="value" type="hidden" value="on" />}
-            <button className="service-action" type="submit">
-              <Icon name="building" />
-              {paidByCompany ? "Paga do meu bolso" : "Paga pela empresa"}
+            {/* Interruptor: o mesmo rótulo nos dois estados e o estado em aria-pressed. */}
+            <button
+              aria-pressed={paidByCompany}
+              className="service-action service-action--toggle"
+              title={
+                paidByCompany
+                  ? "Desmarcar: passa a contar como paga do seu bolso"
+                  : "Marcar a série como paga pela conta da empresa"
+              }
+              type="submit"
+            >
+              <Icon name={paidByCompany ? "check" : "building"} />
+              Paga pela empresa
             </button>
           </form>
         ) : null}

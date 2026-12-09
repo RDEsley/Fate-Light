@@ -2714,6 +2714,13 @@ main section[id] {
   color: var(--negative);
 }
 
+/* Interruptor ligado: verde da marca, como um filtro ativo. */
+.service-action--toggle[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
+
 .service-action--danger:hover {
   border-color: var(--negative);
   background: var(--negative-soft);
