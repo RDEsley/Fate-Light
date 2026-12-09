@@ -6081,6 +6081,35 @@ summary.action-row__head {
   background: var(--warning-soft);
 }
 
+.attention-agenda__actions {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 0.5rem;
+}
+
+.attention-agenda__toggle {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  border: 2px solid color-mix(in srgb, var(--warning) 40%, transparent);
+  border-radius: 0.75rem;
+  background: white;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.attention-agenda__toggle:hover {
+  background: var(--warning-soft);
+}
+
+.attention-agenda__toggle:focus-visible {
+  outline: 2px solid var(--brand-strong);
+  outline-offset: 2px;
+}
+
 .attention-agenda__totals {
   display: grid;
   margin: 0;
@@ -6308,8 +6337,12 @@ summary.action-row__head {
 
 /* No celular o prazo sobe para a linha do título e o valor fica à direita dele. */
 @media (max-width: 639px) {
-  .attention-agenda__all {
+  .attention-agenda__actions {
     width: 100%;
+  }
+
+  .attention-agenda__all {
+    flex: 1;
     justify-content: center;
   }
 
