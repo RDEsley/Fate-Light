@@ -117,7 +117,7 @@ export default async function DashboardPage({
       context.supabase
         .from("client_services")
         .select(
-          "id, status, billing_type, next_due_date, company_revenue, additional_fee, additional_fee_is_revenue, promotional_price, promotional_cycles, promotional_cycles_used, clients(commercial_status)",
+          "id, client_id, status, billing_type, next_due_date, company_revenue, additional_fee, additional_fee_is_revenue, promotional_price, promotional_cycles, promotional_cycles_used, clients(commercial_status)",
         )
         .eq("workspace_id", context.workspaceId)
         .eq("status", "active")
