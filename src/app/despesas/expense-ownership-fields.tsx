@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 
-import { TextField, ToggleCard } from "@/components/ui/field";
+import { classNames, TextField, ToggleCard } from "@/components/ui/field";
+import { FieldHint } from "@/components/ui/field-hint";
 import { SelectField } from "@/components/ui/select-field";
 import { expenseScopeOptions } from "@/features/mvp/expense-scope";
 
@@ -43,14 +44,22 @@ export function ExpenseScopeFields({
           required
         />
       ) : null}
+      {/* Com rótulo em cima e a chave na altura do campo, para alinhar com o seletor ao lado. */}
       {scope === "personal" ? (
-        <ToggleCard
-          className={className}
-          defaultChecked={defaultPaidByCompany}
-          description="Saiu da conta da empresa. O painel mostra como retirada pessoal, sem mudar o lucro."
-          name="paidByCompany"
-          title="Paga pela conta da empresa"
-        />
+        <div className={classNames("field", className)}>
+          <div className="field__head">
+            <span className="field__label">Pagamento</span>
+            <FieldHint>
+              Saiu da conta da empresa: o painel mostra como retirada pessoal, sem mudar o lucro.
+            </FieldHint>
+          </div>
+          <ToggleCard
+            className="toggle-card--inline"
+            defaultChecked={defaultPaidByCompany}
+            name="paidByCompany"
+            title="Paga pela conta da empresa"
+          />
+        </div>
       ) : null}
     </>
   );
