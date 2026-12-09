@@ -261,6 +261,8 @@ const expenseCategory = z
 const expenseOwnership = {
   autoPay: z.boolean().default(false),
   expenseScope: z.enum(expenseScopeValues).default("company"),
+  /** Pessoal pago pela conta da empresa: o painel mostra como retirada (ADR-0036). */
+  paidByCompany: z.boolean().default(false),
   reimbursedBy: z.string().trim().max(120).default(""),
 };
 
