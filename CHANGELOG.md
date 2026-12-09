@@ -5,6 +5,24 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.61.0] - 2026-12-09
+
+### Added
+
+- Despesa pessoal pode ser marcada como paga pela conta da empresa, no cadastro, na edição ou nos
+  detalhes da despesa já paga. O painel mostra o total dessas retiradas no período e quanto sobra
+  do resultado depois delas, sem mudar o resultado gerencial.
+
+### Changed
+
+- O card do cliente mostra o responsável abaixo do nome; sem responsável, a razão social. O campo
+  do cadastro passa a se chamar "Nome da empresa ou do cliente".
+- O sino mostra todas as notificações abertas, não só as quatro primeiras.
+
+### Fixed
+
+- Notificações dispensadas voltavam ao sino logo depois, ao trocar de tela.
+
 ## [0.60.0] - 2026-12-09
 
 ### Added
