@@ -5,9 +5,11 @@ const mocks = vi.hoisted(() => {
   const query = {
     eq: vi.fn(),
     maybeSingle: vi.fn(),
+    neq: vi.fn(),
     select: vi.fn(),
   };
   query.eq.mockImplementation(() => query);
+  query.neq.mockImplementation(() => query);
   query.select.mockImplementation(() => query);
   const entityQuery = { eq: vi.fn(), is: vi.fn(), maybeSingle: vi.fn(), select: vi.fn() };
   entityQuery.eq.mockImplementation(() => entityQuery);
@@ -183,7 +185,7 @@ describe("updateExpense", () => {
   };
 
   beforeEach(() => {
-    mocks.from.mockReset().mockReturnValue({ update: mocks.update });
+    mocks.from.mockReset().mockReturnValue({ select: mocks.query.select, update: mocks.update });
     mocks.update.mockClear();
     mocks.query.eq.mockClear();
     mocks.query.maybeSingle
@@ -204,6 +206,8 @@ describe("updateExpense", () => {
       due_date: "2026-12-05",
       expense_scope: "company",
       notes: null,
+      // Custo da empresa sempre sai da conta dela (ADR-0037).
+      paid_by_company: true,
       reimbursed_by: null,
     });
     expect(mocks.query.eq).toHaveBeenCalledWith("status", "pending");
@@ -214,6 +218,7 @@ describe("updateExpense", () => {
     form.set("autoPay", "on");
     form.set("expenseScope", "third_party");
     form.set("reimbursedBy", "Pessoa Exemplo");
+    form.set("paidByCompany", "on");
 
     await expect(updateExpense(initialActionState, form)).rejects.toThrow("expense-updated");
 
@@ -221,9 +226,23 @@ describe("updateExpense", () => {
       expect.objectContaining({
         auto_pay: true,
         expense_scope: "third_party",
+        paid_by_company: true,
         reimbursed_by: "Pessoa Exemplo",
       }),
     );
+  });
+
+  it("repasse pago por fora fica fora da conta da empresa, com a série", async () => {
+    const form = expenseForm();
+    form.set("expenseScope", "third_party");
+    form.set("reimbursedBy", "Pessoa Exemplo");
+
+    await expect(updateExpense(initialActionState, form)).rejects.toThrow("expense-updated");
+
+    expect(mocks.update).toHaveBeenCalledWith(
+      expect.objectContaining({ paid_by_company: false }),
+    );
+    expect(mocks.update).toHaveBeenCalledWith({ paid_by_company: false });
   });
 
   it("não aceita repasse sem dizer quem reembolsa", async () => {

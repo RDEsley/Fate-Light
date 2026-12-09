@@ -7,10 +7,13 @@ import { FieldHint } from "@/components/ui/field-hint";
 import { SelectField } from "@/components/ui/select-field";
 import { expenseScopeOptions } from "@/features/mvp/expense-scope";
 
-/** Natureza do custo e quem reembolsa, iguais na criação e na edição (ADR-0036). */
+/**
+ * Natureza do custo, quem reembolsa e se saiu da conta da empresa, iguais na criação e na edição.
+ * A natureza só informa; o que conta no painel é a conta de onde o dinheiro saiu (ADR-0037).
+ */
 export function ExpenseScopeFields({
   className,
-  defaultPaidByCompany = false,
+  defaultPaidByCompany = true,
   defaultReimbursedBy,
   defaultScope,
 }: {
@@ -25,7 +28,7 @@ export function ExpenseScopeFields({
     <>
       <SelectField
         className={className}
-        hint="Pessoal e repasse ficam na lista de despesas, mas fora do resultado da empresa."
+        hint="Informativo: separa gastos pessoais e repasses nos detalhes e no painel. O resultado conta o que saiu da conta da empresa."
         label="De quem é o custo"
         name="expenseScope"
         onValueChange={setScope}
@@ -44,20 +47,22 @@ export function ExpenseScopeFields({
           required
         />
       ) : null}
-      {/* Com rótulo em cima e a chave na altura do campo, para alinhar com o seletor ao lado. */}
-      {scope === "personal" ? (
+      {/* Custo da empresa sempre sai da conta dela; a pergunta só cabe em pessoal e repasse.
+          Rótulo em cima e chave na altura do campo, para alinhar com o seletor ao lado. */}
+      {scope !== "company" ? (
         <div className={classNames("field", className)}>
           <div className="field__head">
             <span className="field__label">Pagamento</span>
             <FieldHint>
-              Saiu da conta da empresa: o painel mostra como retirada pessoal, sem mudar o lucro.
+              Ligado, entra em despesas pagas e no resultado do painel. Desligue quando foi pago com
+              dinheiro próprio ou de outra pessoa.
             </FieldHint>
           </div>
           <ToggleCard
             className="toggle-card--inline"
             defaultChecked={defaultPaidByCompany}
             name="paidByCompany"
-            title="Paga pela conta da empresa"
+            title="Saiu da conta da empresa"
           />
         </div>
       ) : null}

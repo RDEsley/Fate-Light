@@ -398,7 +398,7 @@ function financialSummary(data: DemoDataset, parameters: Row) {
         .filter(
           (expense) =>
             expense.status === "paid" &&
-            expense.expense_scope === "company" &&
+            expense.paid_by_company &&
             between(paidDay(expense.paid_at), start, end),
         )
         .map((expense) => expense.amount),

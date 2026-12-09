@@ -109,8 +109,8 @@ select results_eq(
     current_setting('test.workspace')::uuid, date '2026-01-01', date '2026-01-31',
     date '2026-01-31', date '2026-02-01', date '2026-02-08', date '2026-03-01'
   )$$,
-  $$values (0::numeric(12, 2))$$,
-  'Repasse de terceiro não entra nas despesas da empresa'
+  $$values (500::numeric(12, 2))$$,
+  'Repasse que saiu da conta da empresa entra nas despesas pagas (ADR-0037)'
 );
 
 select * from finish();

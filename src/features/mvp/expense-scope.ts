@@ -1,13 +1,16 @@
-/** De quem é o custo (ADR-0036). Só o da empresa entra no resultado gerencial. */
+/**
+ * De quem é o custo (ADR-0036). Informativo: o que entra no resultado é se o dinheiro saiu da
+ * conta da empresa (ADR-0037), não a natureza.
+ */
 export const expenseScopeValues = ["company", "personal", "third_party"] as const;
 
 export type ExpenseScope = (typeof expenseScopeValues)[number];
 
 export const expenseScopeOptions = [
-  { description: "Entra no resultado da empresa", label: "Da empresa", value: "company" },
-  { description: "Seu, fora do resultado da empresa", label: "Pessoal", value: "personal" },
+  { description: "Custo do negócio", label: "Da empresa", value: "company" },
+  { description: "Gasto seu, pago pela empresa ou por fora", label: "Pessoal", value: "personal" },
   {
-    description: "Outra pessoa te reembolsa; não conta no resultado",
+    description: "De outra pessoa, que te reembolsa",
     label: "Repasse de terceiro",
     value: "third_party",
   },
