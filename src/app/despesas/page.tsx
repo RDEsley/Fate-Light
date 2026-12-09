@@ -189,19 +189,6 @@ export default async function ExpensesPage({
   ]);
   const pinned = focused?.data?.filter((row) => !rows?.some((other) => other.id === row.id)) ?? [];
   const expenses = [...pinned, ...(rows ?? [])];
-  // Consulta à parte e tolerante: sem a coluna (antes da migration) a lista segue igual.
-  const personalIds = expenses
-    .filter((expense) => expense.expense_scope === "personal")
-    .map((expense) => expense.id);
-  const { data: companyPaidRows } = personalIds.length
-    ? await context.supabase
-        .from("expenses")
-        .select("id")
-        .eq("workspace_id", context.workspaceId)
-        .eq("paid_by_company", true)
-        .in("id", personalIds)
-    : { data: [] };
-  const paidByCompanyIds = new Set((companyPaidRows ?? []).map(({ id }) => id));
   const total = count ?? 0;
   const expenseSearch = (
     targetPage: number,
@@ -272,7 +259,7 @@ export default async function ExpensesPage({
         paidAt: expense.paid_at
           ? isoDateOfInstant(expense.paid_at, context.workspaceTimezone)
           : null,
-        paidByCompany: paidByCompanyIds.has(expense.id),
+        paidByCompany: expense.paid_by_company,
         recurrenceActive: Boolean(expense.recurrence_active),
         reimbursedBy: expense.reimbursed_by,
         status: expense.status,

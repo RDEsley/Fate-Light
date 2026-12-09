@@ -1,6 +1,7 @@
 # ADR-0036 — Natureza da despesa e pagamento automático
 
-Status: aceita em 2026-12-07.
+Status: aceita em 2026-12-07. O que entra no resultado foi substituído pela
+[ADR-0037](0037-expenses-count-by-company-account.md).
 Complementa: [ADR-0001](0001-financial-natures.md), [ADR-0006](0006-dates-and-timezone.md),
 [ADR-0028](0028-billing-continuity-and-settled-records.md) e
 [ADR-0035](0035-cash-forecast-is-not-a-posting.md).

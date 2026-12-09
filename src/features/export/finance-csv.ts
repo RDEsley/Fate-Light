@@ -45,6 +45,8 @@ export type ExpenseCsvSource = {
   fiscal_documents: Documents;
   notes: string | null;
   paid_at: string | null;
+  /** Ausente em fontes antigas: vale como saída da conta da empresa (ADR-0037). */
+  paid_by_company?: boolean | null;
   payment_method: string | null;
   recurrence_frequency: string | null;
   recurrence_group_id: string | null;
@@ -92,6 +94,7 @@ export const expenseExportColumns = [
   { header: "Empresa", width: 22 },
   { header: "De quem é", width: 14 },
   { header: "Quem reembolsa", width: 20 },
+  { header: "Saiu da conta da empresa", width: 14 },
   { header: "Pagamento automático", width: 12 },
   { header: "Nota fiscal", width: 11 },
   { header: "Comprovante", width: 12 },
@@ -173,6 +176,7 @@ export function expenseExportRow(expense: ExpenseCsvSource, timeZone: string, to
     text(expense.client_entities?.display_name),
     text(expenseScopeLabel(expense.expense_scope)),
     text(expense.reimbursed_by),
+    text(yesNo(expense.expense_scope === "company" || expense.paid_by_company !== false)),
     text(yesNo(expense.auto_pay)),
     text(hasDocument(expense.fiscal_documents, "invoice")),
     text(hasDocument(expense.fiscal_documents, "payment_proof")),

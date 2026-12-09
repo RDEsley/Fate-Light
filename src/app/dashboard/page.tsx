@@ -138,29 +138,29 @@ export default async function DashboardPage({
             "id, amount, due_date, status, billing_day, recurrence_group_id, recurrence_active, recurrence_frequency",
           )
           .eq("workspace_id", context.workspaceId)
-          .eq("expense_scope", "company")
+          .eq("paid_by_company", true)
           .eq(column, value)
           .order("id")
           .range(from, to),
       ),
     ),
   ]);
-  // Pessoal pago pela conta da empresa (ADR-0036): fora do resultado, mas o dinheiro saiu do
-  // caixa. Consulta tolerante: sem a coluna (antes da migration) a faixa simplesmente some.
-  const withdrawalInstants = periodInstants(
+  // ADR-0037: despesas pagas e resultado contam tudo o que saiu da conta da empresa. A natureza
+  // (pessoal, repasse) só informa: esta consulta separa essas partes para a legenda do cartão.
+  const paidInstants = periodInstants(
     { end, start: period === "all" ? null : start },
     context.workspaceTimezone,
   );
-  const withdrawalsRequest = fetchAllRows((from, to) => {
+  const breakdownRequest = fetchAllRows((from, to) => {
     let request = context.supabase
       .from("expenses")
-      .select("id, amount")
+      .select("id, amount, expense_scope")
       .eq("workspace_id", context.workspaceId)
       .eq("status", "paid")
-      .eq("expense_scope", "personal")
-      .eq("paid_by_company", true);
-    if (withdrawalInstants.gte) request = request.gte("paid_at", withdrawalInstants.gte);
-    if (withdrawalInstants.lt) request = request.lt("paid_at", withdrawalInstants.lt);
+      .eq("paid_by_company", true)
+      .neq("expense_scope", "company");
+    if (paidInstants.gte) request = request.gte("paid_at", paidInstants.gte);
+    if (paidInstants.lt) request = request.lt("paid_at", paidInstants.lt);
     return request.order("id").range(from, to);
   });
   const [
@@ -194,11 +194,15 @@ export default async function DashboardPage({
   const expensesPaidCents = persistedToCents(summary?.expenses_paid ?? 0) ?? 0;
   const expensesPaid = expensesPaidCents / 100;
   const result = (ownReceivedCents - expensesPaidCents) / 100;
-  const { data: withdrawalRows, error: withdrawalError } = await withdrawalsRequest;
-  const withdrawalsCents = withdrawalError
-    ? 0
-    : (withdrawalRows ?? []).reduce((total, row) => total + (persistedToCents(row.amount) ?? 0), 0);
-  const afterWithdrawals = (ownReceivedCents - expensesPaidCents - withdrawalsCents) / 100;
+  const { data: breakdownRows, error: breakdownError } = await breakdownRequest;
+  const scopeCents = (scope: string) =>
+    breakdownError
+      ? 0
+      : (breakdownRows ?? [])
+          .filter((row) => row.expense_scope === scope)
+          .reduce((total, row) => total + (persistedToCents(row.amount) ?? 0), 0);
+  const personalPaidCents = scopeCents("personal");
+  const thirdPartyPaidCents = scopeCents("third_party");
   // O número do topo é o mesmo da tela Alertas (e do sino): antes o painel somava só
   // vencidos e os próximos 7 dias, sem lembretes nem reajustes, e os dois números divergiam.
   // A busca já foi disparada por preloadAttentionItems; aqui só reaproveita o resultado.
@@ -326,12 +330,38 @@ export default async function DashboardPage({
             }
           />
           <KpiCard
-            href={`/despesas?state=paid&scope=company${periodQuery}` as Route}
+            href={`/despesas?state=paid${periodQuery}` as Route}
             icon="arrow-down"
             label="Despesas pagas"
             tone="negative"
             value={formatCurrency(expensesPaid)}
-            helper="Da empresa · pessoais e repasses ficam fora"
+            helper={
+              personalPaidCents || thirdPartyPaidCents ? (
+                <>
+                  Saíram da conta · inclui{" "}
+                  {[
+                    personalPaidCents ? (
+                      <span key="personal">
+                        <span data-financial-value>{formatCurrency(personalPaidCents / 100)}</span>{" "}
+                        pessoais
+                      </span>
+                    ) : null,
+                    thirdPartyPaidCents ? (
+                      <span key="third">
+                        <span data-financial-value>
+                          {formatCurrency(thirdPartyPaidCents / 100)}
+                        </span>{" "}
+                        de repasses
+                      </span>
+                    ) : null,
+                  ]
+                    .filter(Boolean)
+                    .flatMap((part, index) => (index ? [" e ", part] : [part]))}
+                </>
+              ) : (
+                "Tudo o que saiu da conta da empresa"
+              )
+            }
           />
           <KpiCard
             href="/historico"
@@ -339,34 +369,10 @@ export default async function DashboardPage({
             label="Resultado gerencial"
             tone={result >= 0 ? "positive" : "negative"}
             value={formatCurrency(result)}
-            helper="Receita própria menos despesas"
+            helper="Receita própria menos o que saiu da conta"
             prominent
           />
         </section>
-
-        {withdrawalsCents > 0 ? (
-          <Link
-            className="panel-card hover:border-brand/40 mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 py-3! text-sm"
-            href={`/despesas?state=paid&scope=personal${periodQuery}` as Route}
-          >
-            <span className="text-muted flex items-center gap-2 font-bold">
-              <Icon className="size-4" name="wallet" />
-              Retiradas pessoais pagas pela empresa
-            </span>
-            <strong className="text-negative" data-financial-value>
-              {formatCurrency(withdrawalsCents / 100)}
-            </strong>
-            <span className="text-muted sm:ml-auto">
-              Sobra depois das retiradas{" "}
-              <strong
-                className={afterWithdrawals >= 0 ? "text-positive" : "text-negative"}
-                data-financial-value
-              >
-                {formatCurrency(afterWithdrawals)}
-              </strong>
-            </span>
-          </Link>
-        ) : null}
 
         {forecast ? <CashForecastPanel forecast={forecast} /> : null}
 

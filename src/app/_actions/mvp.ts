@@ -89,10 +89,9 @@ function readExpenseOwnership(formData: FormData) {
 }
 
 /**
- * Marca (ou desmarca) uma despesa pessoal como paga pela conta da empresa, com a série inteira:
- * quem paga é uma característica da assinatura, não de um mês. Marcar só "daqui em diante"
- * deixava de fora a ocorrência já paga, e era justamente ela que o painel soma. Gravação à parte
- * do insert de propósito: antes da migration a coluna não existe, e a despesa é criada igual.
+ * Diz se a despesa saiu da conta da empresa (ADR-0037), para a série inteira: é uma
+ * característica da conta, não de um mês. Só vale para pessoal e repasse; custo da empresa
+ * sempre sai da conta dela e não é tocado aqui.
  */
 async function writePaidByCompany(
   supabase: Awaited<ReturnType<typeof requireWorkspaceContext>>["supabase"],
@@ -105,14 +104,14 @@ async function writePaidByCompany(
     .select("id, recurrence_group_id")
     .eq("id", expenseId)
     .eq("workspace_id", workspaceId)
-    .eq("expense_scope", "personal")
+    .neq("expense_scope", "company")
     .maybeSingle();
   if (!expense) return false;
   let request = supabase
     .from("expenses")
     .update({ paid_by_company: value })
     .eq("workspace_id", workspaceId)
-    .eq("expense_scope", "personal");
+    .neq("expense_scope", "company");
   request = expense.recurrence_group_id
     ? request.eq("recurrence_group_id", expense.recurrence_group_id)
     : request.eq("id", expense.id);
@@ -946,8 +945,9 @@ export async function createExpense(_state: ActionState, formData: FormData): Pr
     createdId = created.id;
   }
 
-  if (createdId && values.data.expenseScope === "personal" && values.data.paidByCompany) {
-    await writePaidByCompany(supabase, workspaceId, createdId, true);
+  // O banco nasce com "saiu da conta da empresa"; só o pago por fora precisa ser gravado.
+  if (createdId && values.data.expenseScope !== "company" && !values.data.paidByCompany) {
+    await writePaidByCompany(supabase, workspaceId, createdId, false);
   }
   await rememberExpenseCategory(supabase, workspaceId, category);
   revalidateFinancialSurfaces({ clientId, includeExpenses: true });
@@ -972,17 +972,6 @@ export async function updateExpense(_state: ActionState, formData: FormData): Pr
   }
   const { supabase, workspaceId } = await requireWorkspaceContext();
   const category = await resolveExpenseCategory(supabase, workspaceId, values.data.category);
-  // A marca de "paga pela empresa" só vale para despesa pessoal: o banco recusa a troca de
-  // natureza com ela ligada, então ela sai antes. Sem a coluna (antes da migration) não há o
-  // que limpar e o erro é ignorado.
-  if (values.data.expenseScope !== "personal") {
-    await supabase
-      .from("expenses")
-      .update({ paid_by_company: false })
-      .eq("id", values.data.id)
-      .eq("workspace_id", workspaceId)
-      .eq("status", "pending");
-  }
   const { data, error } = await supabase
     .from("expenses")
     .update({
@@ -993,6 +982,8 @@ export async function updateExpense(_state: ActionState, formData: FormData): Pr
       due_date: values.data.dueDate,
       expense_scope: values.data.expenseScope,
       notes: optional(values.data.notes),
+      // Custo da empresa sempre sai da conta dela (ADR-0037).
+      paid_by_company: values.data.expenseScope === "company" || values.data.paidByCompany,
       reimbursed_by: values.data.expenseScope === "third_party" ? values.data.reimbursedBy : null,
     })
     .eq("id", values.data.id)
@@ -1007,8 +998,8 @@ export async function updateExpense(_state: ActionState, formData: FormData): Pr
       "Esta despesa não está mais a pagar. Recarregue a página para ver a situação atual.",
     );
   }
-  // Só despesa pessoal guarda a marca; mudar para empresa ou repasse a desfaz.
-  if (values.data.expenseScope === "personal") {
+  // Pessoal e repasse: a escolha vale para a série inteira, como no botão dos detalhes.
+  if (values.data.expenseScope !== "company") {
     await writePaidByCompany(supabase, workspaceId, data.id, values.data.paidByCompany);
   }
   await rememberExpenseCategory(supabase, workspaceId, category);
@@ -1037,7 +1028,7 @@ export async function correctExpensePaymentDate(formData: FormData) {
   statusRedirect(focusIn(returnTo, "/despesas", values.data.id), "payment-date-corrected");
 }
 
-/** Liga ou desliga "paga pela conta da empresa" numa despesa pessoal, paga ou não. */
+/** Liga ou desliga "saiu da conta da empresa" numa despesa pessoal ou de repasse, paga ou não. */
 export async function setExpensePaidByCompany(formData: FormData) {
   const id = identifierSchema.safeParse(formData.get("id"));
   const returnTo = resolveFinancialReturnTo(formData.get("returnTo"), "/despesas");

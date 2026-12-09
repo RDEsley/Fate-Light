@@ -33,8 +33,10 @@ const messages: Record<string, string> = {
   "charge-already-settled": "Esta cobrança já estava recebida. Nada foi alterado.",
   "expense-already-settled": "Esta despesa já estava paga. Nenhuma nova ocorrência foi criada.",
   "expense-updated": "Despesa atualizada.",
-  "expense-paid-by-company": "Despesa marcada como paga pela conta da empresa.",
-  "expense-paid-personally": "Despesa marcada como paga do seu bolso.",
+  "expense-paid-by-company":
+    "Despesa marcada como saída da conta da empresa: entra no resultado do painel.",
+  "expense-paid-personally":
+    "Despesa marcada como paga por fora: fica fora do resultado do painel.",
   "expense-not-recurring": "Esta despesa não faz parte de uma série que se repete.",
   "expense-recurrence-stopped":
     "Recorrência encerrada. Novas ocorrências deixam de ser criadas automaticamente.",
