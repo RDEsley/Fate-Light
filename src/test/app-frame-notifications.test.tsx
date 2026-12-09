@@ -28,10 +28,11 @@ function item(
   } satisfies AttentionItem;
 }
 
-function renderFrame(items: AttentionItem[]) {
+function renderFrame(items: AttentionItem[], loading = false) {
   return render(
     <AppFrame
       attentionItems={items}
+      loading={loading}
       attentionTotal={items.length}
       description="Descrição"
       fullName="Pessoa Exemplo"
@@ -120,5 +121,33 @@ describe("AppFrame: dispensar notificações", () => {
     expect(
       await within(panel()).findByText("Tudo em ordem."),
     ).toBeInTheDocument();
+  });
+
+  it("a tela de carregamento não apaga as dispensas", async () => {
+    const dismissedItem = item("charge-1", "Cobrança A");
+    window.localStorage.setItem(
+      "fate-light:dismissed-alerts",
+      JSON.stringify([dismissalKey(dismissedItem)]),
+    );
+    const { unmount } = renderFrame([], true);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    unmount();
+
+    expect(
+      JSON.parse(window.localStorage.getItem("fate-light:dismissed-alerts")!),
+    ).toEqual([dismissalKey(dismissedItem)]);
+    renderFrame([dismissedItem]);
+    expect(
+      await within(panel()).findByText("Tudo em ordem."),
+    ).toBeInTheDocument();
+  });
+
+  it("mostra todas as notificações abertas, não só as primeiras", () => {
+    renderFrame(
+      Array.from({ length: 6 }, (_, index) =>
+        item(`charge-${index}`, `Cobrança ${index}`),
+      ),
+    );
+    expect(within(panel()).getAllByRole("listitem")).toHaveLength(6);
   });
 });
