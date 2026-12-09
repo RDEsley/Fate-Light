@@ -30,7 +30,7 @@ import { TemplateGuideCard } from "./template-guide-card";
 function sample(pixKey: string) {
   return {
     amount: 1800,
-    contactName: "Marina Souza",
+    contactName: "Ester Souza",
     description: "Site, Gestão e Criativo",
     dueDate: "2026-12-10",
     headerImageUrl: null,
@@ -182,7 +182,7 @@ function SettingsForm({
                 <WhatsAppFormatted
                   text={manualReminderText("due", {
                     amount: 1800,
-                    contactName: "Marina",
+                    contactName: "Ester",
                     description: "Gestão de tráfego",
                     dueDate: "2026-12-10",
                     footer: footer || null,
