@@ -5,6 +5,18 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.58.0] - 2026-12-09
+
+### Added
+
+- Painel: "Precisa de atenção" pode ser recolhido, deixando só a contagem e o acesso à central de
+  alertas. A escolha fica guardada no navegador.
+
+### Changed
+
+- Avisos mais enxutos: cartão branco com borda fina e sombra suave, cor só no ícone e a ação como
+  botão pequeno à direita.
+
 ## [0.57.0] - 2026-12-09
 
 ### Added
