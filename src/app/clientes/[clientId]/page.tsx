@@ -24,6 +24,10 @@ import {
   isoDateInTimeZone,
   isoDateOfInstant,
 } from "@/features/mvp/format";
+import {
+  buildManualReminder,
+  loadManualReminderSources,
+} from "@/features/whatsapp/manual-reminder";
 import { type BillingFrequency } from "@/features/mvp/recurrence";
 import { ownRevenue } from "@/features/mvp/schemas";
 import { preloadAttentionItems } from "@/features/alerts/attention";
@@ -147,7 +151,7 @@ export default async function ClientDetailsPage({
     context.supabase
       .from("charges")
       .select(
-        "id, client_service_id, description, notes, due_date, created_at, company_revenue, media_budget, additional_fee, additional_fee_is_revenue, gross_total, status, client_entity_id",
+        "id, client_service_id, description, notes, due_date, created_at, company_revenue, media_budget, additional_fee, additional_fee_is_revenue, gross_total, status, client_entity_id, reminded_at",
       )
       .eq("client_id", clientId.data)
       .eq("workspace_id", context.workspaceId)
@@ -308,6 +312,7 @@ export default async function ClientDetailsPage({
   const visiblePendingCharges = focusedEntityId
     ? (pendingCharges ?? []).filter((charge) => charge.client_entity_id === focusedEntityId)
     : (pendingCharges ?? []);
+  const reminderSources = await loadManualReminderSources(context, [client.id]);
   // Mesma régua do selo "Vencida" da linha: venceu antes de hoje.
   // Sem data prevista (ADR-0032) nunca está vencida.
   const overdueCharges = visiblePendingCharges.flatMap((charge) =>
@@ -808,6 +813,20 @@ export default async function ClientDetailsPage({
                 key={charge.id}
                 returnTo={clientReturnTo}
                 today={today}
+                whatsapp={buildManualReminder(
+                  {
+                    clientId: client.id,
+                    description: charge.description,
+                    dueDate: charge.due_date,
+                    grossTotal: charge.gross_total,
+                    remindedAt: charge.reminded_at,
+                    status: charge.status,
+                  },
+                  reminderSources.contacts.get(client.id),
+                  reminderSources.settings,
+                  today,
+                  context.workspaceTimezone,
+                )}
               />
             ))}
           </RecordList>

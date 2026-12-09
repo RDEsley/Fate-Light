@@ -5,7 +5,7 @@ import { appendIdInFilter, textSearchParts } from "@/features/search/list-query"
 type WorkspaceContext = Awaited<ReturnType<typeof requireWorkspaceContext>>;
 
 export const chargeSelectColumns =
-  "id, client_id, client_entity_id, client_service_id, description, notes, due_date, created_at, company_revenue, media_budget, additional_fee, additional_fee_is_revenue, gross_total, status, paid_at, cancelled_at, payment_method, delay_reason, delay_reason_code, delay_recorded_at, cancel_reason, cancel_reason_code, clients(name), client_entities(display_name), client_services(billing_type, installment_count), fiscal_documents(id, kind, created_at, mime_type, size_bytes)";
+  "id, client_id, client_entity_id, client_service_id, description, notes, due_date, created_at, company_revenue, media_budget, additional_fee, additional_fee_is_revenue, gross_total, status, paid_at, cancelled_at, payment_method, delay_reason, delay_reason_code, delay_recorded_at, cancel_reason, cancel_reason_code, reminded_at, clients(name), client_entities(display_name), client_services(billing_type, installment_count), fiscal_documents(id, kind, created_at, mime_type, size_bytes)";
 
 // Vencidas e próximos 7 dias são recortes das pendentes, com os mesmos nomes de Despesas.
 export const chargeStateFilters = [

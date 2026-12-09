@@ -116,3 +116,58 @@ export function previewReminderText(
     (_, index: string) => values[Number(index) - 1] ?? "",
   );
 }
+
+/** Momento do lembrete em relação ao vencimento, no dia do workspace. */
+export function reminderKindFor(dueDate: string, today: string): ReminderKind {
+  if (dueDate > today) return "before";
+  return dueDate === today ? "due" : "overdue";
+}
+
+const manualOpenings: Record<ReminderKind, string> = {
+  before: "Passando para lembrar do pagamento referente a",
+  due: "Hoje é o dia do pagamento referente a",
+  overdue: "O pagamento referente a",
+};
+
+export type ManualReminder = {
+  amount: number | string;
+  contactName: string;
+  description: string;
+  dueDate: string;
+  pixKey: string | null;
+  supportContact: string | null;
+};
+
+/**
+ * Mensagem para o usuário enviar do próprio WhatsApp (ADR-0037). Segue o texto dos modelos da
+ * Meta, com o negrito do WhatsApp (`*texto*`) nos dados do pagamento, e termina com o canal de
+ * atendimento configurado. `contactName` já vem como deve ser chamado (primeiro nome da pessoa
+ * ou o nome da empresa). Sem chave PIX, a linha some em vez de mostrar um valor vazio.
+ */
+export function manualReminderText(kind: ReminderKind, reminder: ManualReminder) {
+  const greeting = reminder.contactName.trim() || "cliente";
+  const description = reminder.description.trim() || "serviço";
+  const opening =
+    kind === "overdue"
+      ? `${manualOpenings.overdue} *${description}* ainda consta em aberto.`
+      : `${manualOpenings[kind]} *${description}*.`;
+  const details = [
+    `*Valor:* ${formatCurrency(reminder.amount).replace(/\u00a0/g, " ")}`,
+    `*Vencimento:* ${formatDatePtBr(reminder.dueDate)}`,
+    reminder.pixKey ? `*Chave PIX:* ${reminder.pixKey}` : null,
+  ].filter(Boolean);
+  const channel = reminder.supportContact?.trim()
+    ? `pelo nosso canal de atendimento: ${reminder.supportContact.trim()}`
+    : "por aqui mesmo";
+  const closing =
+    kind === "overdue"
+      ? `Se você já pagou, envie o comprovante ${channel}. Em caso de dúvida, é só chamar.`
+      : `Após o pagamento, envie o comprovante ${channel}. Obrigado pela parceria!`;
+
+  return `Olá, ${greeting}! ${opening}\n\n${details.join("\n")}\n\n${closing}`;
+}
+
+/** Link que abre a conversa com o cliente no WhatsApp, já com a mensagem escrita. */
+export function whatsAppChatLink(phone: string, text: string) {
+  return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+}

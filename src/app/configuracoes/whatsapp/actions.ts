@@ -61,6 +61,7 @@ export async function updateWhatsAppSettings(
     header_image_url: input.headerImageUrl,
     phone_number_id: input.phoneNumberId,
     pix_key: input.pixKey,
+    support_contact: input.supportContact,
     template_before: input.daysBefore > 0 ? input.templateBefore : null,
     template_due: input.templateDue,
     template_language: input.templateLanguage,

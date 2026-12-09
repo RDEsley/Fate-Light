@@ -16,7 +16,7 @@ export default async function WhatsAppSettingsPage() {
     supabase
       .from("whatsapp_reminder_settings")
       .select(
-        "enabled, phone_number_id, template_language, template_before, template_due, template_overdue, days_before, days_after, header_image_url, pix_key",
+        "enabled, phone_number_id, template_language, template_before, template_due, template_overdue, days_before, days_after, header_image_url, pix_key, support_contact",
       )
       .eq("workspace_id", workspaceId)
       .maybeSingle(),
@@ -34,7 +34,7 @@ export default async function WhatsAppSettingsPage() {
 
   return (
     <AccountShell
-      description="Cobranças pendentes avisadas no WhatsApp do cliente, no dia certo e com o nome dele."
+      description="Monte a mensagem de cobrança e envie do seu WhatsApp, com nome, valor, vencimento e PIX."
       title="Lembretes pelo WhatsApp"
     >
       <div className="settings-layout">
@@ -43,21 +43,6 @@ export default async function WhatsAppSettingsPage() {
         </aside>
 
         <div className="settings-layout__content">
-          <div className="whatsapp-note">
-            <strong>Recurso avançado</strong>
-            <p>
-              Exige conta própria na Meta, com número, modelos aprovados e token, e a Meta pode
-              cobrar por mensagem. O status de entrega pode não aparecer no histórico.{" "}
-              <a
-                className="underline"
-                href="https://github.com/RDEsley/Fate-Light/blob/main/docs/whatsapp-setup.md"
-                rel="noreferrer"
-                target="_blank"
-              >
-                Ver o passo a passo
-              </a>
-            </p>
-          </div>
           <WhatsAppSettingsForm
             hasToken={hasToken === true}
             readOnly={guest}

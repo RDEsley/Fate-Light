@@ -7,10 +7,16 @@ import { CheckboxField, FormActions, TextField, ToggleCard } from "@/components/
 import { Form } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
 import { IntegerField } from "@/components/ui/integer-field";
-import { previewReminderText, suggestedTemplateBodies } from "@/features/whatsapp/template";
+import {
+  manualReminderText,
+  previewReminderText,
+  suggestedTemplateBodies,
+} from "@/features/whatsapp/template";
 import { initialActionState, submittedValues } from "@/lib/forms/action-state";
 
 import { updateWhatsAppSettings } from "./actions";
+import { WhatsAppFormatted } from "@/app/cobrancas/whatsapp-reminder-button";
+
 import { TemplateGuideCard } from "./template-guide-card";
 
 function sample(pixKey: string) {
@@ -31,6 +37,7 @@ export type WhatsAppSettings = {
   header_image_url: string | null;
   phone_number_id: string | null;
   pix_key: string | null;
+  support_contact: string | null;
   template_before: string | null;
   template_due: string | null;
   template_language: string;
@@ -49,16 +56,106 @@ export function WhatsAppSettingsForm({
   const [state, formAction] = useActionState(updateWhatsAppSettings, initialActionState);
   const sent = submittedValues(state);
   const [pixKey, setPixKey] = useState(sent.text("pixKey", settings?.pix_key ?? ""));
+  const [supportContact, setSupportContact] = useState(
+    sent.text("supportContact", settings?.support_contact ?? ""),
+  );
+  const [imageUrl, setImageUrl] = useState(
+    sent.text("headerImageUrl", settings?.header_image_url ?? ""),
+  );
 
   return (
     <Form action={formAction} className="grid gap-4" state={state}>
       <section className="panel-card">
         <div className="section-heading mb-5">
           <span className="section-heading__icon bg-positive-soft text-positive">
+            <Icon name="send" />
+          </span>
+          <div>
+            <h2>Mensagem de cobrança</h2>
+            <p>
+              Em Cobranças e na ficha do cliente, o botão <strong>Cobrar</strong> monta esta
+              mensagem com nome, serviço, valor e vencimento e abre a conversa no seu WhatsApp.
+            </p>
+          </div>
+        </div>
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="form-grid content-start">
+            <TextField
+              defaultValue={pixKey}
+              hint="Aparece na mensagem para o cliente pagar. Pode ser CPF/CNPJ, e-mail, telefone ou chave aleatória."
+              label="Chave PIX"
+              maxLength={140}
+              name="pixKey"
+              onValueChange={setPixKey}
+              optional
+            />
+            <TextField
+              defaultValue={supportContact}
+              hint="Onde o cliente manda o comprovante. Ex.: (61) 99044-8973 ou contato@suaempresa.com.br"
+              label="Canal para o comprovante"
+              maxLength={200}
+              name="supportContact"
+              onValueChange={setSupportContact}
+              optional
+            />
+            <TextField
+              defaultValue={imageUrl}
+              hint="Imagem que acompanha a mensagem, em PNG. Endereço público https://."
+              label="Imagem da mensagem"
+              maxLength={1000}
+              name="headerImageUrl"
+              onValueChange={setImageUrl}
+              optional
+            />
+          </div>
+          <figure className="whatsapp-preview">
+            <figcaption className="whatsapp-preview__caption">Como o cliente recebe</figcaption>
+            <div className="whatsapp-preview__bubble">
+              {/^https:\/\/\S+$/.test(imageUrl) ? (
+                // eslint-disable-next-line @next/next/no-img-element -- prévia de endereço digitado pelo usuário; o otimizador exigiria liberar cada domínio.
+                <img alt="" className="whatsapp-preview__image" src={imageUrl} />
+              ) : null}
+              <p className="whatsapp-preview__text">
+                <WhatsAppFormatted
+                  text={manualReminderText("due", {
+                    amount: 1800,
+                    contactName: "Marina",
+                    description: "Gestão de tráfego",
+                    dueDate: "2026-12-10",
+                    pixKey: pixKey || null,
+                    supportContact: supportContact || null,
+                  })}
+                />
+              </p>
+            </div>
+          </figure>
+        </div>
+      </section>
+
+      <div className="whatsapp-note">
+        <strong>Envio automático pela Meta · avançado</strong>
+        <p>
+          Exige conta própria na Meta, com empresa verificada, número próprio, modelos aprovados e
+          token, e a Meta pode cobrar por mensagem. Enquanto isso não estiver pronto, deixe
+          desligado e use o botão Cobrar.{" "}
+          <a
+            className="underline"
+            href="https://github.com/RDEsley/Fate-Light/blob/main/docs/whatsapp-setup.md"
+            rel="noreferrer"
+            target="_blank"
+          >
+            Ver o passo a passo
+          </a>
+        </p>
+      </div>
+
+      <section className="panel-card">
+        <div className="section-heading mb-5">
+          <span className="section-heading__icon bg-positive-soft text-positive">
             <Icon name="phone" />
           </span>
           <div>
-            <h2>Automação</h2>
+            <h2>Envio automático</h2>
             <p>
               Todo dia às 9h (Brasília) o sistema avisa as cobranças pendentes dos clientes que você
               ativou na ficha de cada um. Cobrança paga ou cancelada não recebe lembrete.
@@ -205,37 +302,6 @@ export function WhatsAppSettingsForm({
           <TemplateGuideCard
             body={suggestedTemplateBodies.overdue}
             preview={previewReminderText("overdue", sample(pixKey))}
-          />
-        </div>
-      </section>
-
-      <section className="panel-card">
-        <div className="section-heading mb-5">
-          <span className="section-heading__icon bg-positive-soft text-positive">
-            <Icon name="wallet" />
-          </span>
-          <div>
-            <h2>Dados que entram na mensagem</h2>
-            <p>Além do nome, serviço, valor e vencimento, que o sistema preenche sozinho.</p>
-          </div>
-        </div>
-        <div className="form-grid sm:grid-cols-2">
-          <TextField
-            defaultValue={pixKey}
-            hint="Aparece na mensagem para o cliente pagar. Pode ser CPF/CNPJ, e-mail, telefone ou chave aleatória."
-            label="Chave PIX"
-            maxLength={140}
-            name="pixKey"
-            onValueChange={setPixKey}
-            optional
-          />
-          <TextField
-            defaultValue={sent.text("headerImageUrl", settings?.header_image_url ?? "")}
-            hint="Só se o modelo na Meta tiver imagem no cabeçalho. Endereço público https://."
-            label="Imagem do cabeçalho"
-            maxLength={1000}
-            name="headerImageUrl"
-            optional
           />
         </div>
       </section>
