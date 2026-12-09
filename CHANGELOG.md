@@ -5,6 +5,14 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.63.2] - 2026-12-09
+
+### Fixed
+
+- Valores dentro dos selos do card do cliente e da empresa/marca apareciam como um selo cinza
+  dentro do selo vermelho ou verde. O valor volta a herdar a cor do selo.
+- Com os valores escondidos, os pontos herdam a cor do lugar (vermelho no vencido, verde no
+  recebido) em vez de ficarem sempre cinza.
 ## [0.63.1] - 2026-12-09
 
 ### Fixed
