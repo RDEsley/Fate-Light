@@ -137,6 +137,33 @@ test.describe("modo visitante", () => {
     ).toBe("PK");
   });
 
+  test("o valor dentro de um selo herda a cor do selo, visível ou escondido", async ({ page }) => {
+    await page.goto("/clientes");
+    // Um seletor genérico de "span" dentro dos selos já transformou o <Money> em outro selo,
+    // cinza, dentro do selo vermelho ou verde.
+    const sameColorAsChip = () =>
+      page.$$eval(".client-card-signal [data-financial-value]", (values) =>
+        values.map((value) => {
+          const own = getComputedStyle(value);
+          const chip = getComputedStyle(value.parentElement!);
+          return own.color === chip.color && own.backgroundColor === "rgba(0, 0, 0, 0)";
+        }),
+      );
+    const visible = await sameColorAsChip();
+    expect(visible.length).toBeGreaterThan(0);
+    expect(visible.every(Boolean)).toBe(true);
+
+    await page.getByRole("button", { name: /esconder valores/i }).first().click();
+    const hidden = await page.$$eval(".client-card-signal [data-financial-value]", (values) =>
+      values.map(
+        (value) =>
+          getComputedStyle(value, "::after").webkitTextFillColor ===
+          getComputedStyle(value.parentElement!).color,
+      ),
+    );
+    expect(hidden.every(Boolean)).toBe(true);
+  });
+
   test("as ações do topo de Cobranças não estouram a largura do celular", async ({ page }) => {
     await page.setViewportSize({ height: 900, width: 360 });
     await page.goto("/cobrancas");
