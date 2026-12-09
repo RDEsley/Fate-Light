@@ -1,12 +1,13 @@
 @import "tailwindcss";
 
 /* "Esconder valores": só dinheiro some. A largura fixa evita o vão que o texto original deixava
-   ao lado dos pontos em selos e frases ("1 vencida · ••••••"). */
+   ao lado dos pontos em selos e frases ("1 vencida · ••••••"). O texto some pelo preenchimento,
+   não pela cor: assim os pontos herdam a cor do lugar (vermelho no vencido, verde no recebido). */
 .financial-privacy--hidden [data-financial-value] {
   display: inline-block;
   width: 3.6em;
   overflow: hidden;
-  color: transparent !important;
+  -webkit-text-fill-color: transparent;
   position: relative;
   vertical-align: bottom;
   white-space: nowrap;
@@ -15,7 +16,7 @@
 }
 
 .financial-privacy--hidden [data-financial-value]::after {
-  color: var(--muted);
+  -webkit-text-fill-color: currentColor;
   content: "••••••";
   inset: 0;
   position: absolute;
@@ -2616,7 +2617,7 @@ main section[id] {
   gap: 0.35rem;
 }
 
-.entity-card__signals span {
+.entity-card__signals > span {
   display: inline-flex;
   min-height: 1.6rem;
   align-items: center;
@@ -5476,7 +5477,7 @@ summary.action-row__head {
   gap: 0.5rem;
 }
 
-.stat-strip__item span,
+.stat-strip__item > span,
 .stat-strip__item dt {
   overflow: hidden;
   color: var(--muted);
@@ -5904,7 +5905,8 @@ a.stat-strip__item[aria-current="true"] {
   margin-top: 0.65rem;
 }
 
-.client-card-signals span,
+/* Só o selo: o valor dentro dele (<Money>) herda a cor do selo em vez de virar outro selo. */
+.client-card-signals > span,
 .client-card-signal {
   display: inline-flex;
   min-height: 1.7rem;
@@ -6263,7 +6265,7 @@ a.stat-strip__item[aria-current="true"] {
   font-weight: 900;
 }
 
-.attention-agenda__total span {
+.attention-agenda__total > span {
   color: var(--muted);
   font-size: 0.72rem;
   font-weight: 700;
