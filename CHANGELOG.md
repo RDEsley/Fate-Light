@@ -5,6 +5,13 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.63.3] - 2026-12-11
+
+### Changed
+
+- O primeiro mês da previsão de caixa passa a se chamar "(restante do mês)" em vez de
+  "(a partir de hoje)", deixando claro que mostra só os dias que ainda faltam.
+
 ## [0.63.2] - 2026-12-09
 
 ### Fixed
