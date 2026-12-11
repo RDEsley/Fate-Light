@@ -81,7 +81,7 @@ test.describe("modo visitante", () => {
   test("o painel projeta entradas e saídas dos próximos três meses", async ({ page }) => {
     const forecast = page.getByRole("region", { name: "Previsão de caixa" });
     await expect(forecast.locator(".cash-forecast__month")).toHaveCount(3);
-    await expect(forecast.getByText(/\(a partir de hoje\)/)).toBeVisible();
+    await expect(forecast.getByText(/\(restante do mês\)/)).toBeVisible();
     // Os serviços fictícios ativos geram ciclos que ainda não são cobranças.
     await expect(forecast.getByText(/Ainda não lançado/).first()).toBeVisible();
   });
