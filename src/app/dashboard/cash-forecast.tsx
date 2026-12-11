@@ -17,7 +17,7 @@ function monthLabel(month: string, index: number, currentYear: string) {
   const name =
     month.slice(0, 4) === currentYear ? monthName.format(date) : monthWithYear.format(date);
   const capitalized = name.charAt(0).toUpperCase() + name.slice(1);
-  return index === 0 ? `${capitalized} (a partir de hoje)` : capitalized;
+  return index === 0 ? `${capitalized} (restante do mês)` : capitalized;
 }
 
 /**
