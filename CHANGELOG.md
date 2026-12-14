@@ -5,6 +5,29 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.65.0] - 2026-12-14
+
+### Changed
+
+- "Novo relatório" virou "Relatório do mês": um calendário de mês e ano mostra só os meses com
+  números importados ou com relatório, marcados pela situação, e o botão diz se vai abrir o
+  relatório existente ou criar o rascunho. Cliente sem números mostra o aviso e o atalho para
+  importar; o servidor também recusa criar relatório de mês sem números.
+- Resultados do cliente navegam entre os meses com números e criam ou abrem o relatório do mês
+  mostrado. O relatório ganha as etapas (números, textos, PDF, enviado) e as setas para os
+  relatórios vizinhos do cliente.
+
+### Fixed
+
+- A lista de clientes de um formulário aberto ficava atrás do bloco seguinte da página (visto
+  em Relatórios). As animações de entrada não deixam mais o conteúdo preso numa camada própria.
+- No celular, "há 47 dias" e "Sem data" quebravam no meio nas listas de cobranças e despesas.
+- Os links para importar o arquivo do relatório abrem o painel de importação já aberto.
+- A assinatura da marca no menu e no manifesto volta a ser "Clareza financeira. Caminho certo.".
+- Importar dados ganhou título próprio na aba do navegador.
+- Removida do banco uma tabela órfã (`email_verification_status`), criada fora das migrations
+  e nunca usada pelo sistema.
+
 ## [0.64.0] - 2026-12-14
 
 ### Added
