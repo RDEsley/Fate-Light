@@ -150,6 +150,56 @@ export type Database = {
           },
         ]
       }
+      api_keys: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          key_hash: string
+          last_used_at: string | null
+          name: string
+          prefix: string
+          revoked_at: string | null
+          revoked_by: string | null
+          scopes: string[]
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          key_hash: string
+          last_used_at?: string | null
+          name: string
+          prefix: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          scopes?: string[]
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          key_hash?: string
+          last_used_at?: string | null
+          name?: string
+          prefix?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          scopes?: string[]
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_keys_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_events: {
         Row: {
           action: string
@@ -745,6 +795,7 @@ export type Database = {
         Row: {
           client_id: string
           created_at: string
+          cycle_start_day: number | null
           created_by: string
           id: string
           management_started_on: string | null
@@ -765,6 +816,7 @@ export type Database = {
         Insert: {
           client_id: string
           created_at?: string
+          cycle_start_day?: number | null
           created_by?: string
           id?: string
           management_started_on?: string | null
@@ -785,6 +837,7 @@ export type Database = {
         Update: {
           client_id?: string
           created_at?: string
+          cycle_start_day?: number | null
           created_by?: string
           id?: string
           management_started_on?: string | null
@@ -2373,6 +2426,25 @@ export type Database = {
       accept_agent_consent: {
         Args: { p_version: string; p_workspace_id: string }
         Returns: undefined
+      }
+      api_attach_report_document: {
+        Args: {
+          p_checksum: string
+          p_key_hash: string
+          p_object_path: string
+          p_report_id: string
+          p_size_bytes: number
+        }
+        Returns: Json
+      }
+      api_import_client_report: {
+        Args: { p_key_hash: string; p_payload: Json }
+        Returns: Json
+      }
+      api_list_report_clients: { Args: { p_key_hash: string }; Returns: Json }
+      api_report_document_target: {
+        Args: { p_key_hash: string; p_report_id: string }
+        Returns: Json
       }
       apply_service_to_client: {
         Args: {
