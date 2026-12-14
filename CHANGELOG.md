@@ -5,6 +5,8 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.64.0] - 2026-12-14
+
 ### Added
 
 - Relatórios de clientes: arquivo por cliente com status (rascunho, revisado, enviado), data de
