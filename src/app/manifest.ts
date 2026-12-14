@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     background_color: "#f3f2ec",
-    description: "Clareza financeira. Caminho Certo.",
+    description: "Clareza financeira. Caminho certo.",
     display: "standalone",
     icons: [
       { sizes: "192x192", src: "/favicons/favicon-192x192.png", type: "image/png" },

@@ -218,7 +218,14 @@ export function StatementReconciler({
                         label="Cobrança"
                         note={charge ? dueNote(charge.dueDate) : undefined}
                       >
-                        {charge ? charge.clientName : "—"}
+                        {/* A célula não quebra linha: nome longo corta em vez de vazar no celular. */}
+                        {charge ? (
+                          <span className="inline-block max-w-[12rem] truncate align-bottom">
+                            {charge.clientName}
+                          </span>
+                        ) : (
+                          "—"
+                        )}
                       </RecordCell>
                     }
                     defaultOpen={match.status === "review"}

@@ -16,7 +16,7 @@ export function BrandMark({ compact = false }: { compact?: boolean }) {
       {!compact ? (
         <span className="brand-mark__copy">
           <strong>Fate Light</strong>
-          <small>Clareza financeira. Caminho Certo.</small>
+          <small>Clareza financeira. Caminho certo.</small>
         </span>
       ) : null}
     </Link>

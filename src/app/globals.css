@@ -3513,7 +3513,9 @@ main section[id] {
 .form-more[open] > .form-more__body,
 .toggle-card__body,
 .action-row[open] > .action-row__body {
-  animation: disclosure-enter 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  /* `backwards`: com `both` o corpo continuava como contexto de empilhamento depois de
+     aberto, e a lista do campo de cliente ficava atrás do bloco seguinte da página. */
+  animation: disclosure-enter 240ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 
 @keyframes disclosure-enter {
@@ -4180,7 +4182,7 @@ summary.action-row__head {
   border: 1.5px solid color-mix(in srgb, var(--brand) 42%, var(--line));
   background: color-mix(in srgb, var(--brand-soft) 14%, var(--surface));
   box-shadow: var(--shadow-panel);
-  animation: disclosure-enter 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: disclosure-enter 240ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
   grid-column: 1 / -1;
 }
 
@@ -4689,9 +4691,18 @@ summary.action-row__head {
 .record-cell {
   display: inline-flex;
   min-width: 0;
+  flex-wrap: wrap;
   align-items: baseline;
   font-size: 0.78rem;
-  gap: 0.3rem;
+  gap: 0 0.3rem;
+}
+
+/* Quebra entre as partes, nunca dentro delas: no celular "há 47 dias" e "Sem data" partiam
+   no meio e ficavam com uma palavra solta na linha de baixo. */
+.record-cell__label,
+.record-cell__value,
+.record-cell__note {
+  white-space: nowrap;
 }
 
 .record-cell__label {
@@ -4781,7 +4792,7 @@ summary.action-row__head {
   background: color-mix(in srgb, var(--canvas) 50%, var(--surface));
   padding: 0.9rem 0.85rem 1rem;
   gap: 0.9rem;
-  animation: disclosure-enter 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: disclosure-enter 220ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 
 .record-row__panel > * {
@@ -4896,7 +4907,7 @@ summary.action-row__head {
   background: #fbfcf9;
   padding: 0.8rem 0.85rem;
   gap: 0.45rem;
-  animation: disclosure-enter 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: disclosure-enter 220ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 
 .custom-offset__row {
@@ -6913,16 +6924,16 @@ html[data-link-emphasis="on"] body a:not(.brand-mark) {
   }
   to {
     opacity: 1;
-    /* "none", não "translateY(0) scale(1)": qualquer transform diferente de none, mesmo
-       identidade, vira containing block e quebra o position: fixed de tudo que renderiza
-       dentro de [data-animate="enter"] — foi por isso que o toast de notificação nunca
-       ficava fixo no canto da tela, e sim relativo a este wrapper. */
+    /* Termina no estado natural e a animação usa `backwards`, não `both`: uma animação de
+       transform que continua aplicada depois do fim (mesmo em none) mantém o elemento como
+       containing block e contexto de empilhamento. Isso quebrava o position: fixed do toast
+       e deixava listas suspensas por baixo do conteúdo seguinte. */
     transform: none;
   }
 }
 
 [data-animate="enter"] {
-  animation: gentle-enter 280ms ease-out both;
+  animation: gentle-enter 280ms ease-out backwards;
 }
 
 /* Vida de desenho animado: o ícone reage ao passar o mouse no elemento inteiro, não só
@@ -6987,7 +6998,7 @@ html[data-link-emphasis="on"] body a:not(.brand-mark) {
 }
 
 [data-animate="stagger"] > * {
-  animation: dashboard-pop 420ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  animation: dashboard-pop 420ms cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
 }
 
 [data-animate="stagger"] > *:nth-child(1) {

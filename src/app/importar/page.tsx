@@ -1,8 +1,12 @@
+import type { Metadata } from "next";
+
 import { AccountShell } from "@/app/_components/account-shell";
 import { Icon } from "@/components/ui/icon";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
 import { ImportWorkbook } from "./import-workbook";
+
+export const metadata: Metadata = { title: "Importar dados" };
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
