@@ -9902,3 +9902,84 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
     transform: none;
   }
 }
+
+/* Chaves de API (Configurações → API). A chave recém-criada aparece uma vez, em destaque de
+   atenção; a lista mostra só o prefixo. */
+.api-key-reveal {
+  display: grid;
+  gap: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--warning) 30%, var(--line));
+  border-radius: 1rem;
+  background: var(--warning-soft);
+  padding: 0.85rem 1rem;
+}
+
+.api-key-reveal__title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--warning);
+  font-weight: 800;
+}
+
+.api-key-reveal__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.api-key-reveal__key {
+  min-width: 0;
+  flex: 1 1 16rem;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  padding: 0.55rem 0.7rem;
+  color: var(--foreground);
+  font-size: 0.82rem;
+  user-select: all;
+}
+
+.api-key-list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.api-key-list__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+  padding: 0.75rem 0.9rem;
+}
+
+.api-key-list__item[data-revoked="true"] {
+  background: transparent;
+  color: var(--muted);
+}
+
+.api-key-list__meta {
+  display: block;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.api-key-list__state {
+  border-radius: 999px;
+  background: var(--positive-soft);
+  padding: 0.15rem 0.55rem;
+  color: var(--positive);
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.api-key-list__item[data-revoked="true"] .api-key-list__state {
+  background: color-mix(in srgb, var(--line) 50%, transparent);
+  color: var(--muted);
+}

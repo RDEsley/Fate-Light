@@ -81,6 +81,13 @@ const tabs: SettingsTab[] = [
     icon: "phone",
     label: "WhatsApp",
   },
+  {
+    group: "Avançado",
+    description: "Importação de relatórios pelo agente",
+    href: "/configuracoes/api",
+    icon: "link",
+    label: "Chaves de API",
+  },
 ];
 
 function tabHash(tab: SettingsTab) {

@@ -60,6 +60,12 @@ export const serverEnvironmentSchema = z
       z.string().min(32).optional(),
     ),
     AGENT_IP_HASH_SALT: optionalSecretKey,
+    // Chaves de API (ADR-0040): HMAC com este pepper. Sem ele, a API de relatórios responde 503
+    // e a tela não cria chave. Trocar o pepper invalida todas as chaves já criadas.
+    API_KEY_PEPPER: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().min(32).optional(),
+    ),
     AGENT_GUEST_DAILY_CAP: z.preprocess(
       (value) => (value === "" ? undefined : value),
       z.coerce.number().int().min(1).max(10_000).optional(),
