@@ -5,6 +5,18 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.66.0] - 2026-12-14
+
+### Added
+
+- Relatório por ciclo de cobrança: com o dia do ciclo definido na configuração do cliente (1 a
+  28), números e relatório vão do dia do ciclo à véspera do mesmo dia no mês seguinte. Lembrete,
+  calendário, painel do cliente e folha do relatório passam a falar em ciclo.
+- Formato 2 do arquivo de relatório, com o período `cycle`; o formato 1 continua aceito.
+- Chaves de API em Configurações: criar (a chave aparece uma vez), listar e revogar.
+- API de relatórios para o agente: listar clientes, importar o arquivo e anexar o PDF oficial,
+  com limite de 60 chamadas por hora por chave. Documentação e exemplos em `docs/reports/`.
+
 ## [0.65.0] - 2026-12-14
 
 ### Changed
@@ -59,6 +71,7 @@ projeto. O versionamento segue SemVer.
   dentro do selo vermelho ou verde. O valor volta a herdar a cor do selo.
 - Com os valores escondidos, os pontos herdam a cor do lugar (vermelho no vencido, verde no
   recebido) em vez de ficarem sempre cinza.
+
 ## [0.63.1] - 2026-12-09
 
 ### Fixed
@@ -68,6 +81,7 @@ projeto. O versionamento segue SemVer.
   aparecem em "Fora da previsão", com o caminho para a ficha do cliente.
 - "Fora da previsão" diz que o atraso é de receita própria, para não parecer contradizer o
   "A receber atrasado" da agenda, que mostra o valor bruto.
+
 ## [0.63.0] - 2026-12-09
 
 ### Added
