@@ -30,8 +30,6 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
--- As colunas de retorno (`key_id`, `workspace_id`) têm o nome das colunas das tabelas.
-#variable_conflict use_column
 declare
   v_key public.api_keys%rowtype;
   v_window timestamptz := date_trunc('hour', statement_timestamp());
