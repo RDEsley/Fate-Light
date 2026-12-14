@@ -599,6 +599,312 @@ export type Database = {
           },
         ]
       }
+      client_report_documents: {
+        Row: {
+          bucket: string
+          checksum_sha256: string
+          created_at: string
+          created_by: string
+          id: string
+          mime_type: string
+          object_path: string
+          report_id: string
+          size_bytes: number
+          version: number
+          workspace_id: string
+        }
+        Insert: {
+          bucket?: string
+          checksum_sha256: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          mime_type?: string
+          object_path: string
+          report_id: string
+          size_bytes: number
+          version: number
+          workspace_id: string
+        }
+        Update: {
+          bucket?: string
+          checksum_sha256?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          mime_type?: string
+          object_path?: string
+          report_id?: string
+          size_bytes?: number
+          version?: number
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_report_documents_report_fk"
+            columns: ["workspace_id", "report_id"]
+            isOneToOne: false
+            referencedRelation: "client_reports"
+            referencedColumns: ["workspace_id", "id"]
+          },
+          {
+            foreignKeyName: "client_report_documents_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_report_metrics: {
+        Row: {
+          breakdowns: Json
+          clicks: number | null
+          client_id: string
+          conversions: number | null
+          created_at: string
+          created_by: string
+          id: string
+          impressions: number | null
+          internal_note: string | null
+          period_end: string
+          period_kind: string
+          period_start: string
+          revenue: number | null
+          source: string
+          spend: number | null
+          updated_at: string
+          updated_by: string
+          workspace_id: string
+        }
+        Insert: {
+          breakdowns?: Json
+          clicks?: number | null
+          client_id: string
+          conversions?: number | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          impressions?: number | null
+          internal_note?: string | null
+          period_end: string
+          period_kind: string
+          period_start: string
+          revenue?: number | null
+          source?: string
+          spend?: number | null
+          updated_at?: string
+          updated_by?: string
+          workspace_id: string
+        }
+        Update: {
+          breakdowns?: Json
+          clicks?: number | null
+          client_id?: string
+          conversions?: number | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          impressions?: number | null
+          internal_note?: string | null
+          period_end?: string
+          period_kind?: string
+          period_start?: string
+          revenue?: number | null
+          source?: string
+          spend?: number | null
+          updated_at?: string
+          updated_by?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_report_metrics_client_fk"
+            columns: ["workspace_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "client_directory"
+            referencedColumns: ["workspace_id", "id"]
+          },
+          {
+            foreignKeyName: "client_report_metrics_client_fk"
+            columns: ["workspace_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["workspace_id", "id"]
+          },
+          {
+            foreignKeyName: "client_report_metrics_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_report_settings: {
+        Row: {
+          client_id: string
+          created_at: string
+          created_by: string
+          id: string
+          management_started_on: string | null
+          reminder_active_from: string | null
+          reminder_anchor: string
+          reminder_day_of_month: number | null
+          reminder_frequency: string
+          reminder_lead_days: number
+          reminder_weekday: number | null
+          report_key: string
+          target_cost_per_result: number | null
+          target_roas: number | null
+          template: string
+          updated_at: string
+          updated_by: string
+          workspace_id: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          management_started_on?: string | null
+          reminder_active_from?: string | null
+          reminder_anchor?: string
+          reminder_day_of_month?: number | null
+          reminder_frequency?: string
+          reminder_lead_days?: number
+          reminder_weekday?: number | null
+          report_key: string
+          target_cost_per_result?: number | null
+          target_roas?: number | null
+          template?: string
+          updated_at?: string
+          updated_by?: string
+          workspace_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          management_started_on?: string | null
+          reminder_active_from?: string | null
+          reminder_anchor?: string
+          reminder_day_of_month?: number | null
+          reminder_frequency?: string
+          reminder_lead_days?: number
+          reminder_weekday?: number | null
+          report_key?: string
+          target_cost_per_result?: number | null
+          target_roas?: number | null
+          template?: string
+          updated_at?: string
+          updated_by?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_report_settings_client_fk"
+            columns: ["workspace_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "client_directory"
+            referencedColumns: ["workspace_id", "id"]
+          },
+          {
+            foreignKeyName: "client_report_settings_client_fk"
+            columns: ["workspace_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["workspace_id", "id"]
+          },
+          {
+            foreignKeyName: "client_report_settings_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_reports: {
+        Row: {
+          actions: Json
+          client_id: string
+          created_at: string
+          created_by: string
+          highlight: string | null
+          id: string
+          next_steps: Json
+          period_end: string
+          period_kind: string
+          period_start: string
+          sent_on: string | null
+          status: string
+          template: string
+          updated_at: string
+          updated_by: string
+          workspace_id: string
+        }
+        Insert: {
+          actions?: Json
+          client_id: string
+          created_at?: string
+          created_by?: string
+          highlight?: string | null
+          id?: string
+          next_steps?: Json
+          period_end: string
+          period_kind: string
+          period_start: string
+          sent_on?: string | null
+          status?: string
+          template?: string
+          updated_at?: string
+          updated_by?: string
+          workspace_id: string
+        }
+        Update: {
+          actions?: Json
+          client_id?: string
+          created_at?: string
+          created_by?: string
+          highlight?: string | null
+          id?: string
+          next_steps?: Json
+          period_end?: string
+          period_kind?: string
+          period_start?: string
+          sent_on?: string | null
+          status?: string
+          template?: string
+          updated_at?: string
+          updated_by?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_reports_client_fk"
+            columns: ["workspace_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "client_directory"
+            referencedColumns: ["workspace_id", "id"]
+          },
+          {
+            foreignKeyName: "client_reports_client_fk"
+            columns: ["workspace_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["workspace_id", "id"]
+          },
+          {
+            foreignKeyName: "client_reports_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_services: {
         Row: {
           additional_fee: number
@@ -2302,6 +2608,7 @@ export type Database = {
         }[]
       }
       has_whatsapp_access_token: { Args: never; Returns: boolean }
+      import_client_report: { Args: { p_payload: Json }; Returns: Json }
       import_workspace_spreadsheet: {
         Args: {
           p_payload: Json
