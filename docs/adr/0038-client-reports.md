@@ -2,7 +2,7 @@
 
 Status: aceita em 2026-12-14.
 Relacionadas: [ADR-0001](0001-financial-natures.md), [ADR-0021](0021-read-only-guest-mode.md),
-[ADR-0039](0039-derived-report-reminder.md).
+[ADR-0039](0039-derived-report-reminder.md), [ADR-0040](0040-workspace-api-keys.md).
 
 ## Contexto
 
@@ -20,8 +20,8 @@ e não podem ser recalculados a partir de nada que o sistema guarde.
   - `client_report_settings`: uma por cliente. Código estável (`report_key`, único no workspace)
     que identifica o cliente no arquivo importado, modelo, início da gestão sobrescrito, metas de
     custo por resultado e ROAS, e a configuração do lembrete (ADR-0039).
-  - `client_report_metrics`: números por período (`month`, `week` ou `baseline`), com checks de
-    alinhamento de mês e semana e uma linha de base por cliente. Detalhes (canais, serviços,
+  - `client_report_metrics`: números por período (`month`, `week`, `cycle` ou `baseline`), com
+    checks de alinhamento de mês, semana e ciclo e uma linha de base por cliente. Detalhes (canais, serviços,
     regiões, produtos) ficam em `breakdowns jsonb`, limitado a 32 KB e validado pelo schema do
     arquivo na entrada e de novo na leitura.
   - `client_reports`: o relatório de um período, com status `draft`/`reviewed`/`sent`, data de
@@ -59,13 +59,24 @@ e não podem ser recalculados a partir de nada que o sistema guarde.
 - Colunas para cada detalhe: a forma dos detalhes varia por modelo e por plataforma; jsonb
   limitado e validado na entrada e na saída é suficiente.
 
+## Fase 2 (feita em 2026-12-14)
+
+- Período `cycle` (ciclo de cobrança): começa no dia de ciclo do cliente
+  (`client_report_settings.cycle_start_day`, 1 a 28) e termina na véspera do mesmo dia no mês
+  seguinte. O intervalo é conferido por check e o dia do cliente por gatilho, nos números e no
+  relatório. Trocar o dia não invalida ciclos antigos. O arquivo passou à versão 2, que aceita
+  `cycle`; a versão 1 continua aceita sem ciclo. Lembrete, calendário, painel do cliente e folha
+  do relatório tratam o ciclo (comparação "vs. ciclo anterior", evolução por ciclo).
+- Importação por API com chave por workspace (ADR-0040): `GET /api/reports/clients`,
+  `POST /api/reports/import` (mesmo JSON da tela) e `POST /api/reports/{id}/document` (PDF da
+  próxima versão). O PDF oficial passa a ser o enviado pelo agente; a impressão pelo navegador
+  continua como alternativa. Formato e exemplos em `docs/reports/README.md`.
+
 ## Fases seguintes
 
-- Fase 2: endpoint de importação com chave de API por workspace (hash guardado, escopo só de
-  relatórios, limite de taxa), para a planilha ou a automação enviarem o mesmo JSON.
 - Link público para o cliente: tabela de compartilhamento com token aleatório guardado só como
   hash, expiração, revogação e escopo de um relatório; rota pública que lê por RPC `security
-  definer` no schema `private`, devolvendo só os campos da folha. Fica para quando houver demanda,
+definer` no schema `private`, devolvendo só os campos da folha. Fica para quando houver demanda,
   porque abre a primeira leitura sem sessão de dados de cliente.
 - Meta mensal e anotações do mês já existem (metas na configuração, anotação interna por
   período). Comparação entre clientes e relatório trimestral ficam para depois.
@@ -76,6 +87,7 @@ e não podem ser recalculados a partir de nada que o sistema guarde.
   reimportação sem duplicar, alinhamento, relatório enviado protegido, PDF fora da pasta recusado,
   exclusão bloqueada, reset com caminhos, e isolamento entre workspaces (leitura, RPC, FK e
   update) e para `anon`.
-- Vitest: períodos, schema e exemplos publicados, métricas, sugestões, visão do relatório,
+- pgTAP da fase 2 (`report_api_test.sql`): ver ADR-0040.
+- Vitest: períodos (inclusive ciclo), schema v1 e v2 e exemplos publicados, métricas, sugestões, visão do relatório,
   formulários, desfazer e dados do visitante.
 - Playwright: `/relatorios` no modo visitante e sem sessão.

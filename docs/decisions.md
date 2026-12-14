@@ -208,6 +208,7 @@ Consolidada em 2026-09-08:
 | ADR-0037 | Despesas contam pela conta de onde o dinheiro saiu | Aceita | [ADR](adr/0037-expenses-count-by-company-account.md) |
 | ADR-0038 | Relatórios de clientes | Aceita | [ADR](adr/0038-client-reports.md) |
 | ADR-0039 | Lembrete de envio de relatório derivado | Aceita | [ADR](adr/0039-derived-report-reminder.md) |
+| ADR-0040 | Chaves de API por workspace | Aceita | [ADR](adr/0040-workspace-api-keys.md) |
 
 ## Outras decisões consolidadas
 
