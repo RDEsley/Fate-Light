@@ -10,7 +10,7 @@ import { Form } from "@/components/ui/form";
 import { ClientCombobox, type ClientOption } from "@/components/ui/form-controls";
 import { Icon } from "@/components/ui/icon";
 import { initialMonth, type ClientMonths } from "@/features/reports/month-availability";
-import { monthPeriod, periodLabel } from "@/features/reports/periods";
+import { monthPeriod, periodFor, periodLabel, periodTitle } from "@/features/reports/periods";
 
 import { MonthCalendar, monthStateLabel } from "./_components/month-calendar";
 import { openReportForPeriod } from "./actions";
@@ -103,14 +103,18 @@ export function NewReportForm({
         </div>
       )}
 
-      {selected ? <input name="period" type="hidden" value={`month.${selected}`} /> : null}
+      {chosen ? (
+        <input name="period" type="hidden" value={`${chosen.kind}.${chosen.start}`} />
+      ) : null}
       {chosen && selected ? (
         <FormActions>
           {/* No celular as ações empilham ao contrário (column-reverse) e o resumo ia para baixo
               do botão; ele precisa ser lido antes de abrir ou criar. */}
           <p className="text-muted mr-auto text-sm max-[479px]:order-last" role="status">
-            <strong className="text-foreground">{periodLabel(monthPeriod(selected))}</strong> ·{" "}
-            {chosen.reportId ? monthStateLabel(chosen) : "relatório ainda não criado"}
+            <strong className="text-foreground">
+              {periodTitle(periodFor(chosen.kind, chosen.start))}
+            </strong>{" "}
+            · {chosen.reportId ? monthStateLabel(chosen) : "relatório ainda não criado"}
           </p>
           {chosen.reportId ? (
             <Link

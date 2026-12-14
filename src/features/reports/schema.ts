@@ -1,16 +1,17 @@
 import { z } from "zod";
 
-import { addDays } from "@/features/mvp/format";
 import type { Json } from "@/types/database.generated";
 
-import { isAlignedPeriodStart, periodFor } from "./periods";
+import { isAlignedPeriodStart, parseIsoDay, periodFor, reportPeriodKinds } from "./periods";
 
 /**
- * Formato do arquivo de relatório (ADR-0038), versão 1. Quem gera o arquivo (o agente que lê o
- * Google Ads, uma planilha, a pessoa) preenche este contrato; a especificação pública e os
- * exemplos estão em `docs/reports/`. Mudança incompatível cria a versão 2 e mantém a 1 aceita.
+ * Formato do arquivo de relatório (ADR-0038). Quem gera o arquivo (o agente que lê o Google Ads,
+ * uma planilha, a pessoa) preenche este contrato; a especificação pública e os exemplos estão em
+ * `docs/reports/`. A versão 2 acrescenta o ciclo de cobrança (`kind: "cycle"`); a 1 continua
+ * aceita, sem ciclo. Mudança incompatível cria uma versão nova e mantém as anteriores.
  */
-export const reportSchemaVersion = 1;
+export const reportSchemaVersion = 2;
+export const supportedReportSchemaVersions = [1, 2] as const;
 
 /** Arquivo maior que isso não é relatório de até três páginas. */
 export const maxReportFileBytes = 256 * 1024;
@@ -57,13 +58,16 @@ const breakdownItem = z.object({
 
 const channelItem = z.object({ label, value: count });
 
+const alignmentMessage =
+  "O mês começa no dia 1, a semana na segunda-feira e o ciclo num dia de 1 a 28.";
+
 const periodSchema = z
   .object({
     channels: z.array(channelItem).max(10).optional(),
     clicks: count.nullable().optional(),
     conversions: conversions.nullable().optional(),
     impressions: count.nullable().optional(),
-    kind: z.enum(["month", "week"]),
+    kind: z.enum(reportPeriodKinds),
     revenue: money.nullable().optional(),
     spend: money.nullable().optional(),
     start: isoDate,
@@ -72,7 +76,7 @@ const periodSchema = z
     top_services: z.array(breakdownItem).max(10).optional(),
   })
   .refine((period) => isAlignedPeriodStart(period.kind, period.start), {
-    message: "O mês começa no dia 1 e a semana na segunda-feira.",
+    message: alignmentMessage,
     path: ["start"],
   });
 
@@ -107,9 +111,9 @@ const reportContentSchema = z.object({
   highlight: highlightSchema.optional().default(""),
   next_steps: nextStepsSchema.optional().default([]),
   period: z
-    .object({ kind: z.enum(["month", "week"]), start: isoDate })
+    .object({ kind: z.enum(reportPeriodKinds), start: isoDate })
     .refine((period) => isAlignedPeriodStart(period.kind, period.start), {
-      message: "O mês começa no dia 1 e a semana na segunda-feira.",
+      message: alignmentMessage,
       path: ["start"],
     }),
 });
@@ -124,10 +128,32 @@ export const reportFileSchema = z
     currency: z.literal("BRL").optional().default("BRL"),
     periods: z.array(periodSchema).max(36),
     report: reportContentSchema.nullable().optional(),
-    schema_version: z.literal(reportSchemaVersion),
+    schema_version: z.literal(supportedReportSchemaVersions),
     template: z.enum(reportTemplates),
   })
   .superRefine((file, context) => {
+    const cycleIssue = (path: (string | number)[]) =>
+      context.addIssue({ code: "custom", message: "O ciclo só existe no formato 2.", path });
+    if (file.schema_version === 1) {
+      file.periods.forEach((period, index) => {
+        if (period.kind === "cycle") cycleIssue(["periods", index, "kind"]);
+      });
+      if (file.report?.period.kind === "cycle") cycleIssue(["report", "period", "kind"]);
+    }
+    // Um cliente tem um só dia de ciclo: dois dias no mesmo arquivo são erro de quem o gerou.
+    const cycleDays = new Set(
+      [
+        ...file.periods.filter((period) => period.kind === "cycle"),
+        ...(file.report?.period.kind === "cycle" ? [file.report.period] : []),
+      ].map((period) => parseIsoDay(period.start)),
+    );
+    if (cycleDays.size > 1) {
+      context.addIssue({
+        code: "custom",
+        message: "Todos os ciclos do arquivo começam no mesmo dia do mês.",
+        path: ["periods"],
+      });
+    }
     const seen = new Set<string>();
     file.periods.forEach((period, index) => {
       const key = `${period.kind}:${period.start}`;
@@ -163,15 +189,39 @@ export function parseReportFile(text: string) {
   }
   let raw: unknown;
   try {
-    raw = JSON.parse(text.replace(/^﻿/, ""));
+    raw = JSON.parse(text.replace(/^\uFEFF/, ""));
   } catch {
     return { issues: ["O conteúdo não é um JSON válido."], success: false as const };
   }
+  return parseReportValue(raw);
+}
+
+/** Valida um valor já lido (a API recebe o JSON pronto). */
+export function parseReportValue(raw: unknown) {
   const parsed = reportFileSchema.safeParse(raw);
   if (!parsed.success) {
     return { issues: describeReportFileIssues(parsed.error), success: false as const };
   }
   return { data: parsed.data, success: true as const };
+}
+
+/**
+ * Ciclo do arquivo contra o dia de ciclo do cliente. O banco recusa do mesmo jeito; aqui a
+ * prévia explica antes de tentar gravar.
+ */
+export function cycleMismatch(file: ReportFile, cycleStartDay: number | null) {
+  const cycles = [
+    ...file.periods.filter((period) => period.kind === "cycle"),
+    ...(file.report?.period.kind === "cycle" ? [file.report.period] : []),
+  ];
+  if (!cycles.length) return null;
+  if (!cycleStartDay) {
+    return "O arquivo traz ciclos, mas o cliente não tem dia de ciclo configurado.";
+  }
+  const wrong = cycles.find((period) => parseIsoDay(period.start) !== cycleStartDay);
+  return wrong
+    ? `O ciclo do cliente começa no dia ${cycleStartDay}, mas o arquivo traz um ciclo começando em ${wrong.start.split("-").reverse().join("/")}.`
+    : null;
 }
 
 function breakdowns(period: FilePeriod) {
@@ -183,8 +233,11 @@ function breakdowns(period: FilePeriod) {
   return value;
 }
 
-/** Payload de `import_client_report`: datas completas, dinheiro em texto e nomes do banco. */
-export function toImportPayload(file: ReportFile, clientId: string) {
+/**
+ * Payload de `import_client_report`: datas completas, dinheiro em texto e nomes do banco. A API
+ * manda `clientId` nulo: o banco acha o cliente pelo `client_key` dentro do workspace da chave.
+ */
+export function toImportPayload(file: ReportFile, clientId: string | null) {
   return {
     baseline: file.baseline
       ? {
@@ -198,6 +251,7 @@ export function toImportPayload(file: ReportFile, clientId: string) {
         }
       : null,
     client_id: clientId,
+    client_key: file.client_key,
     periods: file.periods.map((period) => {
       const range = periodFor(period.kind, period.start);
       return {
@@ -217,10 +271,7 @@ export function toImportPayload(file: ReportFile, clientId: string) {
           actions: file.report.actions,
           highlight: file.report.highlight,
           next_steps: file.report.next_steps,
-          period_end:
-            file.report.period.kind === "month"
-              ? periodFor("month", file.report.period.start).end
-              : addDays(file.report.period.start, 6),
+          period_end: periodFor(file.report.period.kind, file.report.period.start).end,
           period_kind: file.report.period.kind,
           period_start: file.report.period.start,
           template: file.template,

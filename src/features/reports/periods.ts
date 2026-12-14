@@ -1,7 +1,11 @@
 import { addDays, formatDatePtBr } from "@/features/mvp/format";
 
-/** Mês civil ou semana de segunda a domingo. A linha de base tem intervalo livre. */
-export type ReportPeriodKind = "month" | "week";
+/**
+ * Mês civil, semana de segunda a domingo ou ciclo de cobrança: do dia de ciclo do cliente (1 a 28)
+ * até a véspera do mesmo dia no mês seguinte. A linha de base tem intervalo livre.
+ */
+export type ReportPeriodKind = "month" | "week" | "cycle";
+export const reportPeriodKinds = ["month", "week", "cycle"] as const;
 export type ReportPeriod = { end: string; kind: ReportPeriodKind; start: string };
 
 const isoDatePattern = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -14,6 +18,11 @@ function parts(date: string) {
 
 function iso(year: number, month: number, day: number) {
   return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/** Dia do mês de uma data `YYYY-MM-DD`. */
+export function parseIsoDay(date: string) {
+  return parts(date).day;
 }
 
 export function daysInMonth(year: number, month: number) {
@@ -61,21 +70,54 @@ export function weekPeriod(date: string): ReportPeriod {
   return { end: addDays(start, 6), kind: "week", start };
 }
 
+/** Maior dia de ciclo aceito: até o 28 todo mês tem o dia, e o ciclo nunca encurta. */
+export const maxCycleStartDay = 28;
+
+export function isCycleStartDay(day: number) {
+  return Number.isInteger(day) && day >= 1 && day <= maxCycleStartDay;
+}
+
+/** Mesmo dia `months` meses depois. Só para dias até 28, que existem em todo mês. */
+export function addCycles(date: string, months: number) {
+  const { day } = parts(date);
+  if (!isCycleStartDay(day)) throw new Error(`Dia de ciclo inválido: ${date}`);
+  const monthStart = addMonths(monthStartOf(date), months);
+  return clampedDayOf(monthStart, day);
+}
+
+/** Ciclo que começa em `start` (dia 1 a 28): 14/11 a 13/12. */
+export function cyclePeriod(start: string): ReportPeriod {
+  return { end: addDays(addCycles(start, 1), -1), kind: "cycle", start };
+}
+
+/** Início do ciclo que contém a data, para o cliente com o dia de ciclo `cycleStartDay`. */
+export function cycleStartOf(date: string, cycleStartDay: number) {
+  if (!isCycleStartDay(cycleStartDay)) throw new Error(`Dia de ciclo inválido: ${cycleStartDay}`);
+  const { day } = parts(date);
+  const monthStart = monthStartOf(date);
+  return clampedDayOf(day >= cycleStartDay ? monthStart : addMonths(monthStart, -1), cycleStartDay);
+}
+
 export function periodFor(kind: ReportPeriodKind, start: string): ReportPeriod {
+  if (kind === "cycle") return cyclePeriod(start);
   return kind === "month" ? monthPeriod(start) : weekPeriod(start);
 }
 
 /** Período anterior do mesmo tipo. */
 export function previousPeriod(period: ReportPeriod): ReportPeriod {
+  if (period.kind === "cycle") return cyclePeriod(addCycles(period.start, -1));
   return period.kind === "month"
     ? monthPeriod(addMonths(period.start, -1))
     : weekPeriod(addDays(period.start, -7));
 }
 
-/** O período começa onde deveria (dia 1 ou segunda-feira)? */
+/** O período começa onde deveria (dia 1, segunda-feira ou um dia de ciclo de 1 a 28)? */
 export function isAlignedPeriodStart(kind: ReportPeriodKind, start: string) {
   if (!isoDatePattern.test(start)) return false;
-  return kind === "month" ? parts(start).day === 1 : isoWeekday(start) === 1;
+  const { day, month, year } = parts(start);
+  if (month < 1 || month > 12 || day > daysInMonth(year, month)) return false;
+  if (kind === "cycle") return isCycleStartDay(day);
+  return kind === "month" ? day === 1 : isoWeekday(start) === 1;
 }
 
 const monthNames = [
@@ -93,13 +135,20 @@ const monthNames = [
   "dezembro",
 ];
 
-/** "novembro de 2026" ou "semana de 02/11/2026 a 08/11/2026". */
+/** "novembro de 2026", "semana de 02/11/2026 a 08/11/2026" ou "ciclo de 14/11/2026 a 13/12/2026". */
 export function periodLabel(period: Pick<ReportPeriod, "end" | "kind" | "start">) {
   if (period.kind === "month") {
     const { month, year } = parts(period.start);
     return `${monthNames[month - 1]} de ${year}`;
   }
-  return `semana de ${formatDatePtBr(period.start)} a ${formatDatePtBr(period.end)}`;
+  const noun = period.kind === "cycle" ? "ciclo" : "semana";
+  return `${noun} de ${formatDatePtBr(period.start)} a ${formatDatePtBr(period.end)}`;
+}
+
+/** "ciclo anterior", "mês anterior" ou "semana anterior", para a comparação. */
+export function previousPeriodNoun(kind: ReportPeriodKind) {
+  if (kind === "cycle") return "ciclo anterior";
+  return kind === "month" ? "mês anterior" : "semana anterior";
 }
 
 /** "Novembro de 2026": para início de linha ou título. `capitalize` do CSS subiria o "De". */

@@ -25,6 +25,7 @@ import { saveReportSettings } from "@/app/relatorios/actions";
 
 export type ReportSettingsValues = {
   anchor: string;
+  cycleStartDay: number | null;
   dayOfMonth: number | null;
   frequency: string;
   leadDays: number;
@@ -70,7 +71,8 @@ export function ReportSettingsForm({
   const [anchor, setAnchor] = useState(
     sent.text("anchor", values.anchor === "weekday" ? "billing" : values.anchor),
   );
-  const showFixedDay = frequency === "monthly" && (anchor === "day_of_month" || !hasRecurringBilling);
+  const showFixedDay =
+    frequency === "monthly" && (anchor === "day_of_month" || !hasRecurringBilling);
 
   return (
     <Form action={formAction} className="grid gap-5" state={state}>
@@ -91,6 +93,15 @@ export function ReportSettingsForm({
             label="Modelo"
             name="template"
             options={templateOptions}
+          />
+          <IntegerField
+            defaultValue={sent.text("cycleStartDay", values.cycleStartDay?.toString() ?? "")}
+            hint="Para cliente que fecha o mês no dia da cobrança: com 14, o relatório vai de 14/11 a 13/12. De 1 a 28. Vazio, o relatório é do mês civil."
+            label="Dia do ciclo"
+            max={28}
+            min={1}
+            name="cycleStartDay"
+            optional
           />
           <DateField
             defaultValue={sent.text("managementStartedOn", values.managementStartedOn ?? "")}
@@ -161,7 +172,9 @@ export function ReportSettingsForm({
         <div className="form-grid sm:grid-cols-2">
           {showFixedDay ? (
             <IntegerField
-              defaultValue={Number(sent.text("dayOfMonth", String(values.dayOfMonth ?? fallbackReportDay)))}
+              defaultValue={Number(
+                sent.text("dayOfMonth", String(values.dayOfMonth ?? fallbackReportDay)),
+              )}
               hint="Em meses mais curtos, o dia 31 cai no último dia do mês."
               label="Dia do mês"
               max={31}
@@ -180,7 +193,9 @@ export function ReportSettingsForm({
           ) : null}
           {frequency !== "off" ? (
             <IntegerField
-              defaultValue={Number(sent.text("leadDays", String(values.leadDays ?? defaultReminderLeadDays)))}
+              defaultValue={Number(
+                sent.text("leadDays", String(values.leadDays ?? defaultReminderLeadDays)),
+              )}
               hint={`Quantos dias antes da data o lembrete pede o envio. De 0 a ${maxReminderLeadDays}.`}
               label="Antecedência (dias)"
               max={maxReminderLeadDays}

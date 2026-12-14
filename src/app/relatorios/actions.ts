@@ -17,6 +17,7 @@ import {
 } from "@/features/reports/forms";
 import { periodFor, periodLabel, periodTitle } from "@/features/reports/periods";
 import {
+  cycleMismatch,
   maxReportFileBytes,
   parseReportFile,
   reportTemplateLabels,
@@ -89,7 +90,7 @@ async function readImportText(formData: FormData) {
 async function findClientByKey(context: Context, key: string) {
   const { data } = await context.supabase
     .from("client_report_settings")
-    .select("client_id, template, clients(name, archived_at)")
+    .select("client_id, template, cycle_start_day, clients(name, archived_at)")
     .eq("workspace_id", context.workspaceId)
     .eq("report_key", key)
     .maybeSingle();
@@ -123,6 +124,9 @@ export async function previewReportImport(
       text: pasted,
     };
   }
+
+  const mismatch = cycleMismatch(file, target.cycle_start_day);
+  if (mismatch) return { message: mismatch, status: "error", text: pasted };
 
   const starts = file.periods.map((period) => period.start);
   const [{ data: existingMetrics }, { data: existingReport }] = await Promise.all([
@@ -469,6 +473,7 @@ export async function deleteReport(formData: FormData) {
 // ---------------------------------------------------------------------------------------------
 
 const settingsLabels = {
+  cycleStartDay: "Dia do ciclo",
   dayOfMonth: "Dia do mês",
   leadDays: "Antecedência",
   managementStartedOn: "Início da gestão",

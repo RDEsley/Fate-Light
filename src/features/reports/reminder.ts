@@ -1,8 +1,12 @@
 import { addDays, formatDatePtBr } from "@/features/mvp/format";
 
 import {
+  addCycles,
   addMonths,
   clampedDayOf,
+  cyclePeriod,
+  cycleStartOf,
+  isCycleStartDay,
   monthPeriod,
   monthStartOf,
   weekPeriod,
@@ -29,6 +33,8 @@ export const maxReminderLeadDays = 15;
 export type ReportReminderSettings = {
   activeFrom: string | null;
   anchor: ReminderAnchor;
+  /** Dia de início do ciclo de cobrança (1 a 28). Com ele, o lembrete mensal é por ciclo. */
+  cycleStartDay?: number | null;
   dayOfMonth: number | null;
   frequency: ReminderFrequency;
   leadDays: number;
@@ -139,6 +145,10 @@ export function dueReportReminders(
   if (settings.frequency === "off" || !settings.activeFrom) return [];
   const lead = Math.min(Math.max(settings.leadDays, 0), maxReminderLeadDays);
 
+  if (settings.frequency === "monthly" && isCycleStartDay(settings.cycleStartDay ?? 0)) {
+    return dueCycleReminders(settings, billing, today, sentPeriodStarts, lead);
+  }
+
   if (settings.frequency === "monthly") {
     const current = monthStartOf(today);
     const earliest = addMonths(monthStartOf(settings.activeFrom), -1);
@@ -170,6 +180,35 @@ export function dueReportReminders(
     });
 }
 
+/**
+ * Lembrete por ciclo de cobrança: o relatório é do último ciclo fechado. A âncora (vencimento ou
+ * dia fixo) é a primeira a partir do dia seguinte ao fim do ciclo, e o envio nunca é marcado para
+ * antes de o ciclo terminar, mesmo com antecedência: os números do último dia ainda faltariam.
+ */
+function dueCycleReminders(
+  settings: ReportReminderSettings,
+  billing: BillingAnchor,
+  today: string,
+  sentPeriodStarts: ReadonlySet<string>,
+  lead: number,
+): DueReportReminder[] {
+  const day = settings.cycleStartDay as number;
+  const current = cycleStartOf(today, day);
+  const earliest = addCycles(cycleStartOf(settings.activeFrom as string, day), -1);
+  return [addCycles(current, -2), addCycles(current, -1)]
+    .filter((start) => start >= earliest && !sentPeriodStarts.has(start))
+    .map((start) => {
+      const period = cyclePeriod(start);
+      const afterEnd = addDays(period.end, 1);
+      let anchor = monthlyAnchor(settings, billing, monthStartOf(afterEnd));
+      if (anchor.anchorOn < afterEnd) {
+        anchor = monthlyAnchor(settings, billing, addMonths(monthStartOf(afterEnd), 1));
+      }
+      const leadDate = addDays(anchor.anchorOn, -lead);
+      return { ...anchor, period, sendOn: leadDate < afterEnd ? afterEnd : leadDate };
+    });
+}
+
 /** Frase da configuração: "1 dia antes do vencimento (dia 10)". */
 export function describeReminder(settings: ReportReminderSettings, billing: BillingAnchor) {
   if (settings.frequency === "off") return "Lembrete desligado.";
@@ -184,16 +223,19 @@ export function describeReminder(settings: ReportReminderSettings, billing: Bill
     const [on, of] = weekday >= 6 ? ["no", "do"] : ["na", "da"];
     return `Toda semana, ${lead === "no dia" ? `${on} ${day}` : `${lead} ${of} ${day}`}, sobre a semana anterior.`;
   }
+  const about = isCycleStartDay(settings.cycleStartDay ?? 0)
+    ? `sobre o ciclo anterior (do dia ${settings.cycleStartDay} à véspera no mês seguinte)`
+    : "sobre o mês anterior";
   if (settings.anchor === "day_of_month") {
     const day = settings.dayOfMonth ?? fallbackReportDay;
-    return `Todo mês, ${lead === "no dia" ? `no dia ${day}` : `${lead} do dia ${day}`}, sobre o mês anterior.`;
+    return `Todo mês, ${lead === "no dia" ? `no dia ${day}` : `${lead} do dia ${day}`}, ${about}.`;
   }
   if (!billing.billingDay && !billing.dueDates.length) {
     const day = settings.dayOfMonth ?? fallbackReportDay;
     return `Sem cobrança recorrente: o lembrete usa o dia ${day} até haver um vencimento.`;
   }
   const day = billing.billingDay ? ` (dia ${billing.billingDay})` : "";
-  return `Todo mês, ${lead === "no dia" ? "no dia do vencimento" : `${lead} do vencimento`}${day}, sobre o mês anterior.`;
+  return `Todo mês, ${lead === "no dia" ? "no dia do vencimento" : `${lead} do vencimento`}${day}, ${about}.`;
 }
 
 /** "Enviar até 09/12/2026". */

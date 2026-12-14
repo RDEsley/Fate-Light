@@ -18,6 +18,7 @@ type Context = Awaited<ReturnType<typeof requireWorkspaceContext>>;
 type SettingsRow = {
   client_id: string;
   clients: { archived_at: string | null; commercial_status: string; name: string } | null;
+  cycle_start_day: number | null;
   reminder_active_from: string | null;
   reminder_anchor: string;
   reminder_day_of_month: number | null;
@@ -50,7 +51,7 @@ export async function loadReportReminderItems(
   const { data: settingsRows } = await context.supabase
     .from("client_report_settings")
     .select(
-      "client_id, reminder_frequency, reminder_anchor, reminder_day_of_month, reminder_weekday, reminder_lead_days, reminder_active_from, clients(name, commercial_status, archived_at)",
+      "client_id, cycle_start_day, reminder_frequency, reminder_anchor, reminder_day_of_month, reminder_weekday, reminder_lead_days, reminder_active_from, clients(name, commercial_status, archived_at)",
     )
     .eq("workspace_id", context.workspaceId);
   const settings = ((settingsRows ?? []) as SettingsRow[]).filter(
@@ -92,7 +93,8 @@ export async function loadReportReminderItems(
     );
     if (allServicesPaused(clientServices)) return [];
     const clientReports = (reports ?? []).filter((report) => report.client_id === row.client_id);
-    const kind = row.reminder_frequency === "weekly" ? "week" : "month";
+    const kind =
+      row.reminder_frequency === "weekly" ? "week" : row.cycle_start_day ? "cycle" : "month";
     const sent = new Set(
       clientReports
         .filter((report) => report.status === "sent" && report.period_kind === kind)
@@ -102,6 +104,7 @@ export async function loadReportReminderItems(
       {
         activeFrom: row.reminder_active_from,
         anchor: row.reminder_anchor as ReminderAnchor,
+        cycleStartDay: row.cycle_start_day,
         dayOfMonth: row.reminder_day_of_month,
         frequency: row.reminder_frequency as ReminderFrequency,
         leadDays: row.reminder_lead_days,

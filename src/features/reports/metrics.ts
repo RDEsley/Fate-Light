@@ -147,7 +147,7 @@ export function cardMetrics(template: ReportTemplate): MetricKey[] {
 }
 
 /** Ordena por início e separa a linha de base. */
-export function splitSeries(rows: MetricsRow[], kind: "month" | "week" = "month") {
+export function splitSeries(rows: MetricsRow[], kind: "month" | "week" | "cycle" = "month") {
   const series = rows
     .filter((row) => row.period_kind === kind)
     .sort((left, right) => (left.period_start < right.period_start ? -1 : 1))

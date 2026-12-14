@@ -9,7 +9,7 @@ import { billingAnchorFor } from "./reminder";
 type Context = Awaited<ReturnType<typeof requireWorkspaceContext>>;
 
 export const reportSettingsColumns =
-  "client_id, report_key, template, management_started_on, target_cost_per_result, target_roas, reminder_frequency, reminder_anchor, reminder_day_of_month, reminder_weekday, reminder_lead_days, reminder_active_from";
+  "client_id, report_key, template, cycle_start_day, management_started_on, target_cost_per_result, target_roas, reminder_frequency, reminder_anchor, reminder_day_of_month, reminder_weekday, reminder_lead_days, reminder_active_from";
 
 export const metricsColumns =
   "id, period_kind, period_start, period_end, spend, impressions, clicks, conversions, revenue, breakdowns, internal_note, source";

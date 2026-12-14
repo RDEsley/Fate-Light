@@ -5,7 +5,13 @@ import {
   type MetricsRow,
   type PeriodMetrics,
 } from "./metrics";
-import { monthStartOf, previousPeriod, type ReportPeriod, type ReportPeriodKind } from "./periods";
+import {
+  monthStartOf,
+  previousPeriod,
+  previousPeriodNoun,
+  type ReportPeriod,
+  type ReportPeriodKind,
+} from "./periods";
 import { readBreakdowns, type ReportTemplate } from "./schema";
 import { reportSuggestions } from "./suggestions";
 
@@ -32,11 +38,13 @@ export function buildReportView(input: {
     metrics.find((row) => row.period_kind === kind && row.period_start === start) ?? null;
   const currentRow = find(period.start);
   const previousRow = find(previousPeriod(period).start);
-  const { baseline, series: monthly } = splitSeries(metrics, "month");
+  // Evolução por ciclo para cliente de ciclo; mês e semana olham a série mensal.
+  const evolutionKind: "cycle" | "month" = kind === "cycle" ? "cycle" : "month";
+  const { baseline, series: monthly } = splitSeries(metrics, evolutionKind);
   const managementMonth = input.managementStart ? monthStartOf(input.managementStart) : null;
 
   // Evolução: meses da gestão até o período do relatório (para semana, até o mês dela).
-  const lastMonth = monthStartOf(period.start);
+  const lastMonth = kind === "cycle" ? period.start : monthStartOf(period.start);
   const evolution = monthly
     .filter((month) => month.start <= lastMonth)
     .filter((month) => !managementMonth || month.start >= managementMonth)
@@ -46,8 +54,8 @@ export function buildReportView(input: {
   const first = evolution[0] ?? null;
   const startComparison: { label: string; metrics: PeriodMetrics | null } | null = monthlyBase
     ? { label: "vs. antes da gestão", metrics: monthlyBase }
-    : first && first.start !== period.start && kind === "month"
-      ? { label: "vs. 1º mês", metrics: first }
+    : first && first.start !== period.start && kind !== "week"
+      ? { label: kind === "cycle" ? "vs. 1º ciclo" : "vs. 1º mês", metrics: first }
       : null;
 
   const current = currentRow ? toPeriodMetrics(currentRow) : null;
@@ -69,11 +77,12 @@ export function buildReportView(input: {
     baseline: monthlyBase,
     breakdowns,
     comparisons: [
-      { label: kind === "month" ? "vs. mês anterior" : "vs. semana anterior", metrics: previous },
+      { label: `vs. ${previousPeriodNoun(kind)}`, metrics: previous },
       ...(startComparison ? [startComparison] : []),
     ],
     current,
     evolution,
+    evolutionKind,
     previous,
     suggestions,
   };

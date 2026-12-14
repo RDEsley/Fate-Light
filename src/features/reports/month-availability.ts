@@ -1,9 +1,15 @@
 import { toReportStatus, type ReportStatus } from "./status";
 
-/** O que existe de um cliente num mês: números importados, relatório ou os dois. */
+/**
+ * O que existe de um cliente num mês: números importados, relatório ou os dois. Para cliente
+ * por ciclo de cobrança, o mês é o do início do ciclo (o ciclo de 14/11 a 13/12 fica em
+ * novembro) e `start` guarda o dia exato.
+ */
 export type MonthAvailability = {
   hasMetrics: boolean;
+  kind: "cycle" | "month";
   reportId: string | null;
+  start: string;
   status: ReportStatus | null;
 };
 
@@ -19,25 +25,34 @@ type ReportRow = {
   status: string;
 };
 
+const pickable = (kind: string): kind is "cycle" | "month" => kind === "month" || kind === "cycle";
+
 /**
  * Agrupa por cliente os meses que podem virar relatório. Mês sem número nem relatório fica de
  * fora: não há o que mostrar ao cliente, então o seletor nem oferece a opção. Semanas e a linha
- * de base não entram, porque o seletor é mensal.
+ * de base não entram, porque o seletor é mensal. Se um mês tem ciclo e mês civil, vale o ciclo:
+ * o cliente passou a ser acompanhado pelo ciclo de cobrança.
  */
 export function monthsByClient(metrics: MetricsRow[], reports: ReportRow[]) {
-  const result: Record<string, ClientMonths> = {};
-  const slot = (clientId: string, start: string) => {
-    const months = (result[clientId] ??= {});
-    return (months[start] ??= { hasMetrics: false, reportId: null, status: null });
+  const byKind: Record<string, Record<"cycle" | "month", ClientMonths>> = {};
+  const slot = (clientId: string, kind: "cycle" | "month", start: string) => {
+    const kinds = (byKind[clientId] ??= { cycle: {}, month: {} });
+    const key = `${start.slice(0, 7)}-01`;
+    return (kinds[kind][key] ??= { hasMetrics: false, kind, reportId: null, start, status: null });
   };
   for (const row of metrics) {
-    if (row.period_kind === "month") slot(row.client_id, row.period_start).hasMetrics = true;
+    if (pickable(row.period_kind))
+      slot(row.client_id, row.period_kind, row.period_start).hasMetrics = true;
   }
   for (const row of reports) {
-    if (row.period_kind !== "month") continue;
-    const month = slot(row.client_id, row.period_start);
+    if (!pickable(row.period_kind)) continue;
+    const month = slot(row.client_id, row.period_kind, row.period_start);
     month.reportId = row.id;
     month.status = toReportStatus(row.status);
+  }
+  const result: Record<string, ClientMonths> = {};
+  for (const [clientId, kinds] of Object.entries(byKind)) {
+    result[clientId] = { ...kinds.month, ...kinds.cycle };
   }
   return result;
 }

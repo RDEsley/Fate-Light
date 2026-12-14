@@ -17,12 +17,15 @@ import type { ReportTemplate } from "@/features/reports/schema";
 export function EvolutionChart({
   baseline,
   headingId,
+  kind = "month",
   maskable = true,
   series,
   template,
 }: {
   baseline: (PeriodMetrics & { months: number }) | null;
   headingId: string;
+  /** Cliente por ciclo de cobrança vê uma barra por ciclo, rotulada pelo mês em que começa. */
+  kind?: "month" | "cycle";
   maskable?: boolean;
   series: PeriodMetrics[];
   template: ReportTemplate;
@@ -35,8 +38,13 @@ export function EvolutionChart({
   const height = (value: number) => (value ? Math.max(2, Math.round((value / max) * 100)) : 0);
   const best = Math.max(...values, 0);
 
+  const unit = kind === "cycle" ? "ciclo" : "mês";
   if (!series.length) {
-    return <p className="text-muted text-sm">Ainda não há meses com números para este cliente.</p>;
+    return (
+      <p className="text-muted text-sm">
+        Ainda não há {kind === "cycle" ? "ciclos" : "meses"} com números para este cliente.
+      </p>
+    );
   }
 
   return (
@@ -75,7 +83,7 @@ export function EvolutionChart({
         })}
       </div>
       <p className="text-muted mt-2 text-xs">
-        Barras: {nouns.plural} por mês. Embaixo, o {labels.costPerResult.toLowerCase()}.
+        Barras: {nouns.plural} por {unit}. Embaixo, o {labels.costPerResult.toLowerCase()}.
         {baselineValue !== null
           ? ` Linha tracejada: média de ${formatMetric("conversions", baselineValue)} por mês antes da gestão (${baseline?.months} ${baseline?.months === 1 ? "mês" : "meses"}).`
           : ""}
@@ -85,7 +93,7 @@ export function EvolutionChart({
         <table aria-labelledby={headingId}>
           <thead>
             <tr>
-              <th scope="col">Mês</th>
+              <th scope="col">{kind === "cycle" ? "Ciclo" : "Mês"}</th>
               <th scope="col">{labels.conversions}</th>
               <th scope="col">{labels.spend}</th>
               <th scope="col">{labels.costPerResult}</th>
@@ -102,7 +110,7 @@ export function EvolutionChart({
             ) : null}
             {series.map((period) => (
               <tr key={period.start}>
-                <th scope="row">{periodLabel({ end: period.end, kind: "month", start: period.start })}</th>
+                <th scope="row">{periodLabel({ end: period.end, kind, start: period.start })}</th>
                 <td>{formatMetric("conversions", period.conversions)}</td>
                 <td>{formatMetric("spend", period.spend)}</td>
                 <td>{formatMetric("costPerResult", period.costPerResult)}</td>

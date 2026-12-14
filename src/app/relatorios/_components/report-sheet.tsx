@@ -111,6 +111,7 @@ export function ReportSheet(props: ReportSheetProps) {
           baseline={view.baseline}
           headingId="report-sheet-evolution"
           maskable={false}
+          kind={view.evolutionKind}
           series={view.evolution}
           template={props.template}
         />

@@ -113,7 +113,7 @@ export function ImportPanel() {
         multiline
         name="payload"
         optional
-        placeholder='{"schema_version": 1, "client_key": "…"}'
+        placeholder='{"schema_version": 2, "client_key": "…"}'
         rows={5}
       />
       <FormActions>

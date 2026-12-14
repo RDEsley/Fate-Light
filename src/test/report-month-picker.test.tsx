@@ -49,12 +49,16 @@ describe("disponibilidade de meses do relatório", () => {
     expect(Object.keys(months[bakery]).sort()).toEqual(["2025-12-01", "2026-10-01", "2026-11-01"]);
     expect(months[bakery]["2026-10-01"]).toEqual({
       hasMetrics: true,
+      kind: "month",
       reportId: "r-oct",
+      start: "2026-10-01",
       status: "sent",
     });
     expect(months[bakery]["2026-11-01"]).toEqual({
       hasMetrics: true,
+      kind: "month",
       reportId: null,
+      start: "2026-11-01",
       status: null,
     });
     expect(months[shop]).toBeUndefined();

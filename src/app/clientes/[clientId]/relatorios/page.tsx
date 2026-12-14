@@ -21,9 +21,10 @@ import { loadClientReportContext } from "@/features/reports/load";
 import { neighborMonths } from "@/features/reports/month-availability";
 import {
   monthName,
-  monthPeriod,
+  periodFor,
   periodLabel,
   periodTitle,
+  previousPeriodNoun,
   type ReportPeriodKind,
 } from "@/features/reports/periods";
 import {
@@ -82,7 +83,13 @@ export default async function ClientResultsPage({
     costPerResult: positive(settings?.target_cost_per_result),
     roas: positive(settings?.target_roas),
   };
-  const months = data.metrics.filter((row) => row.period_kind === "month");
+  // Cliente por ciclo de cobrança acompanha ciclos; sem números de ciclo ainda, ficam os meses.
+  const hasCycles = data.metrics.some((row) => row.period_kind === "cycle");
+  const hasMonths = data.metrics.some((row) => row.period_kind === "month");
+  const primaryKind: "cycle" | "month" =
+    hasCycles && (settings?.cycle_start_day || !hasMonths) ? "cycle" : "month";
+  const periodOf = (start: string) => periodFor(primaryKind, start);
+  const months = data.metrics.filter((row) => row.period_kind === primaryKind);
   // `?mes=` escolhe o mês do painel; sem ele (ou com um mês sem números) fica o mais recente.
   const latest = months.find((row) => row.period_start === query.mes) ?? months.at(-1) ?? null;
   const neighbors = latest
@@ -93,7 +100,8 @@ export default async function ClientResultsPage({
     : { next: null, previous: null };
   const latestReport = latest
     ? data.reports.find(
-        (report) => report.period_kind === "month" && report.period_start === latest.period_start,
+        (report) =>
+          report.period_kind === primaryKind && report.period_start === latest.period_start,
       )
     : undefined;
   const monthHref = (start: string) =>
@@ -102,7 +110,7 @@ export default async function ClientResultsPage({
     ? buildReportView({
         managementStart: data.managementStart,
         metrics: data.metrics,
-        period: monthPeriod(latest.period_start),
+        period: periodOf(latest.period_start),
         targets,
         template,
       })
@@ -111,12 +119,18 @@ export default async function ClientResultsPage({
   const reminderSettings = {
     activeFrom: settings?.reminder_active_from ?? null,
     anchor: (settings?.reminder_anchor ?? "billing") as ReminderAnchor,
+    cycleStartDay: settings?.cycle_start_day ?? null,
     dayOfMonth: settings?.reminder_day_of_month ?? null,
     frequency: (settings?.reminder_frequency ?? "off") as ReminderFrequency,
     leadDays: settings?.reminder_lead_days ?? 1,
     weekday: settings?.reminder_weekday ?? null,
   };
-  const reminderKind = reminderSettings.frequency === "weekly" ? "week" : "month";
+  const reminderKind =
+    reminderSettings.frequency === "weekly"
+      ? "week"
+      : reminderSettings.cycleStartDay
+        ? "cycle"
+        : "month";
   const sentStarts = new Set(
     data.reports
       .filter((report) => report.status === "sent" && report.period_kind === reminderKind)
@@ -182,6 +196,7 @@ export default async function ClientResultsPage({
           reminderSummary={describeReminder(reminderSettings, data.billing)}
           values={{
             anchor: reminderSettings.anchor,
+            cycleStartDay: reminderSettings.cycleStartDay,
             dayOfMonth: reminderSettings.dayOfMonth,
             frequency: reminderSettings.frequency,
             leadDays: reminderSettings.leadDays,
@@ -245,15 +260,18 @@ export default async function ClientResultsPage({
                   <Icon name="dashboard" />
                 </span>
                 <div>
-                  <h2 id="latest-month">{periodTitle(monthPeriod(latest.period_start))}</h2>
-                  <p>Comparado com o mês anterior e com antes da gestão.</p>
+                  <h2 id="latest-month">{periodTitle(periodOf(latest.period_start))}</h2>
+                  <p>Comparado com o {previousPeriodNoun(primaryKind)} e com antes da gestão.</p>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <nav aria-label="Meses com números" className="month-stepper">
+                <nav
+                  aria-label={primaryKind === "cycle" ? "Ciclos com números" : "Meses com números"}
+                  className="month-stepper"
+                >
                   {neighbors.previous ? (
                     <Link
-                      aria-label={`Ver ${periodLabel(monthPeriod(neighbors.previous))}`}
+                      aria-label={`Ver ${periodLabel(periodOf(neighbors.previous))}`}
                       href={monthHref(neighbors.previous)}
                     >
                       <Icon className="size-4 rotate-90" name="arrow-down" />
@@ -265,7 +283,7 @@ export default async function ClientResultsPage({
                   )}
                   {neighbors.next ? (
                     <Link
-                      aria-label={`Ver ${periodLabel(monthPeriod(neighbors.next))}`}
+                      aria-label={`Ver ${periodLabel(periodOf(neighbors.next))}`}
                       href={monthHref(neighbors.next)}
                     >
                       <Icon className="size-4 -rotate-90" name="arrow-down" />
@@ -286,10 +304,18 @@ export default async function ClientResultsPage({
                 ) : (
                   <form action={openReportForPeriod}>
                     <input name="clientId" type="hidden" value={client.id} />
-                    <input name="period" type="hidden" value={`month.${latest.period_start}`} />
+                    <input
+                      name="period"
+                      type="hidden"
+                      value={`${primaryKind}.${latest.period_start}`}
+                    />
                     <SubmitButton
                       className="button--small"
-                      idleLabel={`Criar relatório de ${monthName(latest.period_start)}`}
+                      idleLabel={
+                        primaryKind === "cycle"
+                          ? "Criar relatório do ciclo"
+                          : `Criar relatório de ${monthName(latest.period_start)}`
+                      }
                       pendingLabel="Criando…"
                     />
                   </form>
@@ -316,6 +342,7 @@ export default async function ClientResultsPage({
               <EvolutionChart
                 baseline={view.baseline}
                 headingId="evolution"
+                kind={view.evolutionKind}
                 series={view.evolution}
                 template={template}
               />
@@ -341,7 +368,7 @@ export default async function ClientResultsPage({
               </h2>
               <p className="text-muted mb-3 text-sm">Não aparece no relatório nem no PDF.</p>
               <MetricsNoteForm
-                label={`O que mudou no negócio em ${periodLabel(monthPeriod(latest.period_start))}`}
+                label={`O que mudou no negócio em ${periodLabel(periodOf(latest.period_start))}`}
                 metricsId={latest.id}
                 note={latest.internal_note}
               />

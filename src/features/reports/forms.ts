@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-import { isAlignedPeriodStart, type ReportPeriodKind } from "./periods";
+import {
+  isAlignedPeriodStart,
+  maxCycleStartDay,
+  reportPeriodKinds,
+  type ReportPeriodKind,
+} from "./periods";
 import {
   defaultReminderLeadDays,
   fallbackReportDay,
@@ -42,6 +47,14 @@ const optionalMoney = z
 const reportSettingsSchema = z
   .object({
     anchor: z.enum(["billing", "day_of_month", "weekday"]),
+    cycleStartDay: z.union([
+      z.literal(""),
+      z.coerce
+        .number()
+        .int("Use um dia de 1 a 28")
+        .min(1, "Use um dia de 1 a 28")
+        .max(maxCycleStartDay, "Use um dia de 1 a 28"),
+    ]),
     dayOfMonth: z.coerce.number().int().min(1).max(31),
     frequency: z.enum(reminderFrequencies),
     leadDays: z.coerce.number().int().min(0).max(maxReminderLeadDays),
@@ -78,6 +91,7 @@ export function parseReportSettingsForm(
   const text = (field: string, fallback = "") => String(formData.get(field) ?? fallback);
   const parsed = reportSettingsSchema.safeParse({
     anchor: text("anchor", "billing"),
+    cycleStartDay: text("cycleStartDay").trim(),
     dayOfMonth: text("dayOfMonth") || String(fallbackReportDay),
     frequency: text("frequency", "off"),
     leadDays: text("leadDays") || String(defaultReminderLeadDays),
@@ -95,6 +109,7 @@ export function parseReportSettingsForm(
     (!previous || previous.frequency === "off" || previous.frequency !== values.frequency);
   return {
     data: {
+      cycle_start_day: values.cycleStartDay === "" ? null : values.cycleStartDay,
       management_started_on: values.managementStartedOn || null,
       reminder_active_from:
         values.frequency === "off" ? null : turnedOn ? today : (previous?.activeFrom ?? today),
@@ -155,12 +170,15 @@ export function parseReportContentForm(formData: FormData) {
   };
 }
 
-/** `month.2026-11-01` → período válido; qualquer outra coisa é nula. */
+const isPeriodKind = (value: string): value is ReportPeriodKind =>
+  (reportPeriodKinds as readonly string[]).includes(value);
+
+/** `month.2026-11-01` ou `cycle.2026-11-14` → período válido; qualquer outra coisa é nula. */
 export function parsePeriodToken(raw: unknown) {
   if (typeof raw !== "string") return null;
   const [kind, start, ...rest] = raw.split(".");
-  if (rest.length || (kind !== "month" && kind !== "week") || !start) return null;
-  return isAlignedPeriodStart(kind, start) ? { kind: kind as ReportPeriodKind, start } : null;
+  if (rest.length || !kind || !isPeriodKind(kind) || !start) return null;
+  return isAlignedPeriodStart(kind, start) ? { kind, start } : null;
 }
 
 /**

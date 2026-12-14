@@ -139,7 +139,7 @@ describe("report file", () => {
       issues: ["O conteúdo não é um JSON válido."],
       success: false,
     });
-    const wrongVersion = parseReportFile(JSON.stringify({ ...file, schema_version: 2 }));
+    const wrongVersion = parseReportFile(JSON.stringify({ ...file, schema_version: 3 }));
     expect(wrongVersion.success).toBe(false);
 
     const misaligned = parseReportFile(

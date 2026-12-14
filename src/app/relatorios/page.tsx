@@ -13,7 +13,12 @@ import { alertDeadline } from "@/features/alerts/board";
 import { formatDatePtBr, isoDateInTimeZone } from "@/features/mvp/format";
 import { parsePeriodToken } from "@/features/reports/forms";
 import { monthsByClient } from "@/features/reports/month-availability";
-import { periodLabel, periodTitle, type ReportPeriodKind } from "@/features/reports/periods";
+import {
+  monthStartOf,
+  periodLabel,
+  periodTitle,
+  type ReportPeriodKind,
+} from "@/features/reports/periods";
 import { reportStatusInfo, reportStatuses, toReportStatus } from "@/features/reports/status";
 import { foldSearchText } from "@/features/search/list-query";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
@@ -76,7 +81,7 @@ export default async function ReportsPage({
         .from("client_report_metrics")
         .select("client_id, period_kind, period_start")
         .eq("workspace_id", context.workspaceId)
-        .eq("period_kind", "month")
+        .in("period_kind", ["month", "cycle"])
         .limit(5000),
     ]);
 
@@ -170,7 +175,9 @@ export default async function ReportsPage({
             }))}
             defaultClientId={query.cliente}
             months={months}
-            requestedMonth={requested?.kind === "month" ? requested.start : null}
+            requestedMonth={
+              requested && requested.kind !== "week" ? monthStartOf(requested.start) : null
+            }
           />
         </FormPanel>
         <FormPanel

@@ -1022,6 +1022,7 @@ export function buildDemoDataset(today: string) {
     {
       ...audit,
       client_id: client(1),
+      cycle_start_day: null,
       id: id(16, 1),
       management_started_on: managementStart,
       reminder_active_from: addMonths(thisMonth, -3),
@@ -1038,6 +1039,7 @@ export function buildDemoDataset(today: string) {
     {
       ...audit,
       client_id: client(3),
+      cycle_start_day: null,
       id: id(16, 2),
       management_started_on: addMonths(thisMonth, -3),
       reminder_active_from: null,
@@ -1208,6 +1210,7 @@ export function buildDemoDataset(today: string) {
 
   return {
     activity_events: activityEvents,
+    api_keys: [] as Row<"api_keys">[],
     charges,
     client_directory: clientDirectory,
     client_report_documents: [] as Row<"client_report_documents">[],

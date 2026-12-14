@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { Icon } from "@/components/ui/icon";
 import type { ClientMonths, MonthAvailability } from "@/features/reports/month-availability";
-import { monthPeriod, periodLabel } from "@/features/reports/periods";
+import { periodFor, periodLabel } from "@/features/reports/periods";
 import { reportStatusInfo } from "@/features/reports/status";
 
 const monthNames = [
@@ -94,7 +94,7 @@ export function MonthCalendar({
           const state = monthStateLabel(month);
           return (
             <button
-              aria-label={`${periodLabel(monthPeriod(start))}, ${state}`}
+              aria-label={`${periodLabel(periodFor(month.kind, month.start))}, ${state}`}
               aria-pressed={value === start}
               className="month-calendar__month"
               data-state={month.status ?? "metrics"}
