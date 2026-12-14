@@ -206,6 +206,8 @@ Consolidada em 2026-09-08:
 | ADR-0035 | Previsão de caixa é projeção, não lançamento | Aceita | [ADR](adr/0035-cash-forecast-is-not-a-posting.md) |
 | ADR-0036 | Natureza da despesa e pagamento automático | Aceita, em parte substituída pela ADR-0037 | [ADR](adr/0036-expense-scope-and-automatic-payment.md) |
 | ADR-0037 | Despesas contam pela conta de onde o dinheiro saiu | Aceita | [ADR](adr/0037-expenses-count-by-company-account.md) |
+| ADR-0038 | Relatórios de clientes | Aceita | [ADR](adr/0038-client-reports.md) |
+| ADR-0039 | Lembrete de envio de relatório derivado | Aceita | [ADR](adr/0039-derived-report-reminder.md) |
 
 ## Outras decisões consolidadas
 

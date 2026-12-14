@@ -5,6 +5,20 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+### Added
+
+- Relatórios de clientes: arquivo por cliente com status (rascunho, revisado, enviado), data de
+  envio, busca e filtro em `/relatorios`, e a seção "Relatórios" na ficha do cliente.
+- Resultados do cliente: cartões contra o mês anterior e contra antes da gestão, evolução desde o
+  início da gestão com a linha de base, origem dos resultados, linha do tempo das ações e
+  sugestões de texto por regras.
+- Importação de números e textos por arquivo JSON (schema versionado em `docs/reports/`), com
+  prévia antes de gravar.
+- Versão para PDF em até três páginas A4, nos modelos de serviço local e e-commerce, e anexo do
+  PDF enviado com versões.
+- Lembrete de envio por cliente (mensal pelo vencimento ou dia fixo, ou semanal), na Central de
+  atenção e em Alertas; some quando o relatório é marcado como enviado, com "Desfazer".
+
 ## [0.63.3] - 2026-12-11
 
 ### Changed

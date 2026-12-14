@@ -493,6 +493,18 @@ a mesma regra das cobranças, que mantém o dia da série depois de um mês curt
 | Segredo | Token da Meta cifrado no Supabase Vault; `private.whatsapp_credentials` guarda só `secret_id`. Gravado por `set_whatsapp_access_token` e decifrado só dentro de `claim_whatsapp_reminders` (ADR-0028). |
 | Workspace/RLS | Owner lê e edita configuração e preferência; envios são somente leitura para o owner e escritos pelos RPCs `claim_whatsapp_reminders` (em lotes por `p_limit`), `mark_whatsapp_dispatch`, `record_whatsapp_send_result` e `record_whatsapp_status`, restritos a `service_role`. Lista negra e serviço pausado não recebem lembrete. |
 
+### `client_report_settings`, `client_report_metrics`, `client_reports` e `client_report_documents` (ADR-0038 e ADR-0039)
+
+| Aspecto | Definição |
+|---|---|
+| Finalidade | Relatórios de resultado dos clientes: configuração por cliente, números por período, o relatório de cada período e as versões do PDF enviado. |
+| Campos | Configuração: `client_id` (uma por cliente), `report_key` (código do arquivo importado), `template` (`local_service`/`ecommerce`), `management_started_on null`, `target_cost_per_result numeric(15,2) null`, `target_roas numeric(7,4) null`, `reminder_frequency` (`off`/`monthly`/`weekly`), `reminder_anchor` (`billing`/`day_of_month`/`weekday`), `reminder_day_of_month`, `reminder_weekday` (1 = segunda), `reminder_lead_days` (0 a 15), `reminder_active_from`. Números: `period_kind` (`month`/`week`/`baseline`), `period_start`, `period_end`, `spend`, `impressions`, `clicks`, `conversions numeric(12,4)`, `revenue`, `breakdowns jsonb`, `internal_note null`, `source` (`import`/`manual`). Relatório: período (`month`/`week`), `template`, `status` (`draft`/`reviewed`/`sent`), `sent_on`, `highlight`, `actions jsonb`, `next_steps jsonb`. PDF: `report_id`, `version`, `bucket`, `object_path`, `mime_type`, `size_bytes`, `checksum_sha256`. |
+| FKs/constraints | `(workspace_id, client_id)` → `clients`; `(workspace_id, report_id)` → `client_reports` com cascata. `report_key` único no workspace. Mês começa no dia 1 e termina no último; semana começa na segunda e dura 7 dias; uma linha de base por cliente; um registro por período. `sent_on` existe se e só se `status = 'sent'`. `breakdowns` é objeto de até 32 KB; ações até 20, próximos passos até 10. PDF só `application/pdf`, até 4 MB, em `{workspace_id}/reports/`. Semanal exige âncora `weekday`; mensal, `billing` ou `day_of_month`. |
+| Índices | Únicos por período; `(workspace_id, status, period_start desc)` nos relatórios; versão única por relatório. |
+| Arquivamento/histórico | Relatório enviado não é excluído nem alterado pela importação. Versões do PDF são imutáveis. Exclusão do cliente é bloqueada com relatórios ou números; o reset apaga tudo e devolve os caminhos dos PDFs. Transferência e consolidação mantêm os relatórios no cliente de origem. |
+| Workspace/RLS | Só o owner ativo lê e escreve. Update limitado por coluna: identificadores, período e workspace não mudam. Importação pelo RPC `import_client_report(jsonb)`, `security invoker`. |
+| Derivado/não armazenar | Custo por resultado, ROAS, taxa de cliques, comparações, sugestões e o lembrete de envio são calculados na leitura. `spend` é gasto real na plataforma, separado de `managed_media` e das cobranças. URL assinada do PDF não é persistida. |
+
 ## 9. Auditoria e importação
 
 ### `audit_events`
@@ -657,7 +669,8 @@ O rateio é apenas sugestão editável antes da confirmação. Em qualquer distr
 
 ## 14. Dados que não terão tabela
 
-- Dashboard e relatórios: read models/queries.
+- Dashboard e relatórios financeiros do workspace: read models/queries. Os números de mídia dos
+  clientes vêm de fora e ficam em `client_report_metrics` (ADR-0038).
 - Situação financeira do cliente.
 - Total de cobrança e saldo por natureza.
 - Lucro/resultado e margem.
