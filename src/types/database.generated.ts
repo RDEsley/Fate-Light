@@ -806,14 +806,14 @@ export type Database = {
           {
             foreignKeyName: "client_report_settings_client_fk"
             columns: ["workspace_id", "client_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "client_directory"
             referencedColumns: ["workspace_id", "id"]
           },
           {
             foreignKeyName: "client_report_settings_client_fk"
             columns: ["workspace_id", "client_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "clients"
             referencedColumns: ["workspace_id", "id"]
           },
