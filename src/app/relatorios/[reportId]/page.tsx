@@ -9,7 +9,8 @@ import { Icon } from "@/components/ui/icon";
 import { StatusToast } from "@/components/ui/toaster";
 import { preloadAttentionItems } from "@/features/alerts/attention";
 import { formatDateTimePtBr, isoDateInTimeZone } from "@/features/mvp/format";
-import { periodLabel } from "@/features/reports/periods";
+import { neighborMonths } from "@/features/reports/month-availability";
+import { periodLabel, type ReportPeriodKind } from "@/features/reports/periods";
 import { loadReportPage } from "@/features/reports/report-page-data";
 import { reportStatusInfo, toReportStatus } from "@/features/reports/status";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
@@ -24,35 +25,34 @@ import { ReportStatusControls } from "./report-status-controls";
 
 export const metadata: Metadata = { title: "Relatório" };
 
-const statusMessages: Record<string, { message: string; tone: "error" | "success" | "warning" }> =
-  {
-    created: { message: "Rascunho criado. Preencha os textos e revise os números.", tone: "success" },
-    "delete-error": { message: "Não foi possível excluir o relatório.", tone: "error" },
-    "delete-sent": {
-      message: "Relatório enviado não é excluído. Volte para revisado antes.",
-      tone: "warning",
-    },
-    "document-attached": { message: "PDF anexado ao relatório.", tone: "success" },
-    "document-missing": { message: "O PDF não foi encontrado. Anexe de novo.", tone: "error" },
-    "document-version": {
-      message: "Nova versão do PDF anexada. A anterior continua guardada.",
-      tone: "success",
-    },
-    draft: { message: "O relatório voltou para rascunho.", tone: "success" },
-    imported: { message: "Arquivo importado. Números e textos atualizados.", tone: "success" },
-    "imported-locked": {
-      message: "Números importados. O texto não mudou porque o relatório já foi enviado.",
-      tone: "warning",
-    },
-    reviewed: { message: "Relatório marcado como revisado.", tone: "success" },
-    saved: { message: "Textos do relatório salvos.", tone: "success" },
-    sent: {
-      message: "Relatório marcado como enviado. O lembrete do período saiu da Central de atenção.",
-      tone: "success",
-    },
-    "sent-future": { message: "A data de envio não pode ser depois de hoje.", tone: "error" },
-    "status-error": { message: "Não foi possível mudar a situação do relatório.", tone: "error" },
-  };
+const statusMessages: Record<string, { message: string; tone: "error" | "success" | "warning" }> = {
+  created: { message: "Rascunho criado. Preencha os textos e revise os números.", tone: "success" },
+  "delete-error": { message: "Não foi possível excluir o relatório.", tone: "error" },
+  "delete-sent": {
+    message: "Relatório enviado não é excluído. Volte para revisado antes.",
+    tone: "warning",
+  },
+  "document-attached": { message: "PDF anexado ao relatório.", tone: "success" },
+  "document-missing": { message: "O PDF não foi encontrado. Anexe de novo.", tone: "error" },
+  "document-version": {
+    message: "Nova versão do PDF anexada. A anterior continua guardada.",
+    tone: "success",
+  },
+  draft: { message: "O relatório voltou para rascunho.", tone: "success" },
+  imported: { message: "Arquivo importado. Números e textos atualizados.", tone: "success" },
+  "imported-locked": {
+    message: "Números importados. O texto não mudou porque o relatório já foi enviado.",
+    tone: "warning",
+  },
+  reviewed: { message: "Relatório marcado como revisado.", tone: "success" },
+  saved: { message: "Textos do relatório salvos.", tone: "success" },
+  sent: {
+    message: "Relatório marcado como enviado. O lembrete do período saiu da Central de atenção.",
+    tone: "success",
+  },
+  "sent-future": { message: "A data de envio não pode ser depois de hoje.", tone: "error" },
+  "status-error": { message: "Não foi possível mudar a situação do relatório.", tone: "error" },
+};
 
 export default async function ReportPage({
   params,
@@ -84,6 +84,31 @@ export default async function ReportPage({
     .order("version", { ascending: false });
   const feedback = query.status ? statusMessages[query.status] : undefined;
   const label = periodLabel(data.period);
+  // Vizinhos entre os relatórios do mesmo cliente e do mesmo tipo de período.
+  const siblings = data.clientContext.reports.filter(
+    (row) => row.period_kind === report.period_kind,
+  );
+  const neighbors = neighborMonths(
+    siblings.map((row) => row.period_start),
+    report.period_start,
+  );
+  const siblingHref = (start: string | null) => {
+    const sibling = start ? siblings.find((row) => row.period_start === start) : undefined;
+    return sibling ? (`/relatorios/${sibling.id}` as Route) : null;
+  };
+  const siblingLabel = (start: string) =>
+    periodLabel({ end: start, kind: report.period_kind as ReportPeriodKind, start });
+  const previousHref = siblingHref(neighbors.previous);
+  const nextHref = siblingHref(neighbors.next);
+  const hasTexts = Boolean(
+    report.highlight?.trim() || data.actions.length || data.nextSteps.length,
+  );
+  const steps = [
+    { done: Boolean(view.current), label: "Números importados" },
+    { done: hasTexts, label: "Textos escritos" },
+    { done: Boolean(documents?.length), label: "PDF anexado" },
+    { done: status === "sent", label: "Enviado ao cliente" },
+  ];
 
   return (
     <AccountShell
@@ -99,15 +124,40 @@ export default async function ReportPage({
       title={`Relatório de ${label}`}
     >
       {feedback ? <StatusToast message={feedback.message} tone={feedback.tone} /> : null}
-      <nav aria-label="Caminho" className="mb-4 flex flex-wrap items-center gap-2 text-sm">
-        <Link className="client-detail-link" href="/relatorios">
-          Relatórios
-        </Link>
-        <Icon className="size-3.5" name="chevron-right" />
-        <Link className="client-detail-link" href={`/clientes/${client.id}/relatorios` as Route}>
-          Resultados de {client.name}
-        </Link>
-      </nav>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label="Caminho" className="flex flex-wrap items-center gap-2 text-sm">
+          <Link className="client-detail-link" href="/relatorios">
+            Relatórios
+          </Link>
+          <Icon className="size-3.5" name="chevron-right" />
+          <Link className="client-detail-link" href={`/clientes/${client.id}/relatorios` as Route}>
+            Resultados de {client.name}
+          </Link>
+        </nav>
+        <nav aria-label="Outros relatórios do cliente" className="month-stepper">
+          {previousHref && neighbors.previous ? (
+            <Link
+              aria-label={`Relatório de ${siblingLabel(neighbors.previous)}`}
+              href={previousHref}
+            >
+              <Icon className="size-4 rotate-90" name="arrow-down" />
+            </Link>
+          ) : (
+            <span aria-hidden="true">
+              <Icon className="size-4 rotate-90" name="arrow-down" />
+            </span>
+          )}
+          {nextHref && neighbors.next ? (
+            <Link aria-label={`Relatório de ${siblingLabel(neighbors.next)}`} href={nextHref}>
+              <Icon className="size-4 -rotate-90" name="arrow-down" />
+            </Link>
+          ) : (
+            <span aria-hidden="true">
+              <Icon className="size-4 -rotate-90" name="arrow-down" />
+            </span>
+          )}
+        </nav>
+      </div>
 
       <section className="panel-card">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -122,6 +172,17 @@ export default async function ReportPage({
           </div>
           <span className={chip.className}>{chip.label}</span>
         </div>
+        <ol aria-label="Etapas do relatório" className="report-progress">
+          {steps.map((step) => (
+            <li data-done={step.done} key={step.label}>
+              <span aria-hidden="true" className="report-progress__mark">
+                {step.done ? <Icon className="size-3" name="check" /> : null}
+              </span>
+              {step.label}
+              <span className="sr-only">{step.done ? ": feito" : ": pendente"}</span>
+            </li>
+          ))}
+        </ol>
         <div className="mt-4">
           <ReportStatusControls
             reportId={report.id}
@@ -153,7 +214,7 @@ export default async function ReportPage({
             <p className="helper-note" role="status">
               <Icon className="size-4" name="info" />
               Ainda não há números deste período. Importe o arquivo do relatório em{" "}
-              <Link className="client-detail-link" href="/relatorios#importar-relatorio">
+              <Link className="client-detail-link" href="/relatorios?importar=1#importar-relatorio">
                 Relatórios
               </Link>
               .

@@ -9471,6 +9471,256 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
   gap: 0.35rem;
 }
 
+/* Seletor de mês do relatório: ano inteiro, só os meses com números são botões. A cor da
+   marca segue a situação: só números (violeta), rascunho (neutro), revisado e enviado. */
+.month-calendar {
+  display: grid;
+  gap: 0.6rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--surface-raised);
+  padding: 0.75rem;
+}
+
+.month-calendar__header {
+  display: grid;
+  grid-template-columns: 2.25rem 1fr 2.25rem;
+  align-items: center;
+  text-align: center;
+  font-weight: 900;
+}
+
+.month-calendar__header button {
+  display: grid;
+  place-items: center;
+  min-height: 2.25rem;
+  border-radius: 0.6rem;
+  color: var(--brand-strong);
+}
+
+.month-calendar__header button:hover:not(:disabled) {
+  background: var(--brand-soft);
+}
+
+.month-calendar__header button:disabled {
+  color: var(--line-strong);
+  cursor: default;
+}
+
+.month-calendar__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.month-calendar__month,
+.month-calendar__empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  min-height: 3rem;
+  border-radius: 0.7rem;
+  padding: 0.45rem 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.month-calendar__empty {
+  align-content: center;
+  color: color-mix(in srgb, var(--muted) 45%, transparent);
+  font-weight: 600;
+}
+
+.month-calendar__month {
+  --month-tone: var(--violet);
+  border: 1.5px solid color-mix(in srgb, var(--month-tone) 30%, var(--line));
+  background: var(--surface);
+  color: var(--foreground);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+.month-calendar__month[data-state="draft"] {
+  --month-tone: var(--muted);
+}
+
+.month-calendar__month[data-state="reviewed"] {
+  --month-tone: var(--warning);
+}
+
+.month-calendar__month[data-state="sent"] {
+  --month-tone: var(--positive);
+}
+
+.month-calendar__month:hover {
+  border-color: var(--month-tone);
+  transform: translateY(-1px);
+}
+
+.month-calendar__month[aria-pressed="true"] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: white;
+}
+
+.month-calendar__dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--month-tone);
+}
+
+.month-calendar__month[aria-pressed="true"] .month-calendar__dot {
+  background: white;
+}
+
+.month-calendar__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.85rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.month-calendar__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.month-calendar__legend li::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--violet);
+}
+
+.month-calendar__legend li[data-state="draft"]::before {
+  background: var(--muted);
+}
+
+.month-calendar__legend li[data-state="reviewed"]::before {
+  background: var(--warning);
+}
+
+.month-calendar__legend li[data-state="sent"]::before {
+  background: var(--positive);
+}
+
+/* Etapas do relatório: o que já foi feito fica verde, o que falta fica só com o anel. */
+.report-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.9rem;
+}
+
+.report-progress li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem 0.3rem 0.4rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.report-progress li[data-done="true"] {
+  border-color: color-mix(in srgb, var(--positive) 35%, var(--line));
+  background: var(--positive-soft);
+  color: var(--positive);
+}
+
+.report-progress__mark {
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 999px;
+}
+
+.report-progress li[data-done="true"] .report-progress__mark {
+  border: 0;
+  background: var(--positive);
+  color: white;
+}
+
+/* Setas entre meses com números (painel do cliente e relatório). A ponta sem vizinho fica
+   apagada no lugar, para as setas não trocarem de posição entre um mês e outro. */
+.month-stepper {
+  display: inline-flex;
+  gap: 0.3rem;
+}
+
+.month-stepper > a,
+.month-stepper > span {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.7rem;
+  background: var(--surface-raised);
+}
+
+.month-stepper > a {
+  color: var(--brand-strong);
+}
+
+.month-stepper > a:hover {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.month-stepper > span {
+  color: var(--line-strong);
+}
+
+.report-picker__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.report-picker__note[data-tone="warning"] {
+  border-radius: 0.75rem;
+  background: var(--warning-soft);
+  padding: 0.55rem 0.75rem;
+  color: var(--warning);
+}
+
+.report-picker__note svg {
+  flex: none;
+  margin-top: 0.15rem;
+}
+
+.report-picker__empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius-xl);
+  padding: 0.85rem 1rem;
+}
+
+.report-picker__empty > span {
+  flex: 1 1 14rem;
+}
+
+.report-picker__empty > svg {
+  color: var(--violet);
+}
+
 /* Folha do relatório. Na tela fica centrada sobre o fundo; na impressão cada .report-page vira
    uma página A4 inteira, sem margens do navegador. */
 .report-print {
@@ -9643,7 +9893,12 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
 @media (prefers-reduced-motion: reduce) {
   .report-pending__link,
   .report-share__bar,
-  .report-chart__bar {
+  .report-chart__bar,
+  .month-calendar__month {
     transition: none;
+  }
+
+  .month-calendar__month:hover {
+    transform: none;
   }
 }

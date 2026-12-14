@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { addMonths, isAlignedPeriodStart, monthStartOf, type ReportPeriodKind } from "./periods";
+import { isAlignedPeriodStart, type ReportPeriodKind } from "./periods";
 import {
   defaultReminderLeadDays,
   fallbackReportDay,
@@ -161,12 +161,6 @@ export function parsePeriodToken(raw: unknown) {
   const [kind, start, ...rest] = raw.split(".");
   if (rest.length || (kind !== "month" && kind !== "week") || !start) return null;
   return isAlignedPeriodStart(kind, start) ? { kind: kind as ReportPeriodKind, start } : null;
-}
-
-/** Meses oferecidos na criação de um relatório: o anterior primeiro, depois os de antes. */
-export function recentMonthOptions(today: string, count = 6) {
-  const current = monthStartOf(today);
-  return Array.from({ length: count }, (_, index) => addMonths(current, -(index + 1)));
 }
 
 /**

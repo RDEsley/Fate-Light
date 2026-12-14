@@ -47,11 +47,14 @@ export function ReportStatusControls({
     return (
       <div className="report-status">
         <p className="report-status__done">
-          <Icon className="size-4" name="check-circle" /> Enviado em{" "}
-          {formatDatePtBr(sentOn)}.
+          <Icon className="size-4" name="check-circle" /> Enviado em {formatDatePtBr(sentOn)}.
         </p>
         <StatusForm reportId={reportId} status="reviewed">
-          <SubmitButton idleLabel="Voltar para revisado" pendingLabel="Voltando…" variant="primary" />
+          <SubmitButton
+            idleLabel="Voltar para revisado"
+            pendingLabel="Voltando…"
+            variant="secondary"
+          />
         </StatusForm>
       </div>
     );
@@ -60,11 +63,19 @@ export function ReportStatusControls({
     <div className="report-status">
       {status === "draft" ? (
         <StatusForm reportId={reportId} status="reviewed">
-          <SubmitButton idleLabel="Marcar como revisado" pendingLabel="Marcando…" />
+          <SubmitButton
+            idleLabel="Marcar como revisado"
+            pendingLabel="Marcando…"
+            variant="secondary"
+          />
         </StatusForm>
       ) : (
         <StatusForm reportId={reportId} status="draft">
-          <SubmitButton idleLabel="Voltar para rascunho" pendingLabel="Voltando…" />
+          <SubmitButton
+            idleLabel="Voltar para rascunho"
+            pendingLabel="Voltando…"
+            variant="secondary"
+          />
         </StatusForm>
       )}
       <StatusForm reportId={reportId} status="sent">

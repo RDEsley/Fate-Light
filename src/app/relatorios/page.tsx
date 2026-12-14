@@ -11,13 +11,9 @@ import { StatusToast } from "@/components/ui/toaster";
 import { getAttentionItems } from "@/features/alerts/attention";
 import { alertDeadline } from "@/features/alerts/board";
 import { formatDatePtBr, isoDateInTimeZone } from "@/features/mvp/format";
-import { parsePeriodToken, recentMonthOptions } from "@/features/reports/forms";
-import {
-  periodFor,
-  periodLabel,
-  periodTitle,
-  type ReportPeriodKind,
-} from "@/features/reports/periods";
+import { parsePeriodToken } from "@/features/reports/forms";
+import { monthsByClient } from "@/features/reports/month-availability";
+import { periodLabel, periodTitle, type ReportPeriodKind } from "@/features/reports/periods";
 import { reportStatusInfo, reportStatuses, toReportStatus } from "@/features/reports/status";
 import { foldSearchText } from "@/features/search/list-query";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
@@ -33,7 +29,12 @@ const columnLabels = ["Cliente", "Período", "Envio", "Situação", "", "", ""];
 const statusMessages: Record<string, { message: string; tone: "error" | "success" | "warning" }> = {
   "create-error": { message: "Não foi possível criar o relatório.", tone: "error" },
   deleted: { message: "Relatório excluído.", tone: "success" },
-  invalid: { message: "Escolha o cliente e o período do relatório.", tone: "error" },
+  invalid: { message: "Escolha o cliente e o mês do relatório.", tone: "error" },
+  "no-data": {
+    message:
+      "Esse mês ainda não tem números importados. Importe o arquivo antes de criar o relatório.",
+    tone: "warning",
+  },
 };
 
 export default async function ReportsPage({
@@ -41,6 +42,7 @@ export default async function ReportsPage({
 }: {
   searchParams: Promise<{
     cliente?: string;
+    importar?: string;
     periodo?: string;
     q?: string;
     situacao?: string;
@@ -52,23 +54,31 @@ export default async function ReportsPage({
   const statusFilter = reportStatuses.find((status) => status === query.situacao) ?? null;
   const search = foldSearchText(query.q ?? "").trim();
 
-  const [attention, { data: reportRows, error }, { data: clientRows }] = await Promise.all([
-    getAttentionItems(context),
-    context.supabase
-      .from("client_reports")
-      .select(
-        "id, client_id, period_kind, period_start, period_end, status, sent_on, clients(name)",
-      )
-      .eq("workspace_id", context.workspaceId)
-      .order("period_start", { ascending: false })
-      .limit(200),
-    context.supabase
-      .from("clients")
-      .select("id, name, trade_name, commercial_status")
-      .eq("workspace_id", context.workspaceId)
-      .is("archived_at", null)
-      .order("name"),
-  ]);
+  const [attention, { data: reportRows, error }, { data: clientRows }, { data: metricRows }] =
+    await Promise.all([
+      getAttentionItems(context),
+      context.supabase
+        .from("client_reports")
+        .select(
+          "id, client_id, period_kind, period_start, period_end, status, sent_on, clients(name)",
+        )
+        .eq("workspace_id", context.workspaceId)
+        .order("period_start", { ascending: false })
+        .limit(200),
+      context.supabase
+        .from("clients")
+        .select("id, name, trade_name, commercial_status")
+        .eq("workspace_id", context.workspaceId)
+        .is("archived_at", null)
+        .order("name"),
+      // Só os meses com números: é o que decide quais meses o seletor oferece.
+      context.supabase
+        .from("client_report_metrics")
+        .select("client_id, period_kind, period_start")
+        .eq("workspace_id", context.workspaceId)
+        .eq("period_kind", "month")
+        .limit(5000),
+    ]);
 
   const pending = attention.items.filter((item) => item.source === "report");
   const reports = (reportRows ?? []).filter(
@@ -84,21 +94,7 @@ export default async function ReportsPage({
   );
 
   const requested = parsePeriodToken(query.periodo);
-  const monthOptions = recentMonthOptions(today).map((start) => ({
-    label: periodLabel(periodFor("month", start)),
-    value: `month.${start}`,
-  }));
-  const periodOptions =
-    requested &&
-    !monthOptions.some((option) => option.value === `${requested.kind}.${requested.start}`)
-      ? [
-          {
-            label: periodLabel(periodFor(requested.kind, requested.start)),
-            value: `${requested.kind}.${requested.start}`,
-          },
-          ...monthOptions,
-        ]
-      : monthOptions;
+  const months = monthsByClient(metricRows ?? [], reportRows ?? []);
   const feedback = query.status ? statusMessages[query.status] : undefined;
   const filterHref = (status: string | null) => {
     const parameters = new URLSearchParams();
@@ -160,9 +156,10 @@ export default async function ReportsPage({
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <FormPanel
           defaultOpen={Boolean(query.cliente || requested)}
-          description="Abre o rascunho do mês escolhido"
+          description="Escolha o cliente e o mês: abre o relatório ou cria o rascunho"
+          icon="calendar"
           id="novo-relatorio"
-          title="Novo relatório"
+          title="Relatório do mês"
         >
           <NewReportForm
             clients={(clientRows ?? []).map((client) => ({
@@ -172,13 +169,12 @@ export default async function ReportsPage({
               tradeName: client.trade_name,
             }))}
             defaultClientId={query.cliente}
-            defaultPeriod={
-              requested ? `${requested.kind}.${requested.start}` : (monthOptions[0]?.value ?? "")
-            }
-            periods={periodOptions}
+            months={months}
+            requestedMonth={requested?.kind === "month" ? requested.start : null}
           />
         </FormPanel>
         <FormPanel
+          defaultOpen={query.importar === "1"}
           description="Números de vários meses e os textos, com prévia antes de gravar"
           icon="upload"
           id="importar-relatorio"
@@ -290,7 +286,7 @@ export default async function ReportsPage({
           <p className="text-muted text-sm">
             {statusFilter || search
               ? "Nenhum relatório com esse filtro."
-              : "Nenhum relatório ainda. Importe o arquivo do mês ou abra um rascunho acima."}
+              : "Nenhum relatório ainda. Importe o arquivo do mês e crie o relatório em “Relatório do mês”."}
           </p>
         )}
       </section>

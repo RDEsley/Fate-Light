@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 
 import { AccountShell } from "@/app/_components/account-shell";
+import { SubmitButton } from "@/app/_components/submit-button";
 import { ActionsTimeline } from "@/app/relatorios/_components/actions-timeline";
 import { EvolutionChart } from "@/app/relatorios/_components/evolution-chart";
 import { MetricCards } from "@/app/relatorios/_components/metric-cards";
@@ -17,7 +18,9 @@ import { alertDeadline } from "@/features/alerts/board";
 import { formatDatePtBr, isoDateInTimeZone } from "@/features/mvp/format";
 import { suggestReportKey } from "@/features/reports/forms";
 import { loadClientReportContext } from "@/features/reports/load";
+import { neighborMonths } from "@/features/reports/month-availability";
 import {
+  monthName,
   monthPeriod,
   periodLabel,
   periodTitle,
@@ -34,6 +37,8 @@ import { readActions, type ReportTemplate } from "@/features/reports/schema";
 import { reportStatusInfo, toReportStatus } from "@/features/reports/status";
 import { buildReportView } from "@/features/reports/view";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
+
+import { openReportForPeriod } from "@/app/relatorios/actions";
 
 import { MetricsNoteForm } from "./metrics-note-form";
 import { ReportSettingsForm } from "./report-settings-form";
@@ -57,7 +62,7 @@ export default async function ClientResultsPage({
   searchParams,
 }: {
   params: Promise<{ clientId: string }>;
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ mes?: string; status?: string }>;
 }) {
   const [{ clientId: raw }, query, context] = await Promise.all([
     params,
@@ -78,7 +83,21 @@ export default async function ClientResultsPage({
     roas: positive(settings?.target_roas),
   };
   const months = data.metrics.filter((row) => row.period_kind === "month");
-  const latest = months.at(-1) ?? null;
+  // `?mes=` escolhe o mês do painel; sem ele (ou com um mês sem números) fica o mais recente.
+  const latest = months.find((row) => row.period_start === query.mes) ?? months.at(-1) ?? null;
+  const neighbors = latest
+    ? neighborMonths(
+        months.map((row) => row.period_start),
+        latest.period_start,
+      )
+    : { next: null, previous: null };
+  const latestReport = latest
+    ? data.reports.find(
+        (report) => report.period_kind === "month" && report.period_start === latest.period_start,
+      )
+    : undefined;
+  const monthHref = (start: string) =>
+    `/clientes/${client.id}/relatorios?mes=${start}#latest-month` as Route;
   const view = latest
     ? buildReportView({
         managementStart: data.managementStart,
@@ -113,11 +132,8 @@ export default async function ClientResultsPage({
   return (
     <AccountShell
       actions={
-        <Link
-          className="button button--primary"
-          href={`/relatorios?cliente=${client.id}#novo-relatorio` as Route}
-        >
-          <Icon className="size-4" name="plus" /> Novo relatório
+        <Link className="button button--secondary" href="/relatorios?importar=1#importar-relatorio">
+          <Icon className="size-4" name="upload" /> Importar arquivo
         </Link>
       }
       description="Evolução desde o início da gestão, relatórios enviados e o lembrete de envio."
@@ -223,13 +239,61 @@ export default async function ClientResultsPage({
       {view && latest ? (
         <>
           <section aria-labelledby="latest-month" className="panel-card">
-            <div className="section-heading mb-4">
-              <span className="section-heading__icon bg-brand-soft text-brand-strong">
-                <Icon name="dashboard" />
-              </span>
-              <div>
-                <h2 id="latest-month">{periodTitle(monthPeriod(latest.period_start))}</h2>
-                <p>Último mês com números, comparado com o anterior e com o começo.</p>
+            <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+              <div className="section-heading">
+                <span className="section-heading__icon bg-brand-soft text-brand-strong">
+                  <Icon name="dashboard" />
+                </span>
+                <div>
+                  <h2 id="latest-month">{periodTitle(monthPeriod(latest.period_start))}</h2>
+                  <p>Comparado com o mês anterior e com antes da gestão.</p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <nav aria-label="Meses com números" className="month-stepper">
+                  {neighbors.previous ? (
+                    <Link
+                      aria-label={`Ver ${periodLabel(monthPeriod(neighbors.previous))}`}
+                      href={monthHref(neighbors.previous)}
+                    >
+                      <Icon className="size-4 rotate-90" name="arrow-down" />
+                    </Link>
+                  ) : (
+                    <span aria-hidden="true">
+                      <Icon className="size-4 rotate-90" name="arrow-down" />
+                    </span>
+                  )}
+                  {neighbors.next ? (
+                    <Link
+                      aria-label={`Ver ${periodLabel(monthPeriod(neighbors.next))}`}
+                      href={monthHref(neighbors.next)}
+                    >
+                      <Icon className="size-4 -rotate-90" name="arrow-down" />
+                    </Link>
+                  ) : (
+                    <span aria-hidden="true">
+                      <Icon className="size-4 -rotate-90" name="arrow-down" />
+                    </span>
+                  )}
+                </nav>
+                {latestReport ? (
+                  <Link
+                    className="button button--secondary button--small"
+                    href={`/relatorios/${latestReport.id}` as Route}
+                  >
+                    <Icon className="size-4" name="file" /> Abrir relatório
+                  </Link>
+                ) : (
+                  <form action={openReportForPeriod}>
+                    <input name="clientId" type="hidden" value={client.id} />
+                    <input name="period" type="hidden" value={`month.${latest.period_start}`} />
+                    <SubmitButton
+                      className="button--small"
+                      idleLabel={`Criar relatório de ${monthName(latest.period_start)}`}
+                      pendingLabel="Criando…"
+                    />
+                  </form>
+                )}
               </div>
             </div>
             <MetricCards
@@ -289,7 +353,7 @@ export default async function ClientResultsPage({
           <p className="text-muted text-sm">
             Ainda não há números deste cliente. Defina o código acima e importe o arquivo do
             relatório em{" "}
-            <Link className="client-detail-link" href="/relatorios#importar-relatorio">
+            <Link className="client-detail-link" href="/relatorios?importar=1#importar-relatorio">
               Relatórios
             </Link>
             .

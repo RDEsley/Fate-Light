@@ -52,6 +52,32 @@ test.describe("modo visitante", () => {
     }
   });
 
+  test("o relatório do mês só oferece meses com números e a lista fica por cima da página", async ({
+    page,
+  }) => {
+    await page.goto("/relatorios?cliente=00000002-0000-4000-8000-000000000001#novo-relatorio");
+    const months = page.getByRole("group", { name: "Mês" });
+    // A padaria fictícia tem seis meses importados; os outros do ano nem viram botão.
+    await expect(months.getByRole("button", { name: /de \d{4}, / })).toHaveCount(6);
+    await expect(months.locator("[aria-pressed='true']")).toHaveCount(1);
+    await expect(
+      page.locator("#novo-relatorio").getByRole("link", { name: "Abrir relatório" }),
+    ).toBeVisible();
+
+    // Regressão: a lista de clientes ficava atrás da busca da lista de relatórios.
+    await page.locator("#novo-relatorio [role=combobox]").click();
+    const popover = page.locator("#novo-relatorio .client-combobox__popover");
+    await expect(popover).toBeVisible();
+    await page.waitForTimeout(300);
+    const box = await popover.boundingBox();
+    if (!box) throw new Error("A lista de clientes não apareceu.");
+    const onTop = await page.evaluate(
+      ({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest(".client-combobox__popover")),
+      { x: box.x + box.width / 2, y: box.y + box.height - 12 },
+    );
+    expect(onTop).toBe(true);
+  });
+
   test("os atalhos de novo registro do painel chegam com o formulário aberto", async ({ page }) => {
     for (const [label, panel] of [
       ["Nova cobrança", "#nova-cobranca"],

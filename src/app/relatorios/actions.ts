@@ -246,6 +246,22 @@ export async function openReportForPeriod(formData: FormData) {
     .maybeSingle();
   if (existing) redirect(`/relatorios/${existing.id}` as Route);
 
+  // Relatório sem números seria uma folha vazia para o cliente: o seletor nem oferece o mês,
+  // e o servidor recusa se alguém montar o pedido à mão.
+  const { data: metrics } = await context.supabase
+    .from("client_report_metrics")
+    .select("id")
+    .eq("workspace_id", context.workspaceId)
+    .eq("client_id", clientId.data)
+    .eq("period_kind", range.kind)
+    .eq("period_start", range.start)
+    .maybeSingle();
+  if (!metrics) {
+    redirect(
+      `/relatorios?status=no-data&cliente=${clientId.data}&periodo=${range.kind}.${range.start}#novo-relatorio` as Route,
+    );
+  }
+
   const { data: settings } = await context.supabase
     .from("client_report_settings")
     .select("template")

@@ -5,7 +5,6 @@ import {
   parsePeriodToken,
   parseReportContentForm,
   parseReportSettingsForm,
-  recentMonthOptions,
   suggestReportKey,
 } from "@/features/reports/forms";
 import {
@@ -404,7 +403,6 @@ describe("report forms", () => {
     expect(parsePeriodToken("month.2026-11-02")).toBeNull();
     expect(parsePeriodToken("year.2026-01-01")).toBeNull();
     expect(parsePeriodToken(null)).toBeNull();
-    expect(recentMonthOptions("2026-01-20", 2)).toEqual(["2025-12-01", "2025-11-01"]);
   });
 
   it("escolhe o início da gestão pela ordem de prioridade", () => {

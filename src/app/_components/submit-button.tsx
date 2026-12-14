@@ -9,7 +9,7 @@ type SubmitButtonProps = {
   form?: string;
   idleLabel: string;
   pendingLabel?: string;
-  variant?: "danger" | "primary";
+  variant?: "danger" | "primary" | "secondary";
 };
 
 export function SubmitButton({
