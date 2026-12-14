@@ -1,4 +1,5 @@
 import { addDays } from "@/features/mvp/format";
+import { addMonths, monthStartOf } from "@/features/reports/periods";
 import { foldSearchText } from "@/features/search/list-query";
 import type { Database } from "@/types/database.generated";
 
@@ -1012,10 +1013,207 @@ export function buildDemoDataset(today: string) {
     },
   ];
 
+  // Relatórios: a padaria tem seis meses de gestão, a média de antes e um lembrete mensal
+  // ligado ao vencimento; o relatório do mês passado ainda está em rascunho, para a Central de
+  // atenção e /relatorios terem o que mostrar. A loja usa o modelo de e-commerce.
+  const thisMonth = monthStartOf(today);
+  const managementStart = addMonths(thisMonth, -6);
+  const reportSettings: Row<"client_report_settings">[] = [
+    {
+      ...audit,
+      client_id: client(1),
+      id: id(16, 1),
+      management_started_on: managementStart,
+      reminder_active_from: addMonths(thisMonth, -3),
+      reminder_anchor: "billing",
+      reminder_day_of_month: null,
+      reminder_frequency: "monthly",
+      reminder_lead_days: 1,
+      reminder_weekday: null,
+      report_key: "pao-dourado",
+      target_cost_per_result: 25,
+      target_roas: null,
+      template: "local_service",
+    },
+    {
+      ...audit,
+      client_id: client(3),
+      id: id(16, 2),
+      management_started_on: addMonths(thisMonth, -3),
+      reminder_active_from: null,
+      reminder_anchor: "day_of_month",
+      reminder_day_of_month: 5,
+      reminder_frequency: "off",
+      reminder_lead_days: 1,
+      reminder_weekday: null,
+      report_key: "verde-folha",
+      target_cost_per_result: null,
+      target_roas: 4,
+      template: "ecommerce",
+    },
+  ];
+
+  const monthEnd = (start: string) => addDays(addMonths(start, 1), -1);
+  const bakeryMonths = [
+    { clicks: 1480, conversions: 41, impressions: 52000, spend: 1520 },
+    { clicks: 1610, conversions: 48, impressions: 55400, spend: 1580 },
+    { clicks: 1720, conversions: 55, impressions: 58100, spend: 1600 },
+    { clicks: 1690, conversions: 52, impressions: 57300, spend: 1650 },
+    { clicks: 1910, conversions: 63, impressions: 61800, spend: 1700 },
+    { clicks: 2050, conversions: 71, impressions: 64200, spend: 1720 },
+  ];
+  const storeMonths = [
+    { clicks: 3100, conversions: 58, impressions: 98000, revenue: 9800, spend: 2900 },
+    { clicks: 3420, conversions: 66, impressions: 104000, revenue: 11900, spend: 3000 },
+    { clicks: 3550, conversions: 74, impressions: 109500, revenue: 13600, spend: 3100 },
+  ];
+  const metric = (
+    index: number,
+    clientId: string,
+    start: string,
+    values: { clicks: number; conversions: number; impressions: number; spend: number } & {
+      revenue?: number;
+    },
+    breakdowns: Row<"client_report_metrics">["breakdowns"] = {},
+  ): Row<"client_report_metrics"> => ({
+    ...audit,
+    breakdowns,
+    clicks: values.clicks,
+    client_id: clientId,
+    conversions: values.conversions,
+    id: id(17, index),
+    impressions: values.impressions,
+    internal_note: null,
+    period_end: monthEnd(start),
+    period_kind: "month",
+    period_start: start,
+    revenue: values.revenue ?? null,
+    source: "import",
+    spend: values.spend,
+  });
+  const reportMetrics: Row<"client_report_metrics">[] = [
+    {
+      ...audit,
+      breakdowns: {},
+      clicks: 2100,
+      client_id: client(1),
+      conversions: 84,
+      id: id(17, 1),
+      impressions: 61000,
+      internal_note: "Média de três meses de anúncios feitos pelo próprio cliente.",
+      period_end: addDays(managementStart, -1),
+      period_kind: "baseline",
+      period_start: addMonths(managementStart, -3),
+      revenue: null,
+      source: "import",
+      spend: 4200,
+    },
+    ...bakeryMonths.map((values, index) => {
+      const start = addMonths(managementStart, index);
+      const last = index === bakeryMonths.length - 1;
+      return metric(
+        index + 2,
+        client(1),
+        start,
+        values,
+        last
+          ? {
+              channels: [
+                { label: "WhatsApp", value: 44 },
+                { label: "Ligações", value: 18 },
+                { label: "Formulário do site", value: 9 },
+              ],
+              regions: [
+                { conversions: 39, label: "Centro" },
+                { conversions: 21, label: "Vila Mariana" },
+                { conversions: 11, label: "Mooca" },
+              ],
+              services: [
+                { conversions: 37, label: "Encomendas para festas", spend: 820 },
+                { conversions: 22, label: "Café da manhã corporativo", spend: 610 },
+                { conversions: 12, label: "Bolos sob encomenda", spend: 290 },
+              ],
+            }
+          : {},
+      );
+    }),
+    ...storeMonths.map((values, index) =>
+      metric(
+        index + 20,
+        client(3),
+        addMonths(thisMonth, index - 3),
+        values,
+        index === storeMonths.length - 1
+          ? {
+              products: [
+                { conversions: 31, label: "Kit de suculentas", revenue: 5400, spend: 1100 },
+                { conversions: 24, label: "Vaso autoirrigável", revenue: 4700, spend: 1200 },
+                { conversions: 19, label: "Terrário pequeno", revenue: 3500, spend: 800 },
+              ],
+            }
+          : {},
+      ),
+    ),
+  ];
+
+  const lastMonth = addMonths(thisMonth, -1);
+  const twoMonthsAgo = addMonths(thisMonth, -2);
+  const clientReports: Row<"client_reports">[] = [
+    {
+      ...audit,
+      actions: [
+        {
+          action: "Campanha de encomendas para festas com público de até 5 km.",
+          front: "Anúncios",
+          result: "Encomendas foram o serviço com mais contatos do mês.",
+        },
+      ],
+      client_id: client(1),
+      highlight: "Mês com mais contatos desde o começo da gestão, pelo mesmo investimento.",
+      id: id(18, 1),
+      next_steps: ["Testar anúncio de café da manhã corporativo às segundas."],
+      period_end: monthEnd(twoMonthsAgo),
+      period_kind: "month",
+      period_start: twoMonthsAgo,
+      sent_on: addDays(lastMonth, 4),
+      status: "sent",
+      template: "local_service",
+    },
+    {
+      ...audit,
+      actions: [
+        {
+          action: "Botão de WhatsApp fixo no site e resposta automática fora do horário.",
+          front: "Site",
+          result: "WhatsApp passou a responder por mais da metade dos contatos.",
+        },
+        {
+          action: "Anúncios separados por bairro, com verba maior no Centro.",
+          front: "Anúncios",
+          result: "Centro concentrou 39 contatos.",
+        },
+      ],
+      client_id: client(1),
+      highlight: "Recorde de contatos e o menor custo por contato desde o início.",
+      id: id(18, 2),
+      next_steps: ["Levar a campanha de bairros para a Mooca.", "Revisar fotos do cardápio."],
+      period_end: monthEnd(lastMonth),
+      period_kind: "month",
+      period_start: lastMonth,
+      sent_on: null,
+      status: "draft",
+      template: "local_service",
+    },
+  ];
+
   return {
     activity_events: activityEvents,
     charges,
     client_directory: clientDirectory,
+    client_report_documents: [] as Row<"client_report_documents">[],
+    client_report_metrics: reportMetrics,
+    client_report_settings: reportSettings,
+    client_reports: clientReports,
     client_contacts: clientContacts,
     client_contracts: clientContracts,
     client_entities: clientEntities,

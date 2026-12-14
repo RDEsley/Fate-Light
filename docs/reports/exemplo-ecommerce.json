@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "client_key": "loja-verde-folha",
+  "template": "ecommerce",
+  "periods": [
+    {
+      "kind": "month",
+      "start": "2026-10-01",
+      "spend": 3000,
+      "impressions": 104000,
+      "clicks": 3420,
+      "conversions": 66,
+      "revenue": 11900
+    },
+    {
+      "kind": "month",
+      "start": "2026-11-01",
+      "spend": 3100,
+      "impressions": 109500,
+      "clicks": 3550,
+      "conversions": 74.5,
+      "revenue": "13640.90",
+      "top_products": [
+        { "label": "Kit de suculentas", "conversions": 31, "revenue": 5400, "spend": 1100 },
+        { "label": "Vaso autoirrigável", "conversions": 24, "revenue": 4700, "spend": 1200 },
+        { "label": "Terrário pequeno", "conversions": 19.5, "revenue": 3540.9, "spend": 800 }
+      ]
+    }
+  ],
+  "report": {
+    "period": { "kind": "month", "start": "2026-11-01" },
+    "highlight": "Receita de R$ 13,6 mil com ROAS de 4,4x, o melhor desde o início da gestão.",
+    "actions": [
+      {
+        "front": "Catálogo",
+        "action": "Fotos novas dos kits e preço com frete grátis acima de R$ 150.",
+        "result": "Kit de suculentas virou o produto mais vendido."
+      }
+    ],
+    "next_steps": ["Preparar campanha de Natal a partir de 1º de dezembro."]
+  }
+}

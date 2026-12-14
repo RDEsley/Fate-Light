@@ -1,0 +1,299 @@
+import type { Metadata, Route } from "next";
+import Link from "next/link";
+
+import { AccountShell } from "@/app/_components/account-shell";
+import { AllClearArt } from "@/components/ui/all-clear-art";
+import { FormPanel } from "@/components/ui/form-panel";
+import { Icon } from "@/components/ui/icon";
+import { RecordCell, RecordList, RecordRow } from "@/components/ui/record-row";
+import { SearchClearField } from "@/components/ui/search-clear-field";
+import { StatusToast } from "@/components/ui/toaster";
+import { getAttentionItems } from "@/features/alerts/attention";
+import { alertDeadline } from "@/features/alerts/board";
+import { formatDatePtBr, isoDateInTimeZone } from "@/features/mvp/format";
+import { parsePeriodToken, recentMonthOptions } from "@/features/reports/forms";
+import {
+  periodFor,
+  periodLabel,
+  periodTitle,
+  type ReportPeriodKind,
+} from "@/features/reports/periods";
+import { reportStatusInfo, reportStatuses, toReportStatus } from "@/features/reports/status";
+import { foldSearchText } from "@/features/search/list-query";
+import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
+
+import { ImportPanel } from "./import-panel";
+import { NewReportForm } from "./new-report-form";
+
+export const metadata: Metadata = { title: "Relatórios" };
+
+const columns = "minmax(0, 1fr) 11rem 7.5rem 7rem 0 6.5rem 1rem";
+const columnLabels = ["Cliente", "Período", "Envio", "Situação", "", "", ""];
+
+const statusMessages: Record<string, { message: string; tone: "error" | "success" | "warning" }> = {
+  "create-error": { message: "Não foi possível criar o relatório.", tone: "error" },
+  deleted: { message: "Relatório excluído.", tone: "success" },
+  invalid: { message: "Escolha o cliente e o período do relatório.", tone: "error" },
+};
+
+export default async function ReportsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    cliente?: string;
+    periodo?: string;
+    q?: string;
+    situacao?: string;
+    status?: string;
+  }>;
+}) {
+  const [query, context] = await Promise.all([searchParams, requireWorkspaceContext()]);
+  const today = isoDateInTimeZone(context.workspaceTimezone);
+  const statusFilter = reportStatuses.find((status) => status === query.situacao) ?? null;
+  const search = foldSearchText(query.q ?? "").trim();
+
+  const [attention, { data: reportRows, error }, { data: clientRows }] = await Promise.all([
+    getAttentionItems(context),
+    context.supabase
+      .from("client_reports")
+      .select(
+        "id, client_id, period_kind, period_start, period_end, status, sent_on, clients(name)",
+      )
+      .eq("workspace_id", context.workspaceId)
+      .order("period_start", { ascending: false })
+      .limit(200),
+    context.supabase
+      .from("clients")
+      .select("id, name, trade_name, commercial_status")
+      .eq("workspace_id", context.workspaceId)
+      .is("archived_at", null)
+      .order("name"),
+  ]);
+
+  const pending = attention.items.filter((item) => item.source === "report");
+  const reports = (reportRows ?? []).filter(
+    (report) =>
+      (!statusFilter || report.status === statusFilter) &&
+      (!search || foldSearchText(report.clients?.name ?? "").includes(search)),
+  );
+  const counts = Object.fromEntries(
+    reportStatuses.map((status) => [
+      status,
+      (reportRows ?? []).filter((report) => report.status === status).length,
+    ]),
+  );
+
+  const requested = parsePeriodToken(query.periodo);
+  const monthOptions = recentMonthOptions(today).map((start) => ({
+    label: periodLabel(periodFor("month", start)),
+    value: `month.${start}`,
+  }));
+  const periodOptions =
+    requested &&
+    !monthOptions.some((option) => option.value === `${requested.kind}.${requested.start}`)
+      ? [
+          {
+            label: periodLabel(periodFor(requested.kind, requested.start)),
+            value: `${requested.kind}.${requested.start}`,
+          },
+          ...monthOptions,
+        ]
+      : monthOptions;
+  const feedback = query.status ? statusMessages[query.status] : undefined;
+  const filterHref = (status: string | null) => {
+    const parameters = new URLSearchParams();
+    if (status) parameters.set("situacao", status);
+    if (query.q) parameters.set("q", query.q);
+    const text = parameters.toString();
+    return (text ? `/relatorios?${text}` : "/relatorios") as Route;
+  };
+
+  return (
+    <AccountShell
+      description="Relatórios mensais dos clientes: números, textos, PDF e o lembrete de envio."
+      title="Relatórios"
+    >
+      {feedback ? <StatusToast message={feedback.message} tone={feedback.tone} /> : null}
+
+      <section aria-labelledby="pending-reports" className="panel-card">
+        <div className="section-heading">
+          <span className="section-heading__icon bg-warning-soft text-warning">
+            <Icon name="bell" />
+          </span>
+          <div>
+            <h2 id="pending-reports">A enviar</h2>
+            <p>Calculado pela configuração de cada cliente. Some quando o relatório é enviado.</p>
+          </div>
+        </div>
+        {pending.length ? (
+          <ul className="report-pending mt-4">
+            {pending.map((item) => {
+              const deadline = alertDeadline(item.date, today);
+              return (
+                <li key={item.id}>
+                  <Link className="report-pending__link" href={item.href}>
+                    <span>
+                      <strong>{item.subject}</strong>
+                      <span className="text-muted block text-xs">{item.meta}</span>
+                    </span>
+                    <span className="report-pending__deadline" data-tone={deadline.tone}>
+                      {deadline.label}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <div className="mt-3 flex items-center gap-3">
+            <span aria-hidden="true" className="w-16 shrink-0">
+              <AllClearArt />
+            </span>
+            <p className="text-muted text-sm">
+              Nenhum relatório a enviar agora. Ligue o lembrete na página de resultados de cada
+              cliente.
+            </p>
+          </div>
+        )}
+      </section>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <FormPanel
+          defaultOpen={Boolean(query.cliente || requested)}
+          description="Abre o rascunho do mês escolhido"
+          id="novo-relatorio"
+          title="Novo relatório"
+        >
+          <NewReportForm
+            clients={(clientRows ?? []).map((client) => ({
+              id: client.id,
+              name: client.name,
+              status: client.commercial_status,
+              tradeName: client.trade_name,
+            }))}
+            defaultClientId={query.cliente}
+            defaultPeriod={
+              requested ? `${requested.kind}.${requested.start}` : (monthOptions[0]?.value ?? "")
+            }
+            periods={periodOptions}
+          />
+        </FormPanel>
+        <FormPanel
+          description="Números de vários meses e os textos, com prévia antes de gravar"
+          icon="upload"
+          id="importar-relatorio"
+          title="Importar arquivo do relatório"
+          tone="violet"
+        >
+          <ImportPanel />
+        </FormPanel>
+      </div>
+
+      <section aria-labelledby="report-list" className="mt-4">
+        <h2 className="mb-3 text-lg font-black" id="report-list">
+          Todos os relatórios
+        </h2>
+        <form className="panel-card mb-4 grid gap-3 p-3! sm:grid-cols-[1fr_auto]" method="get">
+          {statusFilter ? <input name="situacao" type="hidden" value={statusFilter} /> : null}
+          <label className="relative text-sm font-semibold">
+            <span className="sr-only">Buscar relatórios por cliente</span>
+            <Icon
+              className="text-muted pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+              name="search"
+            />
+            <SearchClearField
+              aria-label="Buscar relatórios por cliente"
+              className="min-h-11 w-full rounded-xl pr-4 pl-9 text-sm"
+              defaultValue={query.q ?? ""}
+              placeholder="Nome do cliente"
+            />
+          </label>
+          <button className="button button--primary" type="submit">
+            Filtrar
+          </button>
+          <div className="client-filter-pills sm:col-span-2">
+            <a aria-current={statusFilter ? undefined : "page"} href={filterHref(null)}>
+              Todos ({reportRows?.length ?? 0})
+            </a>
+            {reportStatuses.map((status) => (
+              <a
+                aria-current={statusFilter === status ? "page" : undefined}
+                href={filterHref(status)}
+                key={status}
+              >
+                {reportStatusInfo[status].plural} ({counts[status]})
+              </a>
+            ))}
+          </div>
+        </form>
+
+        {error ? (
+          <p className="helper-note" role="status">
+            <Icon className="size-4" name="info" />
+            Não foi possível carregar os relatórios agora. Recarregue a página em instantes.
+          </p>
+        ) : reports.length ? (
+          <RecordList columns={columns} head={columnLabels}>
+            {reports.map((report) => {
+              const status = toReportStatus(report.status);
+              const info = reportStatusInfo[status];
+              const period = {
+                end: report.period_end,
+                kind: report.period_kind as ReportPeriodKind,
+                start: report.period_start,
+              };
+              return (
+                <RecordRow
+                  cells={
+                    <>
+                      <RecordCell label="Período">
+                        <span>{periodTitle(period)}</span>
+                      </RecordCell>
+                      <RecordCell label="Envio">
+                        {report.sent_on ? formatDatePtBr(report.sent_on) : "—"}
+                      </RecordCell>
+                    </>
+                  }
+                  key={report.id}
+                  quickAction={
+                    <Link
+                      aria-label={`Abrir o relatório de ${periodLabel(period)} de ${report.clients?.name ?? "cliente"}`}
+                      className="button button--secondary button--small"
+                      href={`/relatorios/${report.id}` as Route}
+                    >
+                      Abrir
+                    </Link>
+                  }
+                  status={<span className={info.className}>{info.label}</span>}
+                  title={report.clients?.name ?? "Cliente"}
+                  tone={info.tone}
+                >
+                  <div className="flex flex-wrap gap-2">
+                    <Link
+                      className="button button--secondary button--small"
+                      href={`/relatorios/${report.id}/imprimir` as Route}
+                    >
+                      <Icon className="size-4" name="file" /> Versão para PDF
+                    </Link>
+                    <Link
+                      className="button button--secondary button--small"
+                      href={`/clientes/${report.client_id}/relatorios` as Route}
+                    >
+                      <Icon className="size-4" name="dashboard" /> Resultados do cliente
+                    </Link>
+                  </div>
+                </RecordRow>
+              );
+            })}
+          </RecordList>
+        ) : (
+          <p className="text-muted text-sm">
+            {statusFilter || search
+              ? "Nenhum relatório com esse filtro."
+              : "Nenhum relatório ainda. Importe o arquivo do mês ou abra um rascunho acima."}
+          </p>
+        )}
+      </section>
+    </AccountShell>
+  );
+}

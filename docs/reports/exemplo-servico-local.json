@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "client_key": "dedetizadora-sao-joao",
+  "template": "local_service",
+  "currency": "BRL",
+  "baseline": {
+    "start": "2026-05-01",
+    "end": "2026-07-31",
+    "spend": 3600,
+    "clicks": 2400,
+    "impressions": 81000,
+    "conversions": 54
+  },
+  "periods": [
+    {
+      "kind": "month",
+      "start": "2026-09-01",
+      "spend": 1450.0,
+      "impressions": 48200,
+      "clicks": 1710,
+      "conversions": 38
+    },
+    {
+      "kind": "month",
+      "start": "2026-10-01",
+      "spend": 1500.0,
+      "impressions": 51900,
+      "clicks": 1880,
+      "conversions": 44
+    },
+    {
+      "kind": "month",
+      "start": "2026-11-01",
+      "spend": "1520.50",
+      "impressions": 53400,
+      "clicks": 1960,
+      "conversions": 51,
+      "channels": [
+        { "label": "WhatsApp", "value": 31 },
+        { "label": "Ligações", "value": 14 },
+        { "label": "Formulário do site", "value": 6 }
+      ],
+      "top_services": [
+        { "label": "Dedetização residencial", "conversions": 27, "spend": 780 },
+        { "label": "Descupinização", "conversions": 15, "spend": 460 },
+        { "label": "Limpeza de caixa d'água", "conversions": 9, "spend": 280.5 }
+      ],
+      "top_regions": [
+        { "label": "Zona Sul", "conversions": 22 },
+        { "label": "Centro", "conversions": 17 },
+        { "label": "Zona Leste", "conversions": 12 }
+      ]
+    }
+  ],
+  "report": {
+    "period": { "kind": "month", "start": "2026-11-01" },
+    "highlight": "Melhor mês desde o início: 51 contatos, com custo por contato 17% menor que em outubro.",
+    "actions": [
+      {
+        "front": "Anúncios",
+        "action": "Campanha separada para descupinização, com palavras de urgência.",
+        "result": "15 contatos no primeiro mês da campanha."
+      },
+      {
+        "front": "Site",
+        "action": "Botão de WhatsApp fixo nas páginas de serviço.",
+        "result": "WhatsApp passou a 61% dos contatos."
+      }
+    ],
+    "next_steps": [
+      "Ampliar a verba da Zona Sul nos fins de semana.",
+      "Testar anúncio de limpeza de caixa d'água para condomínios."
+    ]
+  }
+}

@@ -9079,3 +9079,560 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
     animation: none;
   }
 }
+
+/* Relatórios de clientes: cartões, evolução, origem dos resultados, ações e a folha A4. */
+.entity-chip--positive {
+  border-color: color-mix(in srgb, var(--positive) 26%, transparent);
+  background: var(--positive-soft);
+  color: var(--positive);
+}
+
+.report-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  gap: 0.75rem;
+}
+
+.report-card {
+  display: grid;
+  gap: 0.2rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--surface-raised);
+  padding: 0.85rem 1rem;
+}
+
+.report-card__label {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.report-card__value {
+  color: var(--foreground);
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.report-card__change {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.report-card__change[data-tone="positive"] {
+  color: var(--positive);
+}
+
+.report-card__change[data-tone="negative"] {
+  color: var(--negative);
+}
+
+.report-card__against {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.report-chart {
+  display: grid;
+  grid-template-columns: repeat(var(--report-chart-columns, 1), minmax(2.25rem, 1fr));
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+
+.report-chart__month {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  text-align: center;
+}
+
+.report-chart__value {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 850;
+}
+
+.report-chart__track {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 9rem;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.report-chart__bar {
+  width: min(100%, 2.25rem);
+  min-height: 2px;
+  border-radius: 0.5rem 0.5rem 0 0;
+  background: color-mix(in srgb, var(--brand) 55%, var(--surface));
+}
+
+.report-chart__bar[data-best] {
+  background: var(--brand);
+}
+
+.report-chart__baseline {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 2px dashed var(--violet);
+}
+
+.report-chart__label {
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.report-chart__cost {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-shares {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+}
+
+.report-share ul {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.report-share li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.15rem 0.75rem;
+  font-size: 0.8rem;
+}
+
+.report-share__title {
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 850;
+}
+
+.report-share__label {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.report-share__value {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.report-share__track {
+  grid-column: 1 / -1;
+  height: 0.4rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #eef1ec;
+}
+
+.report-share__bar {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand);
+}
+
+.report-timeline {
+  display: grid;
+  gap: 1rem;
+}
+
+.report-timeline__period {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.report-timeline__title {
+  font-size: 0.85rem;
+  font-weight: 850;
+}
+
+.report-actions {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.report-action {
+  display: grid;
+  gap: 0.15rem;
+  border-left: 3px solid var(--brand);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--surface-raised);
+  padding: 0.5rem 0.75rem;
+}
+
+.report-action__front {
+  color: var(--violet);
+  font-size: 0.7rem;
+  font-weight: 850;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.report-action__text {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.report-action__result {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.report-suggestions {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.report-suggestion {
+  display: flex;
+  gap: 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--violet) 20%, transparent);
+  border-radius: var(--radius-xl);
+  background: var(--violet-soft);
+  padding: 0.65rem 0.85rem;
+  color: var(--foreground);
+  font-size: 0.85rem;
+}
+
+.report-suggestion > .icon,
+.report-suggestion > svg {
+  margin-top: 0.15rem;
+  color: var(--violet);
+}
+
+.report-suggestion[data-tone="positive"] {
+  border-color: color-mix(in srgb, var(--positive) 22%, transparent);
+  background: var(--positive-soft);
+}
+
+.report-suggestion[data-tone="positive"] > svg {
+  color: var(--positive);
+}
+
+.report-suggestion[data-tone="warning"] {
+  border-color: color-mix(in srgb, var(--warning) 26%, transparent);
+  background: var(--warning-soft);
+}
+
+.report-suggestion[data-tone="warning"] > svg {
+  color: var(--warning);
+}
+
+.report-pending {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.report-pending__link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--surface-raised);
+  padding: 0.6rem 0.85rem;
+  color: var(--foreground);
+  text-decoration: none;
+  transition: border-color 160ms ease;
+}
+
+.report-pending__link:hover {
+  border-color: var(--brand);
+}
+
+.report-pending__link:hover strong {
+  color: var(--brand-strong);
+  text-decoration: underline;
+}
+
+.report-pending__deadline {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 850;
+}
+
+.report-pending__deadline[data-tone="danger"] {
+  color: var(--negative);
+}
+
+.report-pending__deadline[data-tone="warning"] {
+  color: var(--warning);
+}
+
+.report-documents {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.report-documents li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  padding-block: 0.45rem;
+  font-size: 0.85rem;
+}
+
+.report-documents li:last-child {
+  border-bottom: 0;
+}
+
+.report-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
+.report-status__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
+.report-status__done {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--positive);
+  font-weight: 800;
+}
+
+.report-action-editor {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.report-action-editor__row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--surface-raised);
+  padding: 0.75rem;
+}
+
+@media (min-width: 48rem) {
+  .report-action-editor__row {
+    grid-template-columns: minmax(0, 10rem) minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: end;
+  }
+}
+
+.report-action-editor__remove {
+  justify-self: end;
+}
+
+.report-import-preview {
+  display: grid;
+  gap: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--surface-raised);
+  padding: 0.85rem 1rem;
+}
+
+.report-import-preview__periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+/* Folha do relatório. Na tela fica centrada sobre o fundo; na impressão cada .report-page vira
+   uma página A4 inteira, sem margens do navegador. */
+.report-print {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  min-height: 100vh;
+  background: var(--canvas);
+  padding: 1.25rem var(--frame-gutter) 3rem;
+}
+
+.report-print__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  width: min(100%, 210mm);
+}
+
+.report-print__toolbar p {
+  flex: 1 1 16rem;
+}
+
+.report-sheet {
+  display: grid;
+  gap: 1.25rem;
+  width: min(100%, 210mm);
+}
+
+.report-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  min-height: 297mm;
+  border-radius: var(--radius-2xl);
+  background: #ffffff;
+  box-shadow: var(--shadow-panel);
+  padding: 14mm 15mm;
+  color: var(--ink);
+}
+
+.report-sheet__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 2px solid var(--brand);
+  padding-bottom: 0.6rem;
+}
+
+.report-sheet__eyebrow {
+  color: var(--brand-strong);
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.report-sheet__client {
+  font-size: 1.1rem;
+  font-weight: 900;
+}
+
+.report-sheet__period {
+  display: grid;
+  justify-items: end;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.report-sheet__title {
+  font-size: 1.6rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.report-sheet__highlight {
+  border-radius: var(--radius-xl);
+  background: var(--brand-soft);
+  padding: 0.85rem 1rem;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.report-sheet__heading {
+  font-size: 1rem;
+  font-weight: 900;
+}
+
+.report-sheet__heading span {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.report-sheet__note {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.report-sheet__footer {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  padding-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.report-steps {
+  display: grid;
+  gap: 0.4rem;
+  padding-left: 1.2rem;
+  list-style: decimal;
+  font-size: 0.9rem;
+}
+
+@page {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff;
+  }
+
+  .report-print {
+    display: block;
+    min-height: 0;
+    background: #ffffff;
+    padding: 0;
+  }
+
+  .report-print__toolbar,
+  .accessibility-widget,
+  .accessibility-widget--toolbar,
+  .toast-viewport,
+  #portal-root {
+    display: none !important;
+  }
+
+  .report-sheet {
+    display: block;
+    width: 210mm;
+  }
+
+  .report-page {
+    height: 297mm;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 0;
+    box-shadow: none;
+    break-after: page;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .report-page:last-child {
+    break-after: auto;
+  }
+
+  .report-chart {
+    overflow: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .report-pending__link,
+  .report-share__bar,
+  .report-chart__bar {
+    transition: none;
+  }
+}

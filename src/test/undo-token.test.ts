@@ -5,6 +5,7 @@ const id = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 describe("token de desfazer", () => {
   it("ida e volta com e sem informação extra", () => {
     expect(parseUndoToken(undoToken("domain", id))).toEqual({ id, kind: "domain" });
+    expect(parseUndoToken(undoToken("report", id))).toEqual({ id, kind: "report" });
     expect(parseUndoToken(undoToken("client", id, "active"))).toEqual({
       extra: "active",
       id,

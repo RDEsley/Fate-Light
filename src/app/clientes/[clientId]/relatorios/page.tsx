@@ -1,0 +1,348 @@
+import type { Metadata, Route } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { z } from "zod";
+
+import { AccountShell } from "@/app/_components/account-shell";
+import { ActionsTimeline } from "@/app/relatorios/_components/actions-timeline";
+import { EvolutionChart } from "@/app/relatorios/_components/evolution-chart";
+import { MetricCards } from "@/app/relatorios/_components/metric-cards";
+import { ResultSources } from "@/app/relatorios/_components/result-sources";
+import { SuggestionList } from "@/app/relatorios/_components/suggestion-list";
+import { FormPanel } from "@/components/ui/form-panel";
+import { Icon } from "@/components/ui/icon";
+import { StatusToast } from "@/components/ui/toaster";
+import { preloadAttentionItems } from "@/features/alerts/attention";
+import { alertDeadline } from "@/features/alerts/board";
+import { formatDatePtBr, isoDateInTimeZone } from "@/features/mvp/format";
+import { suggestReportKey } from "@/features/reports/forms";
+import { loadClientReportContext } from "@/features/reports/load";
+import {
+  monthPeriod,
+  periodLabel,
+  periodTitle,
+  type ReportPeriodKind,
+} from "@/features/reports/periods";
+import {
+  allServicesPaused,
+  describeReminder,
+  dueReportReminders,
+  type ReminderAnchor,
+  type ReminderFrequency,
+} from "@/features/reports/reminder";
+import { readActions, type ReportTemplate } from "@/features/reports/schema";
+import { reportStatusInfo, toReportStatus } from "@/features/reports/status";
+import { buildReportView } from "@/features/reports/view";
+import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
+
+import { MetricsNoteForm } from "./metrics-note-form";
+import { ReportSettingsForm } from "./report-settings-form";
+
+export const metadata: Metadata = { title: "Resultados do cliente" };
+
+const statusMessages: Record<string, { message: string; tone: "success" }> = {
+  imported: { message: "Arquivo importado. O painel já mostra os números novos.", tone: "success" },
+  "settings-saved": { message: "Configuração de relatórios salva.", tone: "success" },
+};
+
+function positive(value: number | string | null | undefined) {
+  const number = Number(value);
+  return value !== null && value !== undefined && Number.isFinite(number) && number > 0
+    ? number
+    : null;
+}
+
+export default async function ClientResultsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ clientId: string }>;
+  searchParams: Promise<{ status?: string }>;
+}) {
+  const [{ clientId: raw }, query, context] = await Promise.all([
+    params,
+    searchParams,
+    requireWorkspaceContext(),
+  ]);
+  preloadAttentionItems(context);
+  const clientId = z.string().uuid().safeParse(raw);
+  if (!clientId.success) notFound();
+  const data = await loadClientReportContext(context, clientId.data);
+  if (!data.client) notFound();
+  const { client, settings } = data;
+  const today = isoDateInTimeZone(context.workspaceTimezone);
+  const template: ReportTemplate =
+    settings?.template === "ecommerce" ? "ecommerce" : "local_service";
+  const targets = {
+    costPerResult: positive(settings?.target_cost_per_result),
+    roas: positive(settings?.target_roas),
+  };
+  const months = data.metrics.filter((row) => row.period_kind === "month");
+  const latest = months.at(-1) ?? null;
+  const view = latest
+    ? buildReportView({
+        managementStart: data.managementStart,
+        metrics: data.metrics,
+        period: monthPeriod(latest.period_start),
+        targets,
+        template,
+      })
+    : null;
+  const hasRecurringBilling = Boolean(data.billing.billingDay || data.billing.dueDates.length);
+  const reminderSettings = {
+    activeFrom: settings?.reminder_active_from ?? null,
+    anchor: (settings?.reminder_anchor ?? "billing") as ReminderAnchor,
+    dayOfMonth: settings?.reminder_day_of_month ?? null,
+    frequency: (settings?.reminder_frequency ?? "off") as ReminderFrequency,
+    leadDays: settings?.reminder_lead_days ?? 1,
+    weekday: settings?.reminder_weekday ?? null,
+  };
+  const reminderKind = reminderSettings.frequency === "weekly" ? "week" : "month";
+  const sentStarts = new Set(
+    data.reports
+      .filter((report) => report.status === "sent" && report.period_kind === reminderKind)
+      .map((report) => report.period_start),
+  );
+  const due = dueReportReminders(reminderSettings, data.billing, today, sentStarts);
+  const archivedOrInactive =
+    Boolean(client.archived_at) ||
+    client.commercial_status !== "active" ||
+    allServicesPaused(data.services);
+  const feedback = query.status ? statusMessages[query.status] : undefined;
+
+  return (
+    <AccountShell
+      actions={
+        <Link
+          className="button button--primary"
+          href={`/relatorios?cliente=${client.id}#novo-relatorio` as Route}
+        >
+          <Icon className="size-4" name="plus" /> Novo relatório
+        </Link>
+      }
+      description="Evolução desde o início da gestão, relatórios enviados e o lembrete de envio."
+      title={`Resultados de ${client.name}`}
+    >
+      {feedback ? <StatusToast message={feedback.message} tone={feedback.tone} /> : null}
+      <nav aria-label="Caminho" className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+        <Link className="client-detail-link" href={`/clientes/${client.id}` as Route}>
+          {client.name}
+        </Link>
+        <Icon className="size-3.5" name="chevron-right" />
+        <span>Resultados e relatórios</span>
+      </nav>
+
+      {data.unavailable ? (
+        <p className="helper-note mb-4" role="status">
+          <Icon className="size-4" name="info" />
+          Não foi possível carregar os relatórios agora. Recarregue a página em instantes.
+        </p>
+      ) : null}
+
+      <FormPanel
+        className="mb-4"
+        defaultOpen={!settings}
+        description={
+          settings
+            ? `Código ${settings.report_key} · ${describeReminder(reminderSettings, data.billing)}`
+            : "Defina o código de importação e ligue o lembrete de envio"
+        }
+        icon="settings"
+        id="configuracao-relatorios"
+        title="Configuração de relatórios"
+        tone="violet"
+      >
+        {archivedOrInactive ? (
+          <p className="helper-note mb-4" role="status">
+            <Icon className="size-4" name="info" />
+            Cliente fora do status ativo, arquivado ou com os serviços pausados não gera lembrete de
+            envio.
+          </p>
+        ) : null}
+        <ReportSettingsForm
+          clientId={client.id}
+          defaultStart={settings?.management_started_on ? null : data.managementStart}
+          hasRecurringBilling={hasRecurringBilling}
+          reminderSummary={describeReminder(reminderSettings, data.billing)}
+          values={{
+            anchor: reminderSettings.anchor,
+            dayOfMonth: reminderSettings.dayOfMonth,
+            frequency: reminderSettings.frequency,
+            leadDays: reminderSettings.leadDays,
+            managementStartedOn: settings?.management_started_on ?? null,
+            reportKey: settings?.report_key ?? suggestReportKey(client.name),
+            targetCostPerResult: settings?.target_cost_per_result ?? null,
+            targetRoas: settings?.target_roas ?? null,
+            template,
+            weekday: reminderSettings.weekday,
+          }}
+        />
+      </FormPanel>
+
+      {due.length && !archivedOrInactive ? (
+        <section aria-label="Relatórios a enviar" className="panel-card mb-4">
+          <ul className="report-pending">
+            {due.map((reminder) => {
+              const existing = data.reports.find(
+                (report) =>
+                  report.period_kind === reminder.period.kind &&
+                  report.period_start === reminder.period.start,
+              );
+              return (
+                <li key={reminder.period.start}>
+                  <Link
+                    className="report-pending__link"
+                    href={
+                      (existing
+                        ? `/relatorios/${existing.id}`
+                        : `/relatorios?cliente=${client.id}&periodo=${reminder.period.kind}.${reminder.period.start}#novo-relatorio`) as Route
+                    }
+                  >
+                    <span>
+                      <strong>Relatório de {periodLabel(reminder.period)}</strong>
+                      <span className="text-muted block text-xs">
+                        {existing ? "Rascunho iniciado" : "Ainda não criado"} · enviar até{" "}
+                        {formatDatePtBr(reminder.sendOn)}
+                        {reminder.usedFallback ? " · dia fixo (sem cobrança recorrente)" : ""}
+                      </span>
+                    </span>
+                    <span
+                      className="report-pending__deadline"
+                      data-tone={alertDeadline(reminder.sendOn, today).tone}
+                    >
+                      {alertDeadline(reminder.sendOn, today).label}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
+      {view && latest ? (
+        <>
+          <section aria-labelledby="latest-month" className="panel-card">
+            <div className="section-heading mb-4">
+              <span className="section-heading__icon bg-brand-soft text-brand-strong">
+                <Icon name="dashboard" />
+              </span>
+              <div>
+                <h2 id="latest-month">{periodTitle(monthPeriod(latest.period_start))}</h2>
+                <p>Último mês com números, comparado com o anterior e com o começo.</p>
+              </div>
+            </div>
+            <MetricCards
+              comparisons={view.comparisons}
+              current={view.current}
+              template={template}
+            />
+          </section>
+
+          <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+            <section aria-labelledby="evolution" className="panel-card">
+              <h2 className="font-black" id="evolution">
+                Evolução desde o início da gestão
+              </h2>
+              <p className="text-muted mb-4 text-sm">
+                {data.managementStart
+                  ? `Gestão desde ${formatDatePtBr(data.managementStart)}.`
+                  : "Defina o início da gestão na configuração."}
+              </p>
+              <EvolutionChart
+                baseline={view.baseline}
+                headingId="evolution"
+                series={view.evolution}
+                template={template}
+              />
+            </section>
+            <aside aria-labelledby="client-suggestions" className="panel-card">
+              <h2 className="font-black" id="client-suggestions">
+                O que chama atenção
+              </h2>
+              <SuggestionList suggestions={view.suggestions} />
+            </aside>
+          </div>
+
+          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            <section aria-labelledby="sources" className="panel-card">
+              <h2 className="mb-3 font-black" id="sources">
+                Onde estão os resultados
+              </h2>
+              <ResultSources breakdowns={view.breakdowns} template={template} />
+            </section>
+            <section aria-labelledby="month-note" className="panel-card">
+              <h2 className="font-black" id="month-note">
+                Anotação interna
+              </h2>
+              <p className="text-muted mb-3 text-sm">Não aparece no relatório nem no PDF.</p>
+              <MetricsNoteForm
+                label={`O que mudou no negócio em ${periodLabel(monthPeriod(latest.period_start))}`}
+                metricsId={latest.id}
+                note={latest.internal_note}
+              />
+            </section>
+          </div>
+        </>
+      ) : (
+        <section className="panel-card">
+          <p className="text-muted text-sm">
+            Ainda não há números deste cliente. Defina o código acima e importe o arquivo do
+            relatório em{" "}
+            <Link className="client-detail-link" href="/relatorios#importar-relatorio">
+              Relatórios
+            </Link>
+            .
+          </p>
+        </section>
+      )}
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <section aria-labelledby="timeline" className="panel-card">
+          <h2 className="mb-3 font-black" id="timeline">
+            Ações e resultados
+          </h2>
+          <ActionsTimeline
+            entries={data.reports.map((report) => ({
+              actions: readActions(report.actions),
+              end: report.period_end,
+              kind: report.period_kind as ReportPeriodKind,
+              start: report.period_start,
+            }))}
+          />
+        </section>
+        <section aria-labelledby="client-reports" className="panel-card">
+          <h2 className="mb-3 font-black" id="client-reports">
+            Relatórios
+          </h2>
+          {data.reports.length ? (
+            <ul className="report-documents">
+              {data.reports.map((report) => {
+                const info = reportStatusInfo[toReportStatus(report.status)];
+                return (
+                  <li key={report.id}>
+                    <Link className="client-detail-link" href={`/relatorios/${report.id}` as Route}>
+                      {periodTitle({
+                        end: report.period_end,
+                        kind: report.period_kind as ReportPeriodKind,
+                        start: report.period_start,
+                      })}
+                    </Link>
+                    <span className="flex items-center gap-2">
+                      {report.sent_on ? (
+                        <span className="text-muted text-xs">{formatDatePtBr(report.sent_on)}</span>
+                      ) : null}
+                      <span className={info.className}>{info.label}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="text-muted text-sm">Nenhum relatório deste cliente ainda.</p>
+          )}
+        </section>
+      </div>
+    </AccountShell>
+  );
+}

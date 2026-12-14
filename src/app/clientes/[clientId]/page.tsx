@@ -38,6 +38,7 @@ import { ChargeForm } from "./charge-form";
 import { ClientChargeHistory } from "./client-charge-history";
 import { ClientContactsSection } from "./contacts-section";
 import { ClientContractsSection } from "./contracts-section";
+import { ClientReportsCard } from "./reports-card";
 import { ClientWhatsAppCard } from "./whatsapp-card";
 import { ConsolidateClientPanel } from "./consolidate-client-panel";
 import { TransferClientPanel } from "./transfer-client-panel";
@@ -350,6 +351,7 @@ export default async function ClientDetailsPage({
     clientAlerts?.length ? { id: "lembretes", label: "Lembretes" } : null,
     { id: "contatos", label: "Contatos" },
     { id: "contratos", label: "Contratos" },
+    { id: "relatorios", label: "Relatórios" },
   ].filter((link) => link !== null);
 
   return (
@@ -1070,6 +1072,8 @@ export default async function ClientDetailsPage({
         today={today}
         unavailable={Boolean(contractsError)}
       />
+
+      <ClientReportsCard clientId={client.id} context={context} />
 
       {archived ? null : (
         <ClientWhatsAppCard

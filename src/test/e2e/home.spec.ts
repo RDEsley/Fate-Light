@@ -85,6 +85,7 @@ for (const protectedRoute of [
   "/despesas/exportar.csv",
   "/despesas/exportar.xlsx",
   "/dominios",
+  "/relatorios",
   "/alertas",
   "/historico",
   "/importar",

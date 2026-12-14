@@ -39,6 +39,7 @@ test.describe("modo visitante", () => {
       ["/servicos", "Gestão de redes sociais"],
       ["/despesas", "Hospedagem dos sites"],
       ["/dominios", "paodourado.example"],
+      ["/relatorios", "Padaria Pão Dourado"],
       ["/alertas", "Enviar relatório trimestral"],
       ["/historico", "Cliente criado: Loja Verde Folha"],
       ["/perfil", "visitante@example.com"],

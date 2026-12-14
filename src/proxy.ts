@@ -16,6 +16,7 @@ const protectedPrefixes = [
   "/despesas",
   "/dominios",
   "/alertas",
+  "/relatorios",
   "/historico",
   "/importar",
 ] as const;

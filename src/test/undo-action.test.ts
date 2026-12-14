@@ -46,6 +46,19 @@ describe("desfazer pelo aviso", () => {
     expect(calls).toContainEqual(["not", "archived_at", "is", null]);
   });
 
+  it("volta o relatório enviado para revisado, só se ainda estiver enviado", async () => {
+    const { builder, calls } = chain({ data: { client_id: id }, error: null });
+    const from = vi.fn(() => builder);
+    mocks.context.mockResolvedValue({ guest: false, supabase: { from }, workspaceId });
+
+    await expect(undoChange(`report.${id}`)).resolves.toEqual({ ok: true });
+    expect(from).toHaveBeenCalledWith("client_reports");
+    expect(calls).toContainEqual(["update", { sent_on: null, status: "reviewed" }]);
+    expect(calls).toContainEqual(["eq", "workspace_id", workspaceId]);
+    expect(calls).toContainEqual(["eq", "status", "sent"]);
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/alertas");
+  });
+
   it("recusa token inválido, modo visitante e registro que já mudou", async () => {
     await expect(undoChange("charge.123")).resolves.toMatchObject({ ok: false });
 

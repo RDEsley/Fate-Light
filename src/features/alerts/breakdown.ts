@@ -25,7 +25,9 @@ export function attentionBreakdown(snapshot: AttentionSnapshot, today: string) {
   let late = 0;
   let courtesy = 0;
   for (const item of snapshot.items) {
-    if (item.source === "manual" || item.source === "adjustment") continue;
+    if (item.source === "manual" || item.source === "adjustment" || item.source === "report") {
+      continue;
+    }
     // Sem data prevista não atrasa nem vence: conta como "outro aviso".
     if (item.undated || isCourtesyCharge(item)) courtesy += 1;
     else if (item.date < today) late += 1;

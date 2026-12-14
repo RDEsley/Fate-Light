@@ -12,6 +12,7 @@ export const undoKinds = [
   "contract",
   "domain",
   "entity",
+  "report",
 ] as const;
 
 export type UndoKind = (typeof undoKinds)[number];

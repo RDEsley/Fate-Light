@@ -91,6 +91,7 @@ export const alertSources: Record<AlertSource, { label: string; open: string; pl
   domain: { label: "Domínio", open: "Abrir domínio", plural: "Domínios" },
   expense: { label: "Despesa", open: "Abrir despesa", plural: "Despesas" },
   manual: { label: "Lembrete", open: "", plural: "Lembretes" },
+  report: { label: "Relatório", open: "Abrir relatório", plural: "Relatórios" },
 };
 
 /** Ordem fixa dos tipos nos filtros, independente do que chegou primeiro. */
@@ -99,6 +100,7 @@ export const alertSourceOrder: AlertSource[] = [
   "expense",
   "domain",
   "adjustment",
+  "report",
   "manual",
 ];
 

@@ -26,6 +26,10 @@ describe("demo dataset", () => {
     expect(data.expenses.some((expense) => expense.status === "paid")).toBe(true);
     expect(data.domains.some((domain) => domain.expires_on < today)).toBe(true);
     expect(data.manual_alerts).not.toHaveLength(0);
+    // Relatórios: um enviado e um rascunho pendente, com lembrete ligado.
+    expect(data.client_reports.map((report) => report.status).sort()).toEqual(["draft", "sent"]);
+    expect(data.client_report_settings.some((row) => row.reminder_frequency !== "off")).toBe(true);
+    expect(data.client_report_metrics.some((row) => row.period_kind === "baseline")).toBe(true);
   });
 
   it("não reaproveita identificadores e mantém tudo no workspace fictício", () => {

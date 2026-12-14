@@ -103,6 +103,23 @@ export async function undoChange(rawToken: string): Promise<UndoResult> {
       revalidatePath("/dashboard");
       return { ok: true };
     }
+    case "report": {
+      // Desfaz "marcar como enviado": volta para revisado e o lembrete do período reaparece.
+      const { data, error } = await supabase
+        .from("client_reports")
+        .update({ sent_on: null, status: "reviewed" })
+        .eq("id", token.id)
+        .eq("workspace_id", workspaceId)
+        .eq("status", "sent")
+        .select("client_id")
+        .maybeSingle();
+      if (error || !data) return failure;
+      revalidatePath("/relatorios");
+      revalidatePath(`/relatorios/${token.id}`);
+      revalidatePath(`/clientes/${data.client_id}`);
+      revalidatePath("/alertas");
+      return { ok: true };
+    }
     case "catalog": {
       const { data, error } = await supabase
         .from("services")

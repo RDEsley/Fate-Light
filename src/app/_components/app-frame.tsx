@@ -30,6 +30,7 @@ const navigation: { href: Route; icon: IconName; label: string }[] = [
   { href: "/cobrancas", icon: "receipt", label: "Cobranças" },
   { href: "/despesas", icon: "wallet", label: "Despesas" },
   { href: "/dominios", icon: "globe", label: "Domínios" },
+  { href: "/relatorios", icon: "file", label: "Relatórios" },
   { href: "/alertas", icon: "bell", label: "Alertas" },
   { href: "/importar", icon: "upload", label: "Importar dados" },
 ];
