@@ -11,6 +11,7 @@ import { Money } from "@/components/ui/money";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { ClientOption } from "@/components/ui/form-controls";
 import { Icon, type IconName } from "@/components/ui/icon";
+import { SearchInput } from "@/components/ui/search-input";
 import { ListPagination } from "@/components/ui/list-pagination";
 import { CollapsibleRecordGroup } from "@/components/ui/collapsible-record-group";
 import { RecordCell, RecordList, RecordRow } from "@/components/ui/record-row";
@@ -206,10 +207,9 @@ export function AlertBoard({
       <label className="panel-card alert-search">
         <span className="sr-only">Buscar alertas</span>
         <Icon className="text-muted size-4 shrink-0" name="search" />
-        <input
+        <SearchInput
           onChange={(event) => filterBy(() => setQuery(event.target.value))}
           placeholder="Buscar por assunto, cliente, valor ou data..."
-          type="search"
           value={query}
         />
       </label>
@@ -325,6 +325,7 @@ function AlertQuickAction({ row }: { row: AlertRow }) {
   if (row.source === "expense" && row.recordId) {
     return (
       <SettleExpenseButton
+        amount={row.amount}
         amountLabel={amountLabel}
         description={row.subject}
         expenseId={row.recordId}

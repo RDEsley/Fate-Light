@@ -1,5 +1,7 @@
 "use client";
 
+import { SearchInput } from "./search-input";
+
 /**
  * Campo de busca das listagens: Enter envia o formulário (GET) e apagar tudo
  * restaura o estado padrão sem precisar clicar em Filtrar.
@@ -18,16 +20,9 @@ export function SearchClearField({
   placeholder: string;
 }) {
   return (
-    <input
+    <SearchInput
       aria-label={ariaLabel}
-      // Busca não é credencial: sem isto o navegador e os gerenciadores de senha preenchiam o
-      // campo com o e-mail da conta (visto em Domínios).
-      autoComplete="off"
       className={className}
-      data-1p-ignore=""
-      data-bwignore=""
-      data-form-type="other"
-      data-lpignore="true"
       defaultValue={defaultValue}
       name={name}
       onInput={(event) => {
@@ -39,7 +34,6 @@ export function SearchClearField({
         }
       }}
       placeholder={placeholder}
-      type="search"
     />
   );
 }
