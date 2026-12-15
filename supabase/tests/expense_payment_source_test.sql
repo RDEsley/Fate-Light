@@ -107,7 +107,7 @@ select results_eq(
     from public.expenses
     where workspace_id = current_setting('test.workspace')::uuid
       and description = 'Internet' and recurrence_sequence = 2$$,
-  $$values (true, 70.00::numeric(12, 2), 'loan'::text, 'João'::text)$$,
+  $$values (false, 70.00::numeric(12, 2), 'loan'::text, 'João'::text)$$,
   'Guarda a divisão, a origem e quem emprestou'
 );
 
@@ -115,8 +115,8 @@ select results_eq(
   $$select paid_by_company, company_paid_amount from public.expenses
     where workspace_id = current_setting('test.workspace')::uuid
       and description = 'Internet' and recurrence_sequence = 3$$,
-  $$values (true, null::numeric(12, 2))$$,
-  'A ocorrência seguinte volta inteira para a conta da empresa, sem divisão'
+  $$values (false, null::numeric(12, 2))$$,
+  'A divisão não muda a marca: a seguinte segue a série (por fora), sem divisão'
 );
 
 select results_eq(
@@ -135,8 +135,8 @@ select results_eq(
     current_setting('test.workspace')::uuid, date '2026-01-01', date '2026-03-31',
     date '2026-03-31', date '2026-04-01', date '2026-04-08', date '2026-05-01'
   )$$,
-  $$values (170::numeric(12, 2))$$,
-  'Painel soma só o que saiu da conta da empresa: 0 + 70 + 100'
+  $$values (70::numeric(12, 2))$$,
+  'Painel soma só o que saiu da conta da empresa: 0 + 70 + 0 (a série segue por fora)'
 );
 
 select throws_ok(

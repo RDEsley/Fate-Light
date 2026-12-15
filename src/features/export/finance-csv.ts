@@ -3,7 +3,7 @@ import { expenseRecurrenceShortLabel } from "@/features/mvp/expense-recurrence";
 import { expenseScopeLabel } from "@/features/mvp/expense-scope";
 import { ownRevenueCents } from "@/features/mvp/schemas";
 
-import { isoDateOfInstant } from "@/features/mvp/format";
+import { formatCurrency, isoDateOfInstant } from "@/features/mvp/format";
 import { persistedToCents } from "@/features/mvp/money";
 
 import { csvCents, csvDate } from "./csv";
@@ -47,6 +47,8 @@ export type ExpenseCsvSource = {
   paid_at: string | null;
   /** Ausente em fontes antigas: vale como saída da conta da empresa (ADR-0037). */
   paid_by_company?: boolean | null;
+  /** Pagamento dividido: parte que saiu da conta da empresa (ADR-0041). */
+  company_paid_amount?: number | string | null;
   payment_method: string | null;
   recurrence_frequency: string | null;
   recurrence_group_id: string | null;
@@ -176,7 +178,12 @@ export function expenseExportRow(expense: ExpenseCsvSource, timeZone: string, to
     text(expense.client_entities?.display_name),
     text(expenseScopeLabel(expense.expense_scope)),
     text(expense.reimbursed_by),
-    text(yesNo(expense.expense_scope === "company" || expense.paid_by_company !== false)),
+    // A mesma regra do painel e do extrato (ADR-0041): divisão primeiro, depois a marca.
+    text(
+      expense.company_paid_amount !== null && expense.company_paid_amount !== undefined
+        ? `Parte: ${formatCurrency(Number(expense.company_paid_amount))}`
+        : yesNo(expense.paid_by_company !== false),
+    ),
     text(yesNo(expense.auto_pay)),
     text(hasDocument(expense.fiscal_documents, "invoice")),
     text(hasDocument(expense.fiscal_documents, "payment_proof")),

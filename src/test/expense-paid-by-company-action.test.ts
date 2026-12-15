@@ -25,6 +25,10 @@ vi.mock("@/lib/auth/workspace-context", () => ({
             call.filters.push([`not ${column}`, value]);
             return builder;
           },
+          or: (filter: string) => {
+            call.filters.push(["or", filter]);
+            return builder;
+          },
           maybeSingle: async () => ({
             data: { id: expenseId, recurrence_group_id: groupId },
             error: null,
@@ -56,7 +60,7 @@ describe("setExpensePaidByCompany", () => {
     });
   });
 
-  it("marca a série inteira, inclusive as ocorrências já pagas", async () => {
+  it("marca a série inteira, preservando baixas que já registraram a origem", async () => {
     const formData = new FormData();
     formData.set("id", expenseId);
     formData.set("value", "on");
@@ -67,7 +71,11 @@ describe("setExpensePaidByCompany", () => {
     const update = mocks.calls.find((call) => call.update);
     expect(update?.update).toEqual({ paid_by_company: true });
     expect(update?.filters).toContainEqual(["recurrence_group_id", groupId]);
-    // Nenhum corte por sequência ou situação: a ocorrência paga entra junto.
+    // Paga sem origem registrada entra junto; a que registrou de onde saiu fica como foi.
+    expect(update?.filters).toContainEqual([
+      "or",
+      "status.eq.pending,and(company_paid_amount.is.null,outside_source.is.null)",
+    ]);
     expect(update?.filters.map(([column]) => column)).not.toContain("recurrence_sequence");
     expect(update?.filters.map(([column]) => column)).not.toContain("status");
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/dashboard");

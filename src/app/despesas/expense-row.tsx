@@ -305,22 +305,20 @@ export function describePaidFrom(
     "amount" | "companyPaidAmount" | "outsidePayer" | "outsideSource" | "paidByCompany"
   >,
 ) {
-  const origin = expense.outsideSource
-    ? [
-        outsideSourceLabel[expense.outsideSource as OutsideSource] ?? "Por fora",
-        expense.outsidePayer
-          ? expense.outsideSource === "loan"
-            ? `de ${expense.outsidePayer}`
-            : expense.outsidePayer
-          : null,
-      ]
-        .filter(Boolean)
-        .join(" ")
+  const label = expense.outsideSource
+    ? (outsideSourceLabel[expense.outsideSource as OutsideSource] ?? "Por fora")
     : null;
+  // O nome de quem pagou mantém a grafia; só o rótulo vira minúscula dentro da frase.
+  const joinPayer = (text: string) =>
+    expense.outsidePayer
+      ? `${text} ${expense.outsideSource === "third_party" ? "·" : "de"} ${expense.outsidePayer}`
+      : text;
+  const origin = label ? joinPayer(label) : null;
   const companyCents = persistedToCents(expense.companyPaidAmount ?? null);
   if (companyCents) {
     const outsideCents = Math.max(0, (persistedToCents(expense.amount) ?? 0) - companyCents);
-    return `${formatCurrency(companyCents / 100)} da conta da empresa e ${formatCurrency(outsideCents / 100)} por fora${origin ? ` (${origin.toLowerCase()})` : ""}`;
+    const detail = label ? ` (${joinPayer(label.toLowerCase())})` : "";
+    return `${formatCurrency(companyCents / 100)} da conta da empresa e ${formatCurrency(outsideCents / 100)} por fora${detail}`;
   }
   if (expense.paidByCompany ?? true) return "Conta da empresa";
   return origin ? `Fora da conta da empresa · ${origin}` : "Fora da conta da empresa";

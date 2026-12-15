@@ -154,10 +154,9 @@ export default async function DashboardPage({
   const breakdownRequest = fetchAllRows((from, to) => {
     let request = context.supabase
       .from("expenses")
-      .select("id, amount, expense_scope, company_paid_amount")
+      .select("id, amount, expense_scope, paid_by_company, company_paid_amount")
       .eq("workspace_id", context.workspaceId)
       .eq("status", "paid")
-      .eq("paid_by_company", true)
       .neq("expense_scope", "company");
     if (paidInstants.gte) request = request.gte("paid_at", paidInstants.gte);
     if (paidInstants.lt) request = request.lt("paid_at", paidInstants.lt);
@@ -200,9 +199,13 @@ export default async function DashboardPage({
       ? 0
       : (breakdownRows ?? [])
           .filter((row) => row.expense_scope === scope)
-          // Pagamento dividido conta só a parte da empresa (ADR-0041).
+          // A mesma regra do banco (ADR-0041): a parte dividida, senão o valor pela marca.
           .reduce(
-            (total, row) => total + (persistedToCents(row.company_paid_amount ?? row.amount) ?? 0),
+            (total, row) =>
+              total +
+              (persistedToCents(
+                row.company_paid_amount ?? (row.paid_by_company ? row.amount : 0),
+              ) ?? 0),
             0,
           );
   const personalPaidCents = scopeCents("personal");

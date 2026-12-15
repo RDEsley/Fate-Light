@@ -74,6 +74,8 @@ export type AlertRow = {
   manualId?: string;
   notes: string | null;
   owner: string | null;
+  /** Despesa que sai da conta da empresa: a baixa começa nessa resposta (ADR-0041). */
+  paidByCompany: boolean;
   /** Despesa de série ativa: pagar já cria a próxima ocorrência. */
   recurring: boolean;
   /** Cobrança ou despesa por trás do alerta, que pode ser quitada direto da central. */
@@ -158,6 +160,7 @@ export function toAlertRows(items: AttentionItem[], today: string): AlertRow[] {
       manualId: item.source === "manual" ? item.id.replace("manual-", "") : undefined,
       notes: item.notes ?? null,
       owner: item.owner ?? null,
+      paidByCompany: item.paidByCompany ?? true,
       recurring: item.recurring ?? false,
       recordId: item.recordId ?? null,
       recurrence: parseAlertRecurrence(item.recurrence),

@@ -37,6 +37,8 @@ export type AttentionItem = {
   recurrence?: string;
   severity: "danger" | "warning";
   source: "adjustment" | "charge" | "domain" | "expense" | "manual" | "report";
+  /** Despesa que sai da conta da empresa: a baixa começa nessa resposta (ADR-0041). */
+  paidByCompany?: boolean;
   /** Despesa de série ativa: pagar já cria a próxima ocorrência. */
   recurring?: boolean;
   /** Id da cobrança ou despesa, para dar baixa sem abrir a lista de origem. */
@@ -118,7 +120,7 @@ export const getAttentionItems = cache(async function getAttentionItems(
     context.supabase
       .from("expenses")
       .select(
-        "id, description, due_date, amount, expense_type, recurrence_active, recurrence_frequency, recurrence_group_id, clients(name), client_entities(display_name)",
+        "id, description, due_date, amount, expense_type, paid_by_company, recurrence_active, recurrence_frequency, recurrence_group_id, clients(name), client_entities(display_name)",
         {
           count: "exact",
         },
@@ -233,6 +235,7 @@ export const getAttentionItems = cache(async function getAttentionItems(
       date: expense.due_date,
       href: `/despesas?focus=${expense.id}` as Route,
       id: `expense-${expense.id}`,
+      paidByCompany: expense.paid_by_company !== false,
       recurring:
         expense.expense_type === "fixed" &&
         Boolean(expense.recurrence_active && expense.recurrence_group_id) &&

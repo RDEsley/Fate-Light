@@ -6,10 +6,12 @@ const mocks = vi.hoisted(() => {
     eq: vi.fn(),
     maybeSingle: vi.fn(),
     neq: vi.fn(),
+    or: vi.fn(),
     select: vi.fn(),
   };
   query.eq.mockImplementation(() => query);
   query.neq.mockImplementation(() => query);
+  query.or.mockImplementation(() => query);
   query.select.mockImplementation(() => query);
   const entityQuery = { eq: vi.fn(), is: vi.fn(), maybeSingle: vi.fn(), select: vi.fn() };
   entityQuery.eq.mockImplementation(() => entityQuery);

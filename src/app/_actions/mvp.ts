@@ -114,7 +114,10 @@ async function writePaidByCompany(
     .from("expenses")
     .update({ paid_by_company: value })
     .eq("workspace_id", workspaceId)
-    .neq("expense_scope", "company");
+    .neq("expense_scope", "company")
+    // Baixa que já respondeu de onde saiu o dinheiro (ADR-0041) fica como foi registrada: só
+    // pendentes e pagas sem essa resposta seguem a marca da série.
+    .or("status.eq.pending,and(company_paid_amount.is.null,outside_source.is.null)");
   request = expense.recurrence_group_id
     ? request.eq("recurrence_group_id", expense.recurrence_group_id)
     : request.eq("id", expense.id);
