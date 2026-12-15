@@ -5,6 +5,13 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.66.1] - 2026-12-15
+
+### Fixed
+
+- Validação da chave de API sem a referência de coluna ambígua que fazia toda chamada falhar.
+- Tipos do banco na ordem gerada pela CLI, como a verificação do CI espera.
+
 ## [0.66.0] - 2026-12-14
 
 ### Added
