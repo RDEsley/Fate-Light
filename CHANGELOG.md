@@ -5,6 +5,20 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.68.3] - 2026-12-15
+
+### Fixed
+
+- Datas sugeridas (pagamento, calendário, início de serviço) seguem o fuso da empresa.
+- API de relatórios confere a chave antes de ler o PDF e limita o corpo lido.
+- Relatórios, catálogo e meses com números sem cortes silenciosos de linhas.
+- PDF enviado em paralelo recebe a próxima versão em vez de falhar.
+- Marcar relatório como enviado exige data válida.
+- Rótulos de período corretos para ciclo e relatórios vizinhos.
+- Painel avisa quando a divisão das despesas não carrega.
+- Download do arquivo da agenda confiável no Safari e no Firefox.
+- Lembrete com título vazio é recusado no campo, sem perder o formulário.
+
 ## [0.68.2] - 2026-12-15
 
 ### Fixed
