@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { WorkspaceTimeZoneProvider } from "@/components/ui/workspace-time-zone";
 import { getAttentionItems } from "@/features/alerts/attention";
 import { isPlatformAdmin } from "@/features/platform-admin/guard";
 import { avatarObjectPath } from "@/features/profile/avatar";
@@ -26,19 +27,21 @@ export async function AccountShell({ actions, children, description, title }: Ac
   ]);
 
   return (
-    <AppFrame
-      actions={actions}
-      attentionItems={attention.items}
-      attentionTotal={attention.total}
-      avatarUrl={avatar?.signedUrl ?? null}
-      description={description}
-      fullName={context.fullName}
-      guest={context.guest}
-      platformAdmin={platformAdmin}
-      title={title}
-      workspaceName={context.workspaceName}
-    >
-      {children}
-    </AppFrame>
+    <WorkspaceTimeZoneProvider timeZone={context.workspaceTimezone}>
+      <AppFrame
+        actions={actions}
+        attentionItems={attention.items}
+        attentionTotal={attention.total}
+        avatarUrl={avatar?.signedUrl ?? null}
+        description={description}
+        fullName={context.fullName}
+        guest={context.guest}
+        platformAdmin={platformAdmin}
+        title={title}
+        workspaceName={context.workspaceName}
+      >
+        {children}
+      </AppFrame>
+    </WorkspaceTimeZoneProvider>
   );
 }

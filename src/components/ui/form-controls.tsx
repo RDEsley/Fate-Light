@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
-import { formatDatePtBr, localIsoToday, parseDatePtBr } from "@/features/mvp/format";
+import { formatDatePtBr, parseDatePtBr } from "@/features/mvp/format";
 
 import { CalendarGrid, calendarDayLabel } from "./calendar-grid";
 import { classNames, Field } from "./field";
@@ -10,6 +10,7 @@ import { useFieldFeedback } from "./form-context";
 import { Icon } from "./icon";
 import { SelectField } from "./select-field";
 import { scrollPopoverIntoView } from "./disclosure-auto-scroll";
+import { useWorkspaceTimeZone, workspaceToday } from "./workspace-time-zone";
 
 /** Empresa, marca ou projeto sob um cliente (ADR-0020). Sempre um vínculo opcional. */
 export type ClientEntityOption = {
@@ -394,8 +395,9 @@ export function DateField({
     initialValue ? formatDatePtBr(initialValue) : "",
   );
   const [open, setOpen] = useState(false);
+  const timeZone = useWorkspaceTimeZone();
   const [monthCursor, setMonthCursor] = useState(
-    () => `${(initialValue || localIsoToday()).slice(0, 7)}-01`,
+    () => `${(initialValue || workspaceToday(timeZone)).slice(0, 7)}-01`,
   );
 
   const commitDate = (iso: string) => {
@@ -441,8 +443,8 @@ export function DateField({
     timeZone: "UTC",
     year: "numeric",
   }).format(new Date(`${monthCursor}T00:00:00.000Z`));
-  // Usado só com o calendário aberto, que só existe no navegador: o fuso é o de quem usa.
-  const today = open ? localIsoToday() : "";
+  // Usado só com o calendário aberto; "hoje" é o da empresa, como no servidor.
+  const today = open ? workspaceToday(timeZone) : "";
   const dayIso = (day: number) =>
     `${year.toString().padStart(4, "0")}-${month.toString().padStart(2, "0")}-${day.toString().padStart(2, "0")}`;
 

@@ -14,12 +14,8 @@ import { MoneyField } from "@/components/ui/money-field";
 import { PercentField } from "@/components/ui/percent-field";
 import { SelectField } from "@/components/ui/select-field";
 import { persistedToCents } from "@/features/mvp/money";
-import {
-  formatCurrency,
-  formatDatePtBr,
-  formatPercent,
-  localIsoToday,
-} from "@/features/mvp/format";
+import { useWorkspaceTimeZone, workspaceToday } from "@/components/ui/workspace-time-zone";
+import { formatCurrency, formatDatePtBr, formatPercent } from "@/features/mvp/format";
 import {
   addBillingPeriod,
   billingFrequencies,
@@ -759,11 +755,16 @@ export function ServiceApplicationForm({
 const subscribeToNothing = () => () => {};
 
 /**
- * Hoje no fuso do navegador. No servidor fica nulo: ele roda em UTC, e à noite no Brasil a data
- * já seria a de amanhã, o que quebraria a hidratação.
+ * Hoje no fuso da empresa, o mesmo do servidor ao validar. No servidor fica nulo para a
+ * hidratação não depender do instante exato da renderização.
  */
 function useClientToday() {
-  return useSyncExternalStore(subscribeToNothing, localIsoToday, () => null);
+  const timeZone = useWorkspaceTimeZone();
+  return useSyncExternalStore(
+    subscribeToNothing,
+    () => workspaceToday(timeZone),
+    () => null,
+  );
 }
 
 function signed(value: number, text: string) {

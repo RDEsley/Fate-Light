@@ -3,15 +3,16 @@
 import { useState } from "react";
 
 import { DateField } from "@/components/ui/form-controls";
-import { localIsoToday } from "@/features/mvp/format";
+import { useWorkspaceTimeZone, workspaceToday } from "@/components/ui/workspace-time-zone";
 
 /**
  * Data em que o dinheiro entrou ou saiu. Começa em hoje — o caso comum continua a um
  * clique —, mas quem registra com atraso corrige o dia e a receita cai no mês certo.
- * Montado só dentro do diálogo aberto, então "hoje" é calculado no navegador.
+ * "Hoje" é o do fuso da empresa, o mesmo que o servidor usa para recusar data futura.
  */
 export function PaymentDateField() {
-  const [today] = useState(localIsoToday);
+  const timeZone = useWorkspaceTimeZone();
+  const [today] = useState(() => workspaceToday(timeZone));
 
   return (
     <DateField
