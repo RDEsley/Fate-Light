@@ -5,6 +5,17 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.68.1] - 2026-12-15
+
+### Fixed
+
+- Baixa de despesa pela central de alertas respeita a origem já registrada da série.
+- Pagamento dividido não muda mais a marca "conta da empresa" da série.
+- Trocar a marca da série preserva baixas que já registraram de onde saiu o dinheiro.
+- Painel e exportação em CSV contam a parte paga pela empresa como o extrato.
+- Administrador não gera link, senha ou troca de e-mail para outro administrador.
+- Bloqueio e liberação avisam quando o login não foi barrado ou liberado.
+
 ## [0.68.0] - 2026-12-15
 
 ### Added
