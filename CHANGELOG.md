@@ -5,6 +5,17 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.68.2] - 2026-12-15
+
+### Fixed
+
+- Prévia da importação acusa o que a gravação recusaria: data de pagamento fora de Pago, status desconhecido, despesa cancelada, Empresa/Marca inexistente e nomes com acento diferente.
+- Lembrete de renovação do contrato sai de Alertas ao tirar a data de fim ou arquivar.
+- Total já recebido com data futura é recusado no campo.
+- Ficha do cliente mostra todas as cobranças pendentes e todos os clientes de destino.
+- Inativar cliente pode ser desfeito pelo aviso.
+- Botões da importação não ficam presos após falha de conexão.
+
 ## [0.68.1] - 2026-12-15
 
 ### Fixed
