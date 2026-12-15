@@ -21,6 +21,21 @@ const shortcuts = [
   { days: 30, label: "Em 30 dias" },
 ];
 
+/**
+ * As mesmas regras do servidor, conferidas antes do envio: só espaços passam no `minLength` do
+ * HTML, e a recusa do servidor recarregava a página e apagava o que foi digitado.
+ */
+export function validateManualAlert(formData: FormData) {
+  const errors: Record<string, string> = {};
+  if (String(formData.get("title") ?? "").trim().length < 2) {
+    errors.title = "Escreva o que lembrar, com pelo menos 2 letras.";
+  }
+  if (String(formData.get("notes") ?? "").trim().length > 1000) {
+    errors.notes = "A observação passa de 1.000 caracteres.";
+  }
+  return errors;
+}
+
 /** Lembrete existente, quando o formulário é de edição. */
 export type ManualAlertDraft = {
   clientId: string | null;
@@ -52,7 +67,11 @@ export function ManualAlertForm({
   const [date, setDate] = useState(alert?.dueOn ?? "");
 
   return (
-    <Form action={alert ? updateManualAlert : createManualAlert} className="grid gap-4">
+    <Form
+      action={alert ? updateManualAlert : createManualAlert}
+      className="grid gap-4"
+      validate={validateManualAlert}
+    >
       {alert ? <input name="id" type="hidden" value={alert.id} /> : null}
       <div className="form-grid sm:grid-cols-2">
         <TextField

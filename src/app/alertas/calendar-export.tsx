@@ -66,7 +66,8 @@ export function CalendarExport({ rows }: { rows: AlertRow[] }) {
     document.body.append(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
+    // Safari e Firefox começam o download depois do clique: revogar na hora salvava um arquivo vazio.
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     markInCalendar(chosen.map(calendarKey));
     setOpen(false);
     pushToast({

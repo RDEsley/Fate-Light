@@ -10,7 +10,7 @@ import { StatusToast } from "@/components/ui/toaster";
 import { preloadAttentionItems } from "@/features/alerts/attention";
 import { formatDateTimePtBr, isoDateInTimeZone } from "@/features/mvp/format";
 import { neighborMonths } from "@/features/reports/month-availability";
-import { periodLabel, type ReportPeriodKind } from "@/features/reports/periods";
+import { periodFor, periodLabel, type ReportPeriodKind } from "@/features/reports/periods";
 import { loadReportPage } from "@/features/reports/report-page-data";
 import { reportStatusInfo, toReportStatus } from "@/features/reports/status";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
@@ -51,6 +51,7 @@ const statusMessages: Record<string, { message: string; tone: "error" | "success
     tone: "success",
   },
   "sent-future": { message: "A data de envio não pode ser depois de hoje.", tone: "error" },
+  "sent-invalid": { message: "Informe a data do envio para marcar como enviado.", tone: "error" },
   "status-error": { message: "Não foi possível mudar a situação do relatório.", tone: "error" },
 };
 
@@ -97,7 +98,7 @@ export default async function ReportPage({
     return sibling ? (`/relatorios/${sibling.id}` as Route) : null;
   };
   const siblingLabel = (start: string) =>
-    periodLabel({ end: start, kind: report.period_kind as ReportPeriodKind, start });
+    periodLabel(periodFor(report.period_kind as ReportPeriodKind, start));
   const previousHref = siblingHref(neighbors.previous);
   const nextHref = siblingHref(neighbors.next);
   const hasTexts = Boolean(

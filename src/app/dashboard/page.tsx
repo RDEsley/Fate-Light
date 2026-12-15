@@ -181,7 +181,7 @@ export default async function DashboardPage({
   // flutuante deixava resíduo — o mesmo cuidado que o pendente "de antes" já tinha.
   const ownReceivedCents = persistedToCents(summary?.own_received ?? 0) ?? 0;
   const ownReceived = ownReceivedCents / 100;
-  const ownPending = Number(openSummary?.own_pending ?? 0);
+  const ownPending = (persistedToCents(openSummary?.own_pending ?? 0) ?? 0) / 100;
   // Diferença em centavos inteiros: subtrair reais em ponto flutuante deixava resíduo.
   const carriedPending =
     Math.max(
@@ -249,7 +249,9 @@ export default async function DashboardPage({
   const agendaRows = toAlertRows(attention.items, today).filter(
     (row) => row.bucket === "overdue" || row.bucket === "week",
   );
-  const hasError = Boolean(summaryError || openSummaryError || trendError || forecastError);
+  const hasError = Boolean(
+    summaryError || openSummaryError || trendError || forecastError || breakdownError,
+  );
   // Os cartões abrem a lista no mesmo recorte que somaram. "Todo o período" não tem início, e o
   // pendente é "aberto até o fim do período", sem início também.
   const periodQuery = period === "all" ? "" : `&from=${start}&to=${end}`;

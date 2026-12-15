@@ -6,9 +6,22 @@ vi.mock("@/app/alertas/actions", () => ({
   updateManualAlert: vi.fn(),
 }));
 
-import { ManualAlertForm } from "@/app/alertas/manual-alert-form";
+import { ManualAlertForm, validateManualAlert } from "@/app/alertas/manual-alert-form";
 
 describe("manual alert form", () => {
+  it("recusa título só com espaços antes de enviar, sem perder o formulário", () => {
+    const form = new FormData();
+    form.set("title", "   ");
+    form.set("notes", "x".repeat(1001));
+    expect(validateManualAlert(form)).toEqual({
+      notes: expect.any(String),
+      title: expect.any(String),
+    });
+    form.set("title", "Ligar");
+    form.set("notes", "");
+    expect(validateManualAlert(form)).toEqual({});
+  });
+
   const dueOn = () => document.querySelector<HTMLInputElement>('input[name="dueOn"]');
 
   it("começa sem data e com prioridade de atenção", () => {

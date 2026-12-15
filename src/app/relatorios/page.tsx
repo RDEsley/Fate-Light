@@ -16,6 +16,7 @@ import { parsePeriodToken } from "@/features/reports/forms";
 import { monthsByClient } from "@/features/reports/month-availability";
 import {
   monthStartOf,
+  periodFor,
   periodLabel,
   periodTitle,
   type ReportPeriodKind,
@@ -23,6 +24,7 @@ import {
 import { reportStatusInfo, reportStatuses, toReportStatus } from "@/features/reports/status";
 import { foldSearchText } from "@/features/search/list-query";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 import { ImportPanel } from "./import-panel";
 import { NewReportForm } from "./new-report-form";
@@ -65,27 +67,38 @@ export default async function ReportsPage({
   const [attention, { data: reportRows, error }, { data: clientRows }, { data: metricRows }] =
     await Promise.all([
       getAttentionItems(context),
-      context.supabase
-        .from("client_reports")
-        .select(
-          "id, client_id, period_kind, period_start, period_end, status, sent_on, clients(name)",
-        )
-        .eq("workspace_id", context.workspaceId)
-        .order("period_start", { ascending: false })
-        .limit(200),
-      context.supabase
-        .from("clients")
-        .select("id, name, trade_name, commercial_status")
-        .eq("workspace_id", context.workspaceId)
-        .is("archived_at", null)
-        .order("name"),
+      // Tudo em páginas: o filtro por situação e a busca rodam aqui, e um corte escondia relatórios.
+      fetchAllRows((from, to) =>
+        context.supabase
+          .from("client_reports")
+          .select(
+            "id, client_id, period_kind, period_start, period_end, status, sent_on, clients(name)",
+          )
+          .eq("workspace_id", context.workspaceId)
+          .order("period_start", { ascending: false })
+          .order("id")
+          .range(from, to),
+      ),
+      fetchAllRows((from, to) =>
+        context.supabase
+          .from("clients")
+          .select("id, name, trade_name, commercial_status")
+          .eq("workspace_id", context.workspaceId)
+          .is("archived_at", null)
+          .order("name")
+          .order("id")
+          .range(from, to),
+      ),
       // Só os meses com números: é o que decide quais meses o seletor oferece.
-      context.supabase
-        .from("client_report_metrics")
-        .select("client_id, period_kind, period_start")
-        .eq("workspace_id", context.workspaceId)
-        .in("period_kind", ["month", "cycle"])
-        .limit(5000),
+      fetchAllRows((from, to) =>
+        context.supabase
+          .from("client_report_metrics")
+          .select("client_id, period_kind, period_start")
+          .eq("workspace_id", context.workspaceId)
+          .in("period_kind", ["month", "cycle"])
+          .order("id")
+          .range(from, to),
+      ),
     ]);
 
   const pending = attention.items.filter((item) => item.source === "report");
@@ -180,6 +193,11 @@ export default async function ReportsPage({
             months={months}
             requestedMonth={
               requested && requested.kind !== "week" ? monthStartOf(requested.start) : null
+            }
+            requestedLabel={
+              requested && requested.kind !== "week"
+                ? periodLabel(periodFor(requested.kind, requested.start))
+                : null
             }
           />
         </FormPanel>

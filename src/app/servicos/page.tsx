@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/icon";
 import { SearchClearField } from "@/components/ui/search-clear-field";
 import { textSearchOrFilter } from "@/features/search/list-query";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 import { createCatalogService } from "./actions";
 import { CatalogServiceCard } from "./catalog-service-card";
@@ -46,11 +47,15 @@ export default async function ServicesPage({
     request,
     // Saber quem já usa cada item do catálogo permite oferecer a saída certa na exclusão
     // (desvincular) em vez de apenas bloquear e deixar o usuário sem alternativa.
-    context.supabase
-      .from("client_services")
-      .select("service_id")
-      .eq("workspace_id", context.workspaceId)
-      .not("service_id", "is", null),
+    fetchAllRows((from, to) =>
+      context.supabase
+        .from("client_services")
+        .select("service_id")
+        .eq("workspace_id", context.workspaceId)
+        .not("service_id", "is", null)
+        .order("id")
+        .range(from, to),
+    ),
   ]);
   const usageByService = new Map<string, number>();
   for (const link of linkedServices ?? []) {

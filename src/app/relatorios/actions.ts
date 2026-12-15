@@ -332,7 +332,10 @@ export async function setReportStatus(formData: FormData) {
   const context = await requireWorkspaceContext();
   const today = isoDateInTimeZone(context.workspaceTimezone);
   const sentOnRaw = String(formData.get("sentOn") ?? "");
-  const sentOn = z.iso.date().safeParse(sentOnRaw).success ? sentOnRaw : today;
+  const sentOnValid = z.iso.date().safeParse(sentOnRaw).success;
+  // Data ausente ou ilegível não vira "hoje" em silêncio: o envio fica na data que a pessoa escolheu.
+  if (status.data === "sent" && !sentOnValid) reportRedirect(reportId.data, "sent-invalid");
+  const sentOn = sentOnValid ? sentOnRaw : today;
   if (status.data === "sent" && sentOn > today) {
     reportRedirect(reportId.data, "sent-future");
   }
@@ -395,7 +398,7 @@ export async function uploadReportDocument(
   if (!report) return actionError("Relatório não encontrado. Recarregue a página.");
 
   const bytes = Buffer.from(await file.arrayBuffer());
-  const version = await nextDocumentVersion(context, report.id);
+  let version = await nextDocumentVersion(context, report.id);
   const objectPath = `${context.workspaceId}/reports/${report.id}/${randomUUID()}/relatorio-v${version}.pdf`;
   const bucket = context.supabase.storage.from(bucketName);
   const { error: uploadError } = await bucket.upload(objectPath, bytes, {
@@ -404,14 +407,22 @@ export async function uploadReportDocument(
     upsert: false,
   });
   if (uploadError) return actionError("Não foi possível enviar o PDF. Tente de novo.");
-  const { error } = await context.supabase.from("client_report_documents").insert({
-    checksum_sha256: createHash("sha256").update(bytes).digest("hex"),
-    object_path: objectPath,
-    report_id: report.id,
-    size_bytes: file.size,
-    version,
-    workspace_id: context.workspaceId,
-  });
+  // Outro envio (o agente pela API, ou um clique duplo) pode ter levado a mesma versão entre a
+  // leitura e a gravação: a unicidade recusa e a versão é recalculada, em vez de perder o PDF.
+  const checksum = createHash("sha256").update(bytes).digest("hex");
+  let error: { code?: string } | null = null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (attempt > 0) version = await nextDocumentVersion(context, report.id);
+    ({ error } = await context.supabase.from("client_report_documents").insert({
+      checksum_sha256: checksum,
+      object_path: objectPath,
+      report_id: report.id,
+      size_bytes: file.size,
+      version,
+      workspace_id: context.workspaceId,
+    }));
+    if (error?.code !== "23505") break;
+  }
   if (error) {
     await bucket.remove([objectPath]);
     return actionError("Não foi possível registrar o PDF. Tente de novo.");

@@ -25,11 +25,14 @@ export function NewReportForm({
   clients,
   defaultClientId,
   months,
+  requestedLabel,
   requestedMonth,
 }: {
   clients: ClientOption[];
   defaultClientId?: string;
   months: Record<string, ClientMonths>;
+  /** Período pedido pelo link, com o tipo certo (mês ou ciclo), para o aviso de falta de números. */
+  requestedLabel?: string | null;
   requestedMonth?: string | null;
 }) {
   const labelId = useId();
@@ -42,7 +45,7 @@ export function NewReportForm({
   const chosen = selected && clientMonths ? clientMonths[selected] : undefined;
   const missingRequest =
     clientId === defaultClientId && requestedMonth && clientMonths && !clientMonths[requestedMonth]
-      ? periodLabel(monthPeriod(requestedMonth))
+      ? (requestedLabel ?? periodLabel(monthPeriod(requestedMonth)))
       : null;
 
   const chooseClient = (option: ClientOption | null) => {
