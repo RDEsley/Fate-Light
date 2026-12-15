@@ -4,6 +4,7 @@ import {
   apiError,
   apiJson,
   authenticateApiRequest,
+  readBodyWithLimit,
   rpcErrorResponse,
 } from "@/features/api-keys/http";
 import { maxReportFileBytes, parseReportValue, toImportPayload } from "@/features/reports/schema";
@@ -32,10 +33,9 @@ export async function POST(request: Request) {
   if (declared > maxReportFileBytes) {
     return apiError(413, "too_large", "O corpo passa de 256 KB.");
   }
-  const text = await request.text();
-  if (new TextEncoder().encode(text).length > maxReportFileBytes) {
-    return apiError(413, "too_large", "O corpo passa de 256 KB.");
-  }
+  const body = await readBodyWithLimit(request, maxReportFileBytes);
+  if (!body) return apiError(413, "too_large", "O corpo passa de 256 KB.");
+  const text = new TextDecoder().decode(body);
   let raw: unknown;
   try {
     raw = JSON.parse(text);

@@ -6,6 +6,7 @@ import {
   apiError,
   apiJson,
   authenticateApiRequest,
+  readBodyWithLimit,
   rpcErrorResponse,
 } from "@/features/api-keys/http";
 import { maxFiscalDocumentBytes } from "@/features/documents/fiscal-document";
@@ -66,15 +67,8 @@ export async function POST(request: Request, context: { params: Promise<{ report
   if (Number(request.headers.get("content-length") ?? 0) > maxBodyBytes) {
     return apiError(413, "too_large", "O PDF passa de 4 MB.");
   }
-  let form: FormData;
-  try {
-    form = await request.formData();
-  } catch {
-    return apiError(400, "invalid_body", "Envie o PDF como multipart/form-data no campo file.");
-  }
-  const pdf = await readPdf(form.get("file"));
-  if (!pdf.ok) return pdf.response;
-
+  // A chave e o relatório são conferidos antes de ler o corpo: sem chave válida, nada de 4 MB
+  // vai para a memória.
   const { data: targetData, error: targetError } = await auth.supabase.rpc(
     "api_report_document_target",
     { p_key_hash: auth.keyHash, p_report_id: reportId.data },
@@ -82,6 +76,19 @@ export async function POST(request: Request, context: { params: Promise<{ report
   if (targetError) return rpcErrorResponse(targetError);
   const target = targetSchema.safeParse(targetData);
   if (!target.success) return rpcErrorResponse(null);
+
+  const body = await readBodyWithLimit(request, maxBodyBytes);
+  if (!body) return apiError(413, "too_large", "O PDF passa de 4 MB.");
+  let form: FormData;
+  try {
+    form = await new Response(body, {
+      headers: { "content-type": request.headers.get("content-type") ?? "" },
+    }).formData();
+  } catch {
+    return apiError(400, "invalid_body", "Envie o PDF como multipart/form-data no campo file.");
+  }
+  const pdf = await readPdf(form.get("file"));
+  if (!pdf.ok) return pdf.response;
 
   const objectPath = `${target.data.workspace_id}/reports/${reportId.data}/${randomUUID()}/relatorio-v${target.data.next_version}.pdf`;
   const bucket = auth.supabase.storage.from(bucketName);

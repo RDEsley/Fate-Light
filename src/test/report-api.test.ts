@@ -217,6 +217,34 @@ describe("POST /api/reports/import", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  it("corta o corpo enviado em partes, sem content-length, no limite", async () => {
+    const chunk = new TextEncoder().encode(" ".repeat(64 * 1024));
+    let sent = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent += 1;
+        if (sent > 64) controller.close();
+        else controller.enqueue(chunk);
+      },
+    });
+    const response = await importReport(
+      new Request(
+        "https://example.invalid/api/reports/import",
+        authorized({
+          body: stream,
+          // `duplex` é exigido pelo Node para corpo em stream e ainda falta no tipo RequestInit.
+          duplex: "half",
+          headers: { "content-type": "application/json" },
+          method: "POST",
+        } as RequestInit),
+      ),
+    );
+    expect(response.status).toBe(413);
+    // Parou logo depois de passar de 256 KB, sem ler os 4 MB.
+    expect(sent).toBeLessThan(10);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it("explica ciclo fora do dia do cliente e cliente de outro workspace", async () => {
     rpc.mockResolvedValueOnce({ data: null, error: { code: "FL409" } });
     const mismatch = await post(JSON.stringify(cycleFile));
@@ -272,6 +300,11 @@ describe("POST /api/reports/{report_id}/document", () => {
   });
 
   it("aceita só PDF de verdade e até 4 MB", async () => {
+    // A chave é conferida antes de ler o corpo; arquivo recusado não chega ao Storage.
+    rpc.mockResolvedValue({
+      data: { client_id: clientId, next_version: 1, workspace_id: workspaceId },
+      error: null,
+    });
     const fake = await send(new File(["<html>"], "relatorio.pdf", { type: "application/pdf" }));
     expect(fake.status).toBe(415);
     const image = await send(new File([pdfBytes], "relatorio.png", { type: "image/png" }));
@@ -282,7 +315,8 @@ describe("POST /api/reports/{report_id}/document", () => {
     big.set(pdfBytes);
     const large = await send(new File([big], "relatorio.pdf", { type: "application/pdf" }));
     expect(large.status).toBe(413);
-    expect(rpc).not.toHaveBeenCalled();
+    expect(upload).not.toHaveBeenCalled();
+    expect(rpc.mock.calls.map(([name]) => name)).not.toContain("api_attach_report_document");
   });
 
   it("relatório de outro workspace dá 404 e nada é enviado ao Storage", async () => {
