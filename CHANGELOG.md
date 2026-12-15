@@ -5,6 +5,22 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.68.0] - 2026-12-15
+
+### Added
+
+- Exclusão definitiva pela administração: conta, empresa, registros e arquivos apagados na hora.
+- Exclusão de relatórios não enviados direto da lista de Relatórios.
+
+### Changed
+
+- Administração redesenhada em cartões, com cor por situação e contadores coloridos.
+
+### Fixed
+
+- Colunas do pagamento dividido que faltavam em produção e derrubavam Extrato e Despesas.
+- O atalho de Administração não some mais durante a troca de página.
+
 ## [0.67.0] - 2026-12-15
 
 ### Added
