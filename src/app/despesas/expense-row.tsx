@@ -15,6 +15,8 @@ import {
 import { RecordCell, RecordRow } from "@/components/ui/record-row";
 import { expenseScopeLabel } from "@/features/mvp/expense-scope";
 import { daysBetween, formatCurrency, formatDatePtBr } from "@/features/mvp/format";
+import { persistedToCents } from "@/features/mvp/money";
+import { outsideSourceLabel, type OutsideSource } from "@/features/mvp/payment-source";
 
 import { PaymentDateCorrection } from "@/app/cobrancas/payment-date-correction";
 
@@ -45,6 +47,11 @@ export type ExpenseRowData = {
   paidAt?: string | null;
   /** Saiu da conta da empresa: entra em despesas pagas e no resultado (ADR-0037). */
   paidByCompany?: boolean;
+  /** Pagamento dividido: parte que saiu da conta da empresa (ADR-0041). */
+  companyPaidAmount?: number | string | null;
+  /** Origem do que foi pago por fora e quem pagou ou emprestou. */
+  outsideSource?: string | null;
+  outsidePayer?: string | null;
   paymentMethod?: string | null;
   recurrenceActive: boolean;
   reimbursedBy?: string | null;
@@ -74,12 +81,13 @@ export function ExpenseRow({
   const overdue = !paid && expense.dueDate < today;
   const lateDays = overdue ? daysBetween(expense.dueDate, today) : 0;
   const companyScope = expense.expenseScope === "company";
-  // Custo da empresa sempre sai da conta dela; pessoal e repasse dizem de onde saiu.
-  const paidByCompany = companyScope || (expense.paidByCompany ?? true);
+  // A marca da série; a baixa pode ter respondido diferente nesta ocorrência (ADR-0041).
+  const paidByCompany = expense.paidByCompany ?? true;
+  const paidFromLabel = describePaidFrom(expense);
   const scopeLabel = expenseScopeLabel(expense.expenseScope, expense.reimbursedBy);
   const owner = [
     companyScope ? null : scopeLabel,
-    paidByCompany ? null : "Pago por fora",
+    expense.companyPaidAmount ? "Pagamento dividido" : paidByCompany ? null : "Pago por fora",
     expense.autoPay && !paid ? "Débito automático" : null,
     expense.categoryLabel,
     expense.clientName,
@@ -110,9 +118,11 @@ export function ExpenseRow({
       quickAction={
         paid ? null : (
           <SettleExpenseButton
+            amount={expense.amount}
             amountLabel={formatCurrency(expense.amount)}
             description={expense.description}
             expenseId={expense.id}
+            paidByCompany={expense.paidByCompany !== false}
             recurring={seriesRunning}
             returnTo={returnTo}
           />
@@ -154,7 +164,7 @@ export function ExpenseRow({
         </div>
         <div>
           <dt>Saiu de</dt>
-          <dd>{paidByCompany ? "Conta da empresa" : "Fora da conta da empresa"}</dd>
+          <dd>{paidFromLabel}</dd>
         </div>
         {paid ? null : (
           <div>
@@ -286,4 +296,32 @@ export function ExpenseRow({
       </div>
     </RecordRow>
   );
+}
+
+/** "Saiu de" nos detalhes: conta da empresa, por fora (com a origem) ou a divisão das duas. */
+export function describePaidFrom(
+  expense: Pick<
+    ExpenseRowData,
+    "amount" | "companyPaidAmount" | "outsidePayer" | "outsideSource" | "paidByCompany"
+  >,
+) {
+  const origin = expense.outsideSource
+    ? [
+        outsideSourceLabel[expense.outsideSource as OutsideSource] ?? "Por fora",
+        expense.outsidePayer
+          ? expense.outsideSource === "loan"
+            ? `de ${expense.outsidePayer}`
+            : expense.outsidePayer
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" ")
+    : null;
+  const companyCents = persistedToCents(expense.companyPaidAmount ?? null);
+  if (companyCents) {
+    const outsideCents = Math.max(0, (persistedToCents(expense.amount) ?? 0) - companyCents);
+    return `${formatCurrency(companyCents / 100)} da conta da empresa e ${formatCurrency(outsideCents / 100)} por fora${origin ? ` (${origin.toLowerCase()})` : ""}`;
+  }
+  if (expense.paidByCompany ?? true) return "Conta da empresa";
+  return origin ? `Fora da conta da empresa · ${origin}` : "Fora da conta da empresa";
 }

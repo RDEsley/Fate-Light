@@ -209,6 +209,7 @@ Consolidada em 2026-09-08:
 | ADR-0038 | Relatórios de clientes | Aceita | [ADR](adr/0038-client-reports.md) |
 | ADR-0039 | Lembrete de envio de relatório derivado | Aceita | [ADR](adr/0039-derived-report-reminder.md) |
 | ADR-0040 | Chaves de API por workspace | Aceita | [ADR](adr/0040-workspace-api-keys.md) |
+| ADR-0041 | Console de administração, origem do pagamento e extrato | Aceita | [ADR](adr/0041-platform-admin-and-payment-source.md) |
 
 ## Outras decisões consolidadas
 

@@ -158,6 +158,11 @@ Uma linha possui exatamente uma natureza. Não existe linha “mista”.
 | Workspace/RLS          | Sem workspace; schema não exposto ao Data API; não cria membership nem bypass financeiro. |
 | Derivado/não armazenar | Não usar `user_metadata`, lista hardcoded, e-mail ou variável pública para autorização.   |
 
+Implementado na [ADR-0041](adr/0041-platform-admin-and-payment-source.md) de forma mais enxuta:
+`platform_admins(user_id, granted_at)`, concedido só por `grant_platform_admin` (service role);
+revogar é apagar a linha. Os eventos guardam `actor_user_id`, `target_user_id`, `action`,
+`reason`, `changed_fields` e `occurred_at`, com gatilho que impede alterar ou apagar.
+
 ### `private.platform_admin_audit_events`
 
 | Aspecto                | Definição                                                                                                                |
@@ -394,6 +399,12 @@ Já implementado ([ADR-0036](adr/0036-expense-scope-and-automatic-payment.md) e
 `third_party`), `auto_pay` (baixa pelo agendador diário no vencimento) e `paid_by_company`
 ("saiu da conta da empresa", padrão `true`; é o que decide se a despesa entra no resultado). A
 ocorrência seguinte de uma série herda os quatro.
+
+Na baixa ([ADR-0041](adr/0041-platform-admin-and-payment-source.md)) a pessoa diz de onde saiu
+o dinheiro. `company_paid_amount` guarda a parte da empresa num pagamento dividido (maior que
+zero e menor que `amount`); `outside_source` (`personal`, `loan` ou `third_party`) e
+`outside_payer` dizem de onde veio o resto ou o valor pago por fora. O quanto saiu da empresa é
+sempre `private.expense_company_paid_amount`, usado pelo painel e pelo extrato.
 
 A série de uma despesa fixa guarda a frequência em `recurrence_frequency`: `monthly`,
 `bimonthly`, `quarterly`, `semiannual` ou `annual`. A próxima data segue `next_billing_date`,

@@ -233,6 +233,39 @@ describe("financial hardening actions", () => {
     expect(actionMocks.rpc).not.toHaveBeenCalled();
   });
 
+  it("divide o pagamento conferindo a parte da empresa contra o valor do banco", async () => {
+    actionMocks.rpc.mockResolvedValue({ data: { status: "settled" }, error: null });
+    const maybeSingle = vi.fn().mockResolvedValue({ data: { amount: "3000.00" }, error: null });
+    actionMocks.chain.select.mockReturnValue(actionMocks.chain);
+    actionMocks.chain.eq.mockReturnValue({ ...actionMocks.chain, maybeSingle });
+    const formData = new FormData();
+    formData.set("id", chargeId);
+    formData.set("paidFrom", "split");
+    formData.set("companyAmount", "2500.00");
+    formData.set("outsideSource", "loan");
+    formData.set("outsidePayer", "Pessoa Exemplo");
+
+    await expect(markExpensePaid(formData)).rejects.toThrow("REDIRECT:/despesas?status=paid");
+    expect(actionMocks.chain.eq).toHaveBeenCalledWith(
+      "workspace_id",
+      "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    );
+    expect(actionMocks.rpc).toHaveBeenCalledWith("settle_expense_and_schedule_next", {
+      p_company_amount: 2500,
+      p_expense_id: chargeId,
+      p_outside_payer: "Pessoa Exemplo",
+      p_outside_source: "loan",
+    });
+
+    // Parte da empresa igual ao total não é divisão: nada é pago.
+    actionMocks.rpc.mockClear();
+    formData.set("companyAmount", "3000.00");
+    await expect(markExpensePaid(formData)).rejects.toThrow(
+      "REDIRECT:/despesas?status=expense-payment-source-invalid",
+    );
+    expect(actionMocks.rpc).not.toHaveBeenCalled();
+  });
+
   it("recusa nota fiscal inválida antes de pagar a despesa", async () => {
     const formData = new FormData();
     formData.set("id", chargeId);

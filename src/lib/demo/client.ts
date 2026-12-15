@@ -396,12 +396,13 @@ function financialSummary(data: DemoDataset, parameters: Row) {
     expenses_paid: sum(
       data.expenses
         .filter(
-          (expense) =>
-            expense.status === "paid" &&
-            expense.paid_by_company &&
-            between(paidDay(expense.paid_at), start, end),
+          (expense) => expense.status === "paid" && between(paidDay(expense.paid_at), start, end),
         )
-        .map((expense) => expense.amount),
+        // A mesma regra do banco (ADR-0041): a parte dividida, senão tudo ou nada pela marca.
+        .map(
+          (expense) =>
+            expense.company_paid_amount ?? (expense.paid_by_company ? expense.amount : 0),
+        ),
     ),
     expired_domains: activeDomains.filter((domain) => domain.expires_on < today).length,
     media_period: sum(

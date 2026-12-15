@@ -32,6 +32,7 @@ import { isDefaultExpenseCategory } from "@/features/mvp/expense-categories";
 import { parseRenewalYears } from "@/features/domains/domain-status";
 import { isoDateInTimeZone } from "@/features/mvp/format";
 import { centsToCanonical, persistedToCents } from "@/features/mvp/money";
+import { readPaymentSource } from "@/features/mvp/payment-source";
 import { addBillingPeriod } from "@/features/mvp/recurrence";
 import { pathOnly, withSearch } from "@/lib/navigation/search-params";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
@@ -1072,10 +1073,26 @@ export async function markExpensePaid(formData: FormData) {
     );
   }
 
+  // De onde saiu o dinheiro (ADR-0041). No pagamento dividido o valor vem do banco, não do
+  // formulário: a divisão é conferida contra a despesa de verdade, e o RPC confere de novo.
+  let amountCents = 0;
+  if (formData.get("paidFrom") === "split") {
+    const { data: expenseRow } = await supabase
+      .from("expenses")
+      .select("amount")
+      .eq("id", id.data)
+      .eq("workspace_id", workspaceId)
+      .maybeSingle();
+    amountCents = persistedToCents(expenseRow?.amount ?? 0) ?? 0;
+  }
+  const source = readPaymentSource(formData, amountCents);
+  if (!source.ok) statusRedirect(returnTo, "expense-payment-source-invalid");
+
   const { data, error } = await supabase.rpc("settle_expense_and_schedule_next", {
     p_expense_id: id.data,
     p_paid_on: paidOn,
     p_payment_method: methodInput.data || undefined,
+    ...source.args,
   });
   if (error || !data || typeof data !== "object") statusRedirect(returnTo, "error");
   const status =

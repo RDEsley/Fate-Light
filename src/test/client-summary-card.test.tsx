@@ -123,6 +123,38 @@ describe("ClientSummaryCard", () => {
     expect(submitted.get("returnTo")).toBe("/clientes");
   });
 
+  it("mostra o atraso em destaque ou, sem atraso, que o cliente está em dia", () => {
+    const { rerender } = render(<ClientSummaryCard {...baseProps} />);
+    expect(screen.getByRole("link", { name: /em atraso/ })).toHaveTextContent(/em atraso/);
+    expect(screen.queryByText("Em dia com os pagamentos")).toBeNull();
+
+    rerender(<ClientSummaryCard {...baseProps} overdueAmount={0} overdueCharges={0} />);
+    expect(screen.getByText("Em dia com os pagamentos")).toBeInTheDocument();
+
+    // Cliente novo, sem serviço nem pagamento: "em dia" não diria nada.
+    rerender(
+      <ClientSummaryCard
+        {...baseProps}
+        activeServices={0}
+        overdueAmount={0}
+        overdueCharges={0}
+        partnership={null}
+      />,
+    );
+    expect(screen.queryByText("Em dia com os pagamentos")).toBeNull();
+    expect(screen.getByText("Sem pagamento")).toBeInTheDocument();
+  });
+
+  it("rotula os números do card", () => {
+    render(<ClientSummaryCard {...baseProps} />);
+    expect(screen.getByText("Recebido")).toBeInTheDocument();
+    expect(screen.getByText("Serviços")).toBeInTheDocument();
+    expect(screen.getByText("Cliente há")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Parceria há 1 ano/ })).toHaveTextContent(
+      "1 ano e 2 meses",
+    );
+  });
+
   it("mostra o responsável abaixo do nome da empresa, com a razão social de reserva", () => {
     const { rerender } = render(<ClientSummaryCard {...baseProps} responsibleName="Ana Exemplo" />);
     expect(screen.getByTitle("Responsável: Ana Exemplo")).toHaveTextContent("Ana Exemplo");

@@ -10,7 +10,10 @@ import { FileField } from "@/components/ui/file-field";
 import { Form } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
 import { maxFiscalDocumentBytes } from "@/features/documents/fiscal-document";
+import { persistedToCents } from "@/features/mvp/money";
 import { paymentMethodOptions } from "@/features/mvp/payment-methods";
+
+import { PaymentSourceFields } from "./payment-source-fields";
 
 /**
  * Baixa de despesa em um diálogo curto, igual ao de receber cobrança: confirma o valor,
@@ -18,15 +21,21 @@ import { paymentMethodOptions } from "@/features/mvp/payment-methods";
  * nota fiscal junto, para ela não depender de uma segunda visita a Despesas.
  */
 export function SettleExpenseButton({
+  amount,
   amountLabel,
   description,
   expenseId,
+  paidByCompany = true,
   recurring,
   returnTo,
 }: {
+  /** Valor da despesa, para o pagamento dividido dizer quanto sai por fora. */
+  amount: number | string | null;
   amountLabel: string;
   description: string;
   expenseId: string;
+  /** O que a despesa já diz sobre de onde sai o dinheiro (ADR-0037); a baixa pode trocar. */
+  paidByCompany?: boolean;
   /** Série ativa: pagar já cria a próxima ocorrência. */
   recurring: boolean;
   returnTo?: string;
@@ -65,6 +74,10 @@ export function SettleExpenseButton({
             options={paymentMethodOptions}
           />
           <PaymentDateField />
+          <PaymentSourceFields
+            amountCents={persistedToCents(amount) ?? 0}
+            paidByCompany={paidByCompany}
+          />
           <FileField
             accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
             help="PDF ou imagem de até 4 MB · acesso privado"

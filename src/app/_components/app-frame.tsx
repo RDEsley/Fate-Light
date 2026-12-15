@@ -14,6 +14,7 @@ import { DonationInvite } from "@/features/support/donation-invite";
 import { restoreCard } from "@/features/support/invite";
 import { DisclosureAutoScroll } from "@/components/ui/disclosure-auto-scroll";
 import { Icon, type IconName } from "@/components/ui/icon";
+import { SearchInput } from "@/components/ui/search-input";
 import type { AttentionItem } from "@/features/alerts/attention";
 import { clearAssistantStorage } from "@/features/assistant/history";
 import { getInitials } from "@/lib/profile/initials";
@@ -29,11 +30,18 @@ const navigation: { href: Route; icon: IconName; label: string }[] = [
   { href: "/servicos", icon: "briefcase", label: "Serviços" },
   { href: "/cobrancas", icon: "receipt", label: "Cobranças" },
   { href: "/despesas", icon: "wallet", label: "Despesas" },
+  { href: "/extrato", icon: "table", label: "Extrato" },
   { href: "/dominios", icon: "globe", label: "Domínios" },
   { href: "/relatorios", icon: "file", label: "Relatórios" },
   { href: "/alertas", icon: "bell", label: "Alertas" },
   { href: "/importar", icon: "upload", label: "Importar dados" },
 ];
+
+const adminNavigation: (typeof navigation)[number] = {
+  href: "/admin",
+  icon: "shield",
+  label: "Administração",
+};
 
 const shellKey = "fate-light:shell";
 const dismissedKey = "fate-light:dismissed-alerts";
@@ -91,6 +99,7 @@ export function AppFrame({
   fullName,
   guest = false,
   loading = false,
+  platformAdmin = false,
   title,
   workspaceName,
 }: {
@@ -106,6 +115,8 @@ export function AppFrame({
   guest?: boolean;
   /** Moldura da tela de carregamento: só menu e barra do topo, sem título nem tutorial. */
   loading?: boolean;
+  /** Administrador da plataforma (ADR-0041): mostra o atalho da administração. */
+  platformAdmin?: boolean;
   title: string;
   workspaceName: string;
 }) {
@@ -225,7 +236,7 @@ export function AppFrame({
         </div>
 
         <nav aria-label="Navegação principal" className="mt-8 flex-1 space-y-2">
-          {navigation.map((item) => {
+          {(platformAdmin ? [...navigation, adminNavigation] : navigation).map((item) => {
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
               <Link
@@ -291,17 +302,11 @@ export function AppFrame({
               className="text-muted pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
               name="search"
             />
-            <input
+            <SearchInput
               aria-label="Buscar clientes"
-              autoComplete="off"
               className="h-10 w-full rounded-xl pr-4 pl-9 text-sm"
-              data-1p-ignore=""
-              data-bwignore=""
-              data-form-type="other"
-              data-lpignore="true"
               name="q"
               placeholder="Buscar clientes..."
-              type="search"
             />
           </form>
           <span className="sm:hidden" />
@@ -446,6 +451,9 @@ export function AppFrame({
                   label="Configurações da empresa"
                 />
                 <ProfileLink href="/apoiar" icon="sparkles" label="Apoiar o Fate Light" />
+                {platformAdmin ? (
+                  <ProfileLink href="/admin" icon="shield" label="Administração" />
+                ) : null}
                 <form
                   action={guest ? leaveGuestMode : signOut}
                   className="border-t pt-1"

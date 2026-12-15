@@ -49,6 +49,7 @@ export type IconName =
   | "search"
   | "send"
   | "settings"
+  | "shield"
   | "sparkles"
   | "stop"
   | "swap"
@@ -168,6 +169,9 @@ export function Icon({ className = "size-5", name, ...properties }: IconProps) {
     ),
     "thumbs-up": (
       <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.3a2 2 0 0 0 2-1.7l1.4-9a2 2 0 0 0-2-2.3H14ZM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3" />
+    ),
+    shield: (
+      <path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6L12 3Zm-3 9 2 2 4-4" />
     ),
     tag: (
       <path d="M3 12.6V4h8.6l9 9a1.4 1.4 0 0 1 0 2l-6.6 6.6a1.4 1.4 0 0 1-2 0l-9-9ZM7.5 8.5h.01" />

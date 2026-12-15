@@ -260,6 +260,9 @@ export default async function ExpensesPage({
           ? isoDateOfInstant(expense.paid_at, context.workspaceTimezone)
           : null,
         paidByCompany: expense.paid_by_company,
+        companyPaidAmount: expense.company_paid_amount,
+        outsidePayer: expense.outside_payer,
+        outsideSource: expense.outside_source,
         recurrenceActive: Boolean(expense.recurrence_active),
         reimbursedBy: expense.reimbursed_by,
         status: expense.status,

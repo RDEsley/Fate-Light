@@ -154,7 +154,7 @@ export default async function DashboardPage({
   const breakdownRequest = fetchAllRows((from, to) => {
     let request = context.supabase
       .from("expenses")
-      .select("id, amount, expense_scope")
+      .select("id, amount, expense_scope, company_paid_amount")
       .eq("workspace_id", context.workspaceId)
       .eq("status", "paid")
       .eq("paid_by_company", true)
@@ -200,7 +200,11 @@ export default async function DashboardPage({
       ? 0
       : (breakdownRows ?? [])
           .filter((row) => row.expense_scope === scope)
-          .reduce((total, row) => total + (persistedToCents(row.amount) ?? 0), 0);
+          // Pagamento dividido conta só a parte da empresa (ADR-0041).
+          .reduce(
+            (total, row) => total + (persistedToCents(row.company_paid_amount ?? row.amount) ?? 0),
+            0,
+          );
   const personalPaidCents = scopeCents("personal");
   const thirdPartyPaidCents = scopeCents("third_party");
   // O número do topo é o mesmo da tela Alertas (e do sino): antes o painel somava só
@@ -364,12 +368,14 @@ export default async function DashboardPage({
             }
           />
           <KpiCard
-            href="/historico"
+            href={
+              `/extrato?period=${period}${period === "custom" ? `&from=${start}&to=${end}` : ""}` as Route
+            }
             icon={result >= 0 ? "sparkles" : "alert"}
             label="Resultado gerencial"
             tone={result >= 0 ? "positive" : "negative"}
             value={formatCurrency(result)}
-            helper="Receita própria menos o que saiu da conta"
+            helper="Receita própria menos o que saiu da conta · ver extrato"
             prominent
           />
         </section>

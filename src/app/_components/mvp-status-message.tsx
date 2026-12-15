@@ -80,6 +80,8 @@ const messages: Record<string, string> = {
   "invoice-unavailable": "Anexe a nota fiscal somente depois de marcar a conta como paga.",
   "invoice-uploaded": "Nota fiscal anexada e protegida no armazenamento privado.",
   "expense-paid-invoice": "Despesa paga e nota fiscal anexada.",
+  "expense-payment-source-invalid":
+    "Revise de onde saiu o dinheiro: no pagamento dividido, a parte da empresa fica entre zero e o valor, e empréstimo ou outra pessoa pedem o nome.",
   "expense-paid-invoice-error":
     "Despesa paga, mas a nota fiscal não foi anexada. Anexe de novo nos detalhes da despesa.",
   "paid-proof": "Cobrança recebida e comprovante anexado.",

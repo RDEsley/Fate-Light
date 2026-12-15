@@ -1393,6 +1393,7 @@ export type Database = {
           category: string
           client_entity_id: string | null
           client_id: string | null
+          company_paid_amount: number | null
           created_at: string
           created_by: string
           description: string
@@ -1401,6 +1402,8 @@ export type Database = {
           expense_type: string
           id: string
           notes: string | null
+          outside_payer: string | null
+          outside_source: string | null
           paid_at: string | null
           paid_by_company: boolean
           payment_method: string | null
@@ -1421,6 +1424,7 @@ export type Database = {
           category: string
           client_entity_id?: string | null
           client_id?: string | null
+          company_paid_amount?: number | null
           created_at?: string
           created_by?: string
           description: string
@@ -1429,6 +1433,8 @@ export type Database = {
           expense_type: string
           id?: string
           notes?: string | null
+          outside_payer?: string | null
+          outside_source?: string | null
           paid_at?: string | null
           paid_by_company?: boolean
           payment_method?: string | null
@@ -1449,6 +1455,7 @@ export type Database = {
           category?: string
           client_entity_id?: string | null
           client_id?: string | null
+          company_paid_amount?: number | null
           created_at?: string
           created_by?: string
           description?: string
@@ -1457,6 +1464,8 @@ export type Database = {
           expense_type?: string
           id?: string
           notes?: string | null
+          outside_payer?: string | null
+          outside_source?: string | null
           paid_at?: string | null
           paid_by_company?: boolean
           payment_method?: string | null
@@ -2427,6 +2436,46 @@ export type Database = {
         Args: { p_version: string; p_workspace_id: string }
         Returns: undefined
       }
+      admin_list_users: {
+        Args: never
+        Returns: {
+          account_status: string
+          banned_until: string
+          clients_count: number
+          created_at: string
+          email: string
+          email_confirmed_at: string
+          full_name: string
+          is_platform_admin: boolean
+          last_seen_at: string
+          last_sign_in_at: string
+          phone: string
+          user_id: string
+          workspace_name: string
+          workspace_status: string
+        }[]
+      }
+      admin_record_event: {
+        Args: { p_action: string; p_reason: string; p_target_user_id: string }
+        Returns: string
+      }
+      admin_schedule_account_deletion: {
+        Args: { p_reason: string; p_user_id: string }
+        Returns: string
+      }
+      admin_set_account_status: {
+        Args: { p_reason: string; p_status: string; p_user_id: string }
+        Returns: string
+      }
+      admin_update_profile: {
+        Args: {
+          p_full_name: string
+          p_phone: string
+          p_reason: string
+          p_user_id: string
+        }
+        Returns: string
+      }
       api_attach_report_document: {
         Args: {
           p_checksum: string
@@ -2679,6 +2728,7 @@ export type Database = {
           verified_at: string
         }[]
       }
+      grant_platform_admin: { Args: { p_email: string }; Returns: string }
       has_whatsapp_access_token: { Args: never; Returns: boolean }
       import_client_report: { Args: { p_payload: Json }; Returns: Json }
       import_workspace_spreadsheet: {
@@ -2708,6 +2758,7 @@ export type Database = {
         }
         Returns: Json
       }
+      is_platform_admin: { Args: never; Returns: boolean }
       mark_whatsapp_dispatch: {
         Args: { p_delivery_ids: string[] }
         Returns: undefined
@@ -2799,7 +2850,11 @@ export type Database = {
       settle_due_auto_expenses: { Args: never; Returns: number }
       settle_expense_and_schedule_next: {
         Args: {
+          p_company_amount?: number
           p_expense_id: string
+          p_outside_payer?: string
+          p_outside_source?: string
+          p_paid_by_company?: boolean
           p_paid_on?: string
           p_payment_method?: string
         }

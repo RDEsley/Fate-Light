@@ -34,6 +34,11 @@ const statusMessages: Record<string, { message: string; tone: "error" | "success
     tone: "warning",
   },
   "expense-paid-invoice": { message: "Despesa paga e nota fiscal anexada.", tone: "success" },
+  "expense-payment-source-invalid": {
+    message:
+      "Revise de onde saiu o dinheiro: no pagamento dividido, a parte da empresa fica entre zero e o valor, e empréstimo ou outra pessoa pedem o nome.",
+    tone: "error",
+  },
   "expense-paid-invoice-error": {
     message: "Despesa paga, mas a nota fiscal não foi anexada. Anexe de novo em Despesas.",
     tone: "warning",
