@@ -8,6 +8,7 @@ export const undoKinds = [
   "alert",
   "catalog",
   "client",
+  "client-status",
   "contact",
   "contract",
   "domain",

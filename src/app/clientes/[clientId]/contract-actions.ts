@@ -110,16 +110,31 @@ async function attachDocument(
   return true;
 }
 
+/** Contrato sem data de fim ou arquivado não tem o que lembrar: o lembrete aberto sai de Alertas. */
+async function resolveReminder(
+  context: Pick<Context, "supabase" | "workspaceId">,
+  reminderAlertId: string | null,
+) {
+  if (!reminderAlertId) return true;
+  const { error } = await context.supabase
+    .from("manual_alerts")
+    .update({ resolved_at: new Date().toISOString(), state: "resolved" })
+    .eq("id", reminderAlertId)
+    .eq("workspace_id", context.workspaceId)
+    .eq("state", "open");
+  return !error;
+}
+
 /**
  * Mantém um único lembrete por contrato: o aberto acompanha a data nova; sem lembrete aberto,
- * nasce outro. Sem data de fim, nada é criado.
+ * nasce outro. Sem data de fim, o aberto é resolvido e nada é criado.
  */
 async function syncReminder(
   context: Context,
   contract: { id: string; reminder_alert_id: string | null } & ContractValues,
   client: { id: string; name: string },
 ) {
-  if (!contract.ends_on) return true;
+  if (!contract.ends_on) return resolveReminder(context, contract.reminder_alert_id);
   const reminder = contractReminder(
     { auto_renews: contract.auto_renews, ends_on: contract.ends_on, title: contract.title },
     client.name,
@@ -271,9 +286,11 @@ export async function archiveClientContract(formData: FormData) {
     .eq("client_id", clientId.data)
     .eq("workspace_id", workspaceId)
     .is("archived_at", null)
-    .select("id")
+    .select("id, reminder_alert_id")
     .single();
   if (error || !data) contractRedirect(clientId.data, "contract-error");
+  await resolveReminder({ supabase, workspaceId }, data.reminder_alert_id);
+  revalidatePath("/alertas");
   revalidatePath(`/clientes/${clientId.data}`);
   redirect(
     `/clientes/${clientId.data}?status=contract-archived&undo=${undoToken("contract", contractId.data)}#contratos` as Route,

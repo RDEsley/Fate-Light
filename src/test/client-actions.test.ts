@@ -47,6 +47,14 @@ function validClientForm() {
   return formData;
 }
 
+/** Primeira leitura de `clients`: o status de antes da mudança. */
+function mockStatusBefore(status: string) {
+  const before = { data: { commercial_status: status }, error: null };
+  clientActionMocks.from.mockReturnValueOnce({
+    select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => before }) }) }),
+  });
+}
+
 describe("client actions", () => {
   beforeEach(() => {
     Object.values(clientActionMocks).forEach((mock) => mock.mockReset());
@@ -235,13 +243,26 @@ describe("client actions", () => {
     expect(clientActionMocks.redirect).not.toHaveBeenCalled();
   });
 
-  it("inativa por update limitado ao workspace em vez de excluir", async () => {
+  it("não cria o cliente quando a receita anterior está no futuro", async () => {
+    const formData = validClientForm();
+    formData.set("priorRevenue", "24000");
+    formData.set("priorRevenueDate", "2999-01-01");
+
+    const result = await createClient(initialActionState, formData);
+
+    expect(result.status).toBe("error");
+    expect(result.fieldErrors).toHaveProperty("priorRevenueDate");
+    expect(clientActionMocks.insert).not.toHaveBeenCalled();
+  });
+
+  it("inativa por update limitado ao workspace, com Desfazer para o status de antes", async () => {
     const formData = new FormData();
     formData.set("clientId", "cccccccc-cccc-4ccc-8ccc-cccccccccccc");
     formData.set("clientStatus", "inactive");
+    mockStatusBefore("active");
 
     await expect(setClientStatus(formData)).rejects.toThrow(
-      "REDIRECT:/clientes/cccccccc-cccc-4ccc-8ccc-cccccccccccc?status=status-updated",
+      "REDIRECT:/clientes/cccccccc-cccc-4ccc-8ccc-cccccccccccc?undo=client-status.cccccccc-cccc-4ccc-8ccc-cccccccccccc.active&status=status-updated",
     );
 
     expect(clientActionMocks.update).toHaveBeenCalledWith({ commercial_status: "inactive" });
@@ -256,6 +277,7 @@ describe("client actions", () => {
     formData.set("clientId", "cccccccc-cccc-4ccc-8ccc-cccccccccccc");
     formData.set("clientStatus", "budget");
     formData.set("returnTo", "/clientes");
+    mockStatusBefore("active");
 
     await expect(setClientStatus(formData)).rejects.toThrow(
       "REDIRECT:/clientes?status=status-updated",

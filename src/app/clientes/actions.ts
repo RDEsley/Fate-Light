@@ -118,6 +118,17 @@ function rejectInvalidLinks(formData: FormData): ActionState | null {
   return rejectSubmission(formData, "Revise os links do cliente.", linkErrors);
 }
 
+/** O banco recusa pagamento no futuro; aqui o erro volta no campo, antes de criar o cliente. */
+function futurePriorRevenue(
+  formData: FormData,
+  prior: { priorRevenueDate: string } | null | undefined,
+  today: string,
+): ActionState | null {
+  if (!prior || prior.priorRevenueDate <= today) return null;
+  const message = "A data de referência não pode estar no futuro.";
+  return rejectSubmission(formData, message, { priorRevenueDate: message });
+}
+
 export async function createClient(_state: ActionState, formData: FormData): Promise<ActionState> {
   const values = parseClientForm(formData);
   if (!values.success) {
@@ -136,6 +147,12 @@ export async function createClient(_state: ActionState, formData: FormData): Pro
     return rejectSubmission(formData, message, fieldErrors);
   }
   const { supabase, workspaceId, workspaceTimezone } = await requireWorkspaceContext();
+  const futurePrior = futurePriorRevenue(
+    formData,
+    prior.data,
+    isoDateInTimeZone(workspaceTimezone),
+  );
+  if (futurePrior) return futurePrior;
   const reminder = parseNotesReminder(
     formData,
     values.data.notes,
@@ -220,6 +237,12 @@ export async function updateClient(_state: ActionState, formData: FormData): Pro
     return rejectSubmission(formData, message, fieldErrors);
   }
   const { supabase, workspaceId, workspaceTimezone } = await requireWorkspaceContext();
+  const futurePrior = futurePriorRevenue(
+    formData,
+    prior.data,
+    isoDateInTimeZone(workspaceTimezone),
+  );
+  if (futurePrior) return futurePrior;
   const reminder = parseNotesReminder(
     formData,
     values.data.notes,
@@ -268,7 +291,10 @@ export async function updatePriorRevenueEntry(formData: FormData) {
   const prior = parsePriorRevenue(formData);
   const path = `/clientes/${clientId.data}/editar`;
   if (!prior.success || !prior.data) statusRedirect(path, "invalid");
-  const { supabase, workspaceId } = await requireWorkspaceContext();
+  const { supabase, workspaceId, workspaceTimezone } = await requireWorkspaceContext();
+  if (prior.data.priorRevenueDate > isoDateInTimeZone(workspaceTimezone)) {
+    statusRedirect(path, "invalid");
+  }
   const { data, error } = await supabase
     .from("charges")
     .update({
@@ -331,6 +357,12 @@ export async function setClientStatus(formData: FormData) {
   if (!clientId.success || !status.success) statusRedirect("/clientes", "error");
   const returnTo = resolveClientStatusReturnTo(formData.get("returnTo"), clientId.data);
   const { supabase, workspaceId } = await requireWorkspaceContext();
+  const { data: before } = await supabase
+    .from("clients")
+    .select("commercial_status")
+    .eq("id", clientId.data)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
   const { data, error } = await supabase
     .from("clients")
     .update({ commercial_status: status.data })
@@ -344,6 +376,15 @@ export async function setClientStatus(formData: FormData) {
   revalidatePath("/clientes");
   revalidatePath(`/clientes/${clientId.data}`);
   revalidatePath("/dashboard");
+  // Inativar é reversível: o aviso ganha "Desfazer", que devolve o status de antes.
+  const previous = clientStatusValues.find((value) => value === before?.commercial_status);
+  if (status.data === "inactive" && previous && previous !== "inactive") {
+    const separator = returnTo.includes("?") ? "&" : "?";
+    statusRedirect(
+      `${returnTo}${separator}undo=${undoToken("client-status", clientId.data, previous)}`,
+      "status-updated",
+    );
+  }
   statusRedirect(returnTo, "status-updated");
 }
 

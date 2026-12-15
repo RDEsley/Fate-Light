@@ -146,16 +146,20 @@ export default async function ClientDetailsPage({
         .order("id")
         .range(from, to),
     ),
-    context.supabase
-      .from("charges")
-      .select(
-        "id, client_service_id, description, notes, due_date, created_at, company_revenue, media_budget, additional_fee, additional_fee_is_revenue, gross_total, status, client_entity_id",
-      )
-      .eq("client_id", clientId.data)
-      .eq("workspace_id", context.workspaceId)
-      .eq("status", "pending")
-      .order("due_date", { ascending: true })
-      .limit(50),
+    // Todas as pendentes: "Receber vencidas" e o filtro por empresa não podem ver uma lista cortada.
+    fetchAllRows((from, to) =>
+      context.supabase
+        .from("charges")
+        .select(
+          "id, client_service_id, description, notes, due_date, created_at, company_revenue, media_budget, additional_fee, additional_fee_is_revenue, gross_total, status, client_entity_id",
+        )
+        .eq("client_id", clientId.data)
+        .eq("workspace_id", context.workspaceId)
+        .eq("status", "pending")
+        .order("due_date", { ascending: true })
+        .order("id")
+        .range(from, to),
+    ),
     context.supabase
       .from("client_entities")
       .select("id, display_name, entity_type, status, archived_at")
@@ -176,14 +180,18 @@ export default async function ClientDetailsPage({
         .order("id")
         .range(from, to),
     ),
-    context.supabase
-      .from("clients")
-      .select("id, name, trade_name, commercial_status")
-      .eq("workspace_id", context.workspaceId)
-      .neq("id", clientId.data)
-      .is("archived_at", null)
-      .order("name")
-      .limit(200),
+    // Destinos de transferência e consolidação: todos, senão parte dos clientes nunca aparece.
+    fetchAllRows((from, to) =>
+      context.supabase
+        .from("clients")
+        .select("id, name, trade_name, commercial_status")
+        .eq("workspace_id", context.workspaceId)
+        .neq("id", clientId.data)
+        .is("archived_at", null)
+        .order("name")
+        .order("id")
+        .range(from, to),
+    ),
     // Lembretes avulsos vinculados a este cliente: é para cá que "Abrir cliente" da central leva.
     context.supabase
       .from("manual_alerts")

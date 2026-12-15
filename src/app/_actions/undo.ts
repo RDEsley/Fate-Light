@@ -59,6 +59,25 @@ export async function undoChange(rawToken: string): Promise<UndoResult> {
       revalidatePath("/dashboard");
       return { href: `/clientes/${token.id}`, ok: true };
     }
+    case "client-status": {
+      const previous = clientStatusValues.find((status) => status === token.extra);
+      if (!previous) return failure;
+      // Só desfaz se ninguém mudou o status depois: o cliente ainda precisa estar inativo.
+      const { data, error } = await supabase
+        .from("clients")
+        .update({ commercial_status: previous })
+        .eq("id", token.id)
+        .eq("workspace_id", workspaceId)
+        .eq("commercial_status", "inactive")
+        .is("archived_at", null)
+        .select("id")
+        .maybeSingle();
+      if (error || !data) return failure;
+      revalidatePath("/clientes");
+      revalidatePath(`/clientes/${token.id}`);
+      revalidatePath("/dashboard");
+      return { ok: true };
+    }
     case "entity": {
       const { data, error } = await supabase
         .from("client_entities")
@@ -86,6 +105,23 @@ export async function undoChange(rawToken: string): Promise<UndoResult> {
         .select("client_id")
         .maybeSingle();
       if (error || !data) return failure;
+      if (token.kind === "contract") {
+        // Arquivar resolveu o lembrete de renovação; desfazer o devolve a Alertas.
+        const { data: contract } = await supabase
+          .from("client_contracts")
+          .select("ends_on, reminder_alert_id")
+          .eq("id", token.id)
+          .eq("workspace_id", workspaceId)
+          .maybeSingle();
+        if (contract?.ends_on && contract.reminder_alert_id) {
+          await supabase
+            .from("manual_alerts")
+            .update({ resolved_at: null, state: "open" })
+            .eq("id", contract.reminder_alert_id)
+            .eq("workspace_id", workspaceId);
+          revalidatePath("/alertas");
+        }
+      }
       revalidatePath(`/clientes/${data.client_id}`);
       return { ok: true };
     }
