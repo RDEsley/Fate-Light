@@ -5,6 +5,7 @@ import {
   countPlatformUsers,
   filterPlatformUsers,
   parsePlatformUserFilter,
+  readPurgedFiles,
   platformUserState,
   type PlatformUser,
 } from "@/features/platform-admin/users";
@@ -94,5 +95,22 @@ describe("administração da plataforma", () => {
     ).toBe(false);
     expect(adminPasswordSchema.safeParse("1234567").success).toBe(false);
     expect(adminPasswordSchema.safeParse("12345678").success).toBe(true);
+  });
+
+  it("agrupa por bucket os arquivos que a exclusão definitiva precisa apagar", () => {
+    const files = readPurgedFiles({
+      files: [
+        { bucket: "workspace-documents", name: "w1/a.pdf" },
+        { bucket: "workspace-documents", name: "w1/b.pdf" },
+        { bucket: "profile-avatars", name: "u1/foto.png" },
+        { bucket: 1, name: "x" },
+      ],
+      workspaces: 1,
+    });
+    expect([...files.entries()]).toEqual([
+      ["workspace-documents", ["w1/a.pdf", "w1/b.pdf"]],
+      ["profile-avatars", ["u1/foto.png"]],
+    ]);
+    expect(readPurgedFiles(null).size).toBe(0);
   });
 });

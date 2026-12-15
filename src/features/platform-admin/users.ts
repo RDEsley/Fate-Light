@@ -122,3 +122,20 @@ export const adminPasswordSchema = z
   .string()
   .min(8, "A senha precisa de 8 a 72 caracteres.")
   .max(72, "A senha precisa de 8 a 72 caracteres.");
+
+/** Arquivos que o banco listou para remover, agrupados por bucket. */
+export function readPurgedFiles(data: unknown): Map<string, string[]> {
+  const files = new Map<string, string[]>();
+  const list =
+    data && typeof data === "object" && "files" in data && Array.isArray(data.files)
+      ? data.files
+      : [];
+  for (const file of list) {
+    if (!file || typeof file !== "object") continue;
+    const bucket = "bucket" in file ? file.bucket : null;
+    const name = "name" in file ? file.name : null;
+    if (typeof bucket !== "string" || typeof name !== "string") continue;
+    files.set(bucket, [...(files.get(bucket) ?? []), name]);
+  }
+  return files;
+}

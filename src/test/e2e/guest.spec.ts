@@ -169,7 +169,7 @@ test.describe("modo visitante", () => {
     // Um seletor genérico de "span" dentro dos selos já transformou o <Money> em outro selo,
     // cinza, dentro do selo vermelho ou verde.
     const sameColorAsChip = () =>
-      page.$$eval(".client-card-signal [data-financial-value]", (values) =>
+      page.$$eval(".client-card-health [data-financial-value]", (values) =>
         values.map((value) => {
           const own = getComputedStyle(value);
           const chip = getComputedStyle(value.parentElement!);
@@ -184,7 +184,7 @@ test.describe("modo visitante", () => {
       .getByRole("button", { name: /esconder valores/i })
       .first()
       .click();
-    const hidden = await page.$$eval(".client-card-signal [data-financial-value]", (values) =>
+    const hidden = await page.$$eval(".client-card-health [data-financial-value]", (values) =>
       values.map(
         (value) =>
           getComputedStyle(value, "::after").webkitTextFillColor ===
@@ -231,7 +231,10 @@ test.describe("modo visitante", () => {
     await expect(page.getByText(notice)).toBeVisible();
 
     // Busca é só navegação: continua funcionando.
-    await page.getByRole("searchbox", { name: "Buscar cobranças" }).fill("Banner");
+    // A busca nasce somente leitura (contra gerenciadores de senha) e libera no primeiro clique.
+    const search = page.getByRole("searchbox", { name: "Buscar cobranças" });
+    await search.click();
+    await search.fill("Banner");
     await page.getByRole("button", { name: "Filtrar" }).click();
     await expect(page).toHaveURL(/\/cobrancas\?q=Banner/);
     await expect(page.locator("article.record-row")).toHaveCount(1);

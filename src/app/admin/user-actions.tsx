@@ -318,7 +318,7 @@ function DeleteDialog({ onClose, user }: { onClose: () => void; user: AdminUserS
       description={
         user.canDeleteNow
           ? "A conta não concluiu o cadastro: ela é apagada agora, sem volta."
-          : "A conta tem empresa e registros financeiros. Ela é bloqueada agora e a exclusão fica agendada, como no pedido feito pelo próprio usuário."
+          : "Apaga agora a conta, a empresa e tudo dela: clientes, cobranças, despesas, relatórios e arquivos. Não há como desfazer."
       }
       icon="trash"
       onClose={onClose}
@@ -339,7 +339,7 @@ function DeleteDialog({ onClose, user }: { onClose: () => void; user: AdminUserS
         />
         <DialogFooter onClose={onClose}>
           <SubmitButton
-            idleLabel={user.canDeleteNow ? "Excluir conta" : "Bloquear e agendar exclusão"}
+            idleLabel={user.canDeleteNow ? "Excluir conta" : "Apagar conta e dados"}
             pendingLabel="Excluindo…"
             variant="danger"
           />

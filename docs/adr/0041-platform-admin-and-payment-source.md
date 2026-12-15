@@ -34,9 +34,11 @@ Três necessidades chegaram juntas:
 - Ações no Supabase Auth (e-mail, senha, link de recuperação, bloqueio de sessão, criar e apagar
   conta) rodam na Server Action com a chave secreta, e só depois de o banco confirmar o papel e
   gravar o evento. Bloquear também bane a conta no Auth, o que derruba as sessões abertas.
-- Excluir: conta sem empresa é apagada na hora; conta com empresa entra em exclusão agendada
-  (`deletion_pending` e pedido em `account_lifecycle_requests`), porque os registros financeiros
-  têm retenção e `workspaces.created_by` impede apagar o usuário.
+- Excluir apaga na hora a conta, a empresa e tudo dela (dmin_purge_account, revisão de
+  2026-12-15): toda linha com workspace_id em public e private, em passadas até as FKs
+  liberarem, os eventos ligados à conta, os arquivos (pela API do Storage) e o login. Fica só o
+  evento da auditoria da plataforma. É decisão do dono da plataforma e substitui, para o
+  administrador, a exclusão agendada; o pedido feito pelo próprio usuário continua agendado.
 - Senha: o padrão é gerar um link de recuperação para enviar à pessoa. Definir uma senha
   provisória fica como alternativa, também auditada.
 - A rota é `/admin` (a ADR-0004 falava em `/platform`), com guarda própria no servidor: quem não

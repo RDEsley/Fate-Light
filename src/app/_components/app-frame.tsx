@@ -62,6 +62,7 @@ export type ShellIdentity = {
   attentionTotal: number;
   fullName: string;
   guest: boolean;
+  platformAdmin: boolean;
   workspaceName: string;
 };
 
@@ -79,6 +80,7 @@ export function readShellIdentity(): ShellIdentity | null {
           attentionTotal: Number(parsed.attentionTotal) || 0,
           fullName: String(parsed.fullName ?? ""),
           guest: Boolean(parsed.guest),
+          platformAdmin: Boolean(parsed.platformAdmin),
           workspaceName: String(parsed.workspaceName ?? ""),
         }
       : null;
@@ -165,12 +167,12 @@ export function AppFrame({
     try {
       window.sessionStorage.setItem(
         shellKey,
-        JSON.stringify({ attentionTotal, fullName, guest, workspaceName }),
+        JSON.stringify({ attentionTotal, fullName, guest, platformAdmin, workspaceName }),
       );
     } catch {
       // Sem armazenamento da sessão a moldura de carregamento só fica sem nome.
     }
-  }, [attentionTotal, fullName, guest, loading, workspaceName]);
+  }, [attentionTotal, fullName, guest, loading, platformAdmin, workspaceName]);
 
   const toggleCollapsed = () => {
     setCollapsed((current) => {

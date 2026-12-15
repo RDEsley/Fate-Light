@@ -9,6 +9,7 @@ import {
   adminProfileSchema,
   adminReasonSchema,
   adminUserIdSchema,
+  readPurgedFiles,
 } from "@/features/platform-admin/users";
 import { rejectSubmission, type ActionState } from "@/lib/forms/action-state";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
@@ -320,43 +321,30 @@ export async function deletePlatformUser(
   const admin = createAdminSupabaseClient();
   if (!admin) return rejectSubmission(formData, unavailable);
 
-  const { data: workspace } = await admin
-    .from("workspaces")
-    .select("id")
-    .eq("created_by", userId.data)
-    .maybeSingle();
-
-  if (workspace) {
-    const { data, error } = await context.supabase.rpc("admin_schedule_account_deletion", {
-      p_reason: reason.data,
-      p_user_id: userId.data,
-    });
-    if (error || data !== "scheduled") {
-      return rejectSubmission(formData, databaseMessage(error?.message));
-    }
-    await admin.auth.admin.updateUserById(userId.data, { ban_duration: indefiniteBan });
-    revalidatePath(pagePath);
-    return {
-      message: "A conta tem empresa e registros: ela foi bloqueada e a exclusão ficou agendada.",
-      status: "success",
-    };
-  }
-
-  const { error: eventError } = await context.supabase.rpc("admin_record_event", {
-    p_action: "user_deleted",
+  // Apaga empresa e registros no banco, numa transação, e só depois arquivos e login: se o banco
+  // recusar, nada some. Arquivo que falhar ao sair fica órfão, sem dono nem acesso.
+  const { data, error } = await context.supabase.rpc("admin_purge_account", {
     p_reason: reason.data,
-    p_target_user_id: userId.data,
+    p_user_id: userId.data,
   });
-  if (eventError) return rejectSubmission(formData, databaseMessage(eventError.message));
-  const { error } = await admin.auth.admin.deleteUser(userId.data);
-  if (error) {
+  if (error) return rejectSubmission(formData, databaseMessage(error.message));
+
+  const files = readPurgedFiles(data);
+  for (const [bucket, names] of files) {
+    for (let start = 0; start < names.length; start += 100) {
+      await admin.storage.from(bucket).remove(names.slice(start, start + 100));
+    }
+  }
+  const { error: authError } = await admin.auth.admin.deleteUser(userId.data);
+  if (authError) {
+    await admin.auth.admin.updateUserById(userId.data, { ban_duration: indefiniteBan });
     return rejectSubmission(
       formData,
-      "A conta tem registros ligados a ela e não pode sair na hora. Bloqueie a conta.",
+      "Os dados foram apagados, mas o login não saiu. A conta ficou bloqueada; tente excluir de novo.",
     );
   }
   revalidatePath(pagePath);
-  return { message: "Conta excluída.", status: "success" };
+  return { message: "Conta e todos os dados dela foram apagados.", status: "success" };
 }
 
 /** Recusa que devolve o formulário preenchido, menos as senhas: elas nunca voltam na resposta. */

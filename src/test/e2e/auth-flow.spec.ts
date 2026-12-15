@@ -440,7 +440,10 @@ test.describe("authenticated MVP journey", () => {
     await page.getByRole("button", { name: "Confirmar 1 registros" }).click();
     await expect(page.getByText("Importação concluída com sucesso.")).toBeVisible();
     await clickMainNav(page, "clientes");
-    await page.getByRole("searchbox", { name: "Buscar cliente" }).fill(importedClient);
+    // A busca nasce somente leitura (contra gerenciadores de senha) e libera no primeiro clique.
+    const clientSearch = page.getByRole("searchbox", { exact: true, name: "Buscar cliente" });
+    await clientSearch.click();
+    await clientSearch.fill(importedClient);
     await page.getByRole("button", { name: "Filtrar" }).click();
     await expect(page.getByRole("link", { name: importedClient, exact: true })).toBeVisible();
 

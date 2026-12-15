@@ -7,6 +7,7 @@ import { FormPanel } from "@/components/ui/form-panel";
 import { Icon } from "@/components/ui/icon";
 import { RecordCell, RecordList, RecordRow } from "@/components/ui/record-row";
 import { SearchClearField } from "@/components/ui/search-clear-field";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { StatusToast } from "@/components/ui/toaster";
 import { getAttentionItems } from "@/features/alerts/attention";
 import { alertDeadline } from "@/features/alerts/board";
@@ -25,6 +26,8 @@ import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
 import { ImportPanel } from "./import-panel";
 import { NewReportForm } from "./new-report-form";
+
+import { deleteReport } from "./actions";
 
 export const metadata: Metadata = { title: "Relatórios" };
 
@@ -284,6 +287,19 @@ export default async function ReportsPage({
                     >
                       <Icon className="size-4" name="dashboard" /> Resultados do cliente
                     </Link>
+                    {status === "sent" ? null : (
+                      <form action={deleteReport}>
+                        <input name="reportId" type="hidden" value={report.id} />
+                        <ConfirmDialog
+                          className="button button--secondary button--small text-negative"
+                          confirmLabel="Excluir rascunho"
+                          confirmation="O relatório e os PDFs anexados a ele são apagados. Os números importados do cliente continuam."
+                          label="Excluir"
+                          title={`Excluir o relatório de ${periodLabel(period)}`}
+                          triggerLabel={`Excluir o relatório de ${periodLabel(period)} de ${report.clients?.name ?? "cliente"}`}
+                        />
+                      </form>
+                    )}
                   </div>
                 </RecordRow>
               );

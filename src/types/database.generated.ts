@@ -2455,6 +2455,10 @@ export type Database = {
           workspace_status: string
         }[]
       }
+      admin_purge_account: {
+        Args: { p_reason: string; p_user_id: string }
+        Returns: Json
+      }
       admin_record_event: {
         Args: { p_action: string; p_reason: string; p_target_user_id: string }
         Returns: string

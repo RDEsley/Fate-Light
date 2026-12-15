@@ -18,6 +18,8 @@ const appPrefixes = [
   "/importar",
   "/perfil",
   "/configuracoes",
+  "/extrato",
+  "/admin",
 ];
 
 const noopSubscribe = () => () => {};
@@ -66,6 +68,7 @@ export default function Loading() {
       fullName={identity?.fullName ?? ""}
       guest={identity?.guest ?? false}
       loading
+      platformAdmin={identity?.platformAdmin ?? false}
       title=""
       workspaceName={identity?.workspaceName ?? ""}
     >

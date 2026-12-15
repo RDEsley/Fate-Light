@@ -3,7 +3,6 @@ import Link from "next/link";
 
 import { AccountShell } from "@/app/_components/account-shell";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { RecordCell, RecordList, RecordRow, type RecordTone } from "@/components/ui/record-row";
 import { SearchClearField } from "@/components/ui/search-clear-field";
 import { formatDateTimePtBr } from "@/features/mvp/format";
 import { requirePlatformAdmin } from "@/features/platform-admin/guard";
@@ -16,19 +15,11 @@ import {
   platformUserState,
   platformUserStateLabel,
   type PlatformUser,
-  type PlatformUserState,
 } from "@/features/platform-admin/users";
 
 import { AdminUserActions, CreateUserButton } from "./user-actions";
 
 export const metadata: Metadata = { title: "Administração" };
-
-const stateTone: Record<PlatformUserState, RecordTone> = {
-  active: "positive",
-  blocked: "danger",
-  deletion: "muted",
-  onboarding: "warning",
-};
 
 /**
  * Console da plataforma (ADR-0004 e ADR-0041): contas de todas as empresas, sem nenhum dado
@@ -48,12 +39,12 @@ export default async function AdminPage({
   const counts = countPlatformUsers(users, new Date());
   const timeZone = context.workspaceTimezone;
 
-  const stats: { icon: IconName; label: string; value: number }[] = [
-    { icon: "users", label: "Contas", value: counts.total },
-    { icon: "check", label: "Ativas", value: counts.active },
-    { icon: "shield", label: "Bloqueadas", value: counts.blocked },
-    { icon: "history", label: "Cadastro incompleto", value: counts.onboarding },
-    { icon: "plus", label: "Novas em 30 dias", value: counts.newLast30Days },
+  const stats: { icon: IconName; label: string; tone: string; value: number }[] = [
+    { icon: "users", label: "Contas", tone: "brand", value: counts.total },
+    { icon: "check-circle", label: "Ativas", tone: "positive", value: counts.active },
+    { icon: "pause", label: "Bloqueadas", tone: "negative", value: counts.blocked },
+    { icon: "history", label: "Cadastro incompleto", tone: "warning", value: counts.onboarding },
+    { icon: "sparkles", label: "Novas em 30 dias", tone: "sky", value: counts.newLast30Days },
   ];
 
   const filterHref = (value: string) => {
@@ -72,7 +63,7 @@ export default async function AdminPage({
       <div className="grid gap-4">
         <section aria-label="Resumo das contas" className="admin-stats">
           {stats.map((stat) => (
-            <div className="admin-stat panel-card" key={stat.label}>
+            <div className="admin-stat" data-tone={stat.tone} key={stat.label}>
               <span className="admin-stat__icon">
                 <Icon className="size-4" name={stat.icon} />
               </span>
@@ -84,8 +75,8 @@ export default async function AdminPage({
 
         <section aria-labelledby="admin-users" className="panel-card grid gap-3">
           <div className="admin-toolbar">
-            <h2 className="font-black" id="admin-users">
-              Usuários
+            <h2 className="admin-toolbar__title" id="admin-users">
+              Usuários <span>{visible.length}</span>
             </h2>
             <form action="/admin" className="admin-toolbar__search" method="get" role="search">
               {filter !== "all" ? <input name="estado" type="hidden" value={filter} /> : null}
@@ -120,19 +111,16 @@ export default async function AdminPage({
               Não foi possível carregar as contas agora. Recarregue a página em instantes.
             </p>
           ) : visible.length ? (
-            <RecordList
-              columns="minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(0, 1fr) auto"
-              head={["Conta", "Empresa", "Último acesso", "Situação"]}
-            >
+            <ul className="admin-users">
               {visible.map((user) => (
-                <UserRow
+                <UserCard
                   isSelf={user.user_id === context.userId}
                   key={user.user_id}
                   timeZone={timeZone}
                   user={user}
                 />
               ))}
-            </RecordList>
+            </ul>
           ) : (
             <p className="text-muted text-sm">
               {users.length ? "Nenhuma conta com estes filtros." : "Nenhuma conta cadastrada."}
@@ -144,7 +132,22 @@ export default async function AdminPage({
   );
 }
 
-function UserRow({
+/** Iniciais e uma cor estável por pessoa: a mesma conta tem sempre a mesma carinha. */
+const avatarTones = ["brand", "sun", "sky", "rose", "mint"] as const;
+function avatarTone(id: string) {
+  let hash = 0;
+  for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return avatarTones[hash % avatarTones.length];
+}
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return (
+    (parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : "")
+  ).toUpperCase();
+}
+
+function UserCard({
   isSelf,
   timeZone,
   user,
@@ -158,52 +161,55 @@ function UserRow({
   const name = user.full_name?.trim() || user.email || "Conta sem nome";
 
   return (
-    <RecordRow
-      cells={
-        <>
-          <RecordCell
-            label="Empresa"
-            note={user.workspace_name ? `${user.clients_count ?? 0} cliente(s)` : undefined}
-            noteTone="muted"
-          >
-            {user.workspace_name ?? "Sem empresa"}
-          </RecordCell>
-          <RecordCell label="Último acesso">
-            {lastAccess ? formatDateTimePtBr(lastAccess, timeZone) : "Nunca entrou"}
-          </RecordCell>
-        </>
-      }
-      status={platformUserStateLabel[state]}
-      subtitle={
-        <>
-          {user.email}
-          {user.is_platform_admin ? " · Administrador" : ""}
-          {isSelf ? " · Você" : ""}
-        </>
-      }
-      title={name}
-      tone={stateTone[state]}
-    >
-      <dl className="admin-user-facts">
+    <li className="admin-user" data-state={state}>
+      <div className="admin-user__head">
+        <span
+          aria-hidden="true"
+          className="admin-user__avatar"
+          data-tone={avatarTone(user.user_id)}
+        >
+          {initials(name) || "?"}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="admin-user__name">{name}</h3>
+          <p className="admin-user__email">{user.email}</p>
+        </div>
+        <span className="admin-user__state">{platformUserStateLabel[state]}</span>
+      </div>
+      {user.is_platform_admin || isSelf ? (
+        <p className="admin-user__badges">
+          {user.is_platform_admin ? (
+            <span>
+              <Icon className="size-3" name="shield" /> Administrador
+            </span>
+          ) : null}
+          {isSelf ? <span>Você</span> : null}
+        </p>
+      ) : null}
+      <dl className="admin-user__facts">
         <div>
-          <dt>Telefone</dt>
+          <dt>
+            <Icon className="size-3.5" name="building" /> Empresa
+          </dt>
+          <dd>{user.workspace_name ?? "Sem empresa"}</dd>
+        </div>
+        <div>
+          <dt>
+            <Icon className="size-3.5" name="users" /> Clientes
+          </dt>
+          <dd>{user.workspace_name ? (user.clients_count ?? 0) : "—"}</dd>
+        </div>
+        <div>
+          <dt>
+            <Icon className="size-3.5" name="history" /> Último acesso
+          </dt>
+          <dd>{lastAccess ? formatDateTimePtBr(lastAccess, timeZone) : "Nunca entrou"}</dd>
+        </div>
+        <div>
+          <dt>
+            <Icon className="size-3.5" name="phone" /> Telefone
+          </dt>
           <dd>{user.phone || "Não informado"}</dd>
-        </div>
-        <div>
-          <dt>Conta criada</dt>
-          <dd>{user.created_at ? formatDateTimePtBr(user.created_at, timeZone) : "—"}</dd>
-        </div>
-        <div>
-          <dt>E-mail confirmado</dt>
-          <dd>
-            {user.email_confirmed_at
-              ? formatDateTimePtBr(user.email_confirmed_at, timeZone)
-              : "Ainda não"}
-          </dd>
-        </div>
-        <div>
-          <dt>Último login</dt>
-          <dd>{user.last_sign_in_at ? formatDateTimePtBr(user.last_sign_in_at, timeZone) : "—"}</dd>
         </div>
       </dl>
       <AdminUserActions
@@ -218,6 +224,6 @@ function UserRow({
           userId: user.user_id,
         }}
       />
-    </RecordRow>
+    </li>
   );
 }
