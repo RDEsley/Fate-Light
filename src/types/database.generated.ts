@@ -795,8 +795,8 @@ export type Database = {
         Row: {
           client_id: string
           created_at: string
-          cycle_start_day: number | null
           created_by: string
+          cycle_start_day: number | null
           id: string
           management_started_on: string | null
           reminder_active_from: string | null
@@ -816,8 +816,8 @@ export type Database = {
         Insert: {
           client_id: string
           created_at?: string
-          cycle_start_day?: number | null
           created_by?: string
+          cycle_start_day?: number | null
           id?: string
           management_started_on?: string | null
           reminder_active_from?: string | null
@@ -837,8 +837,8 @@ export type Database = {
         Update: {
           client_id?: string
           created_at?: string
-          cycle_start_day?: number | null
           created_by?: string
+          cycle_start_day?: number | null
           id?: string
           management_started_on?: string | null
           reminder_active_from?: string | null
