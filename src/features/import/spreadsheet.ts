@@ -202,6 +202,59 @@ function statusValue(input: unknown, kind: "client" | "financial") {
   return "pending";
 }
 
+const pendingStatusWords = ["", "pending", "pendente", "aberto", "aberta", "em aberto", "a pagar"];
+
+/**
+ * Situação financeira lida e os avisos dela. Palavra desconhecida vira pendente, mas com aviso:
+ * a importação não decide em silêncio que algo foi pago ou não. Data de pagamento só vale para
+ * o que está pago; no resto ela é descartada, também com aviso (o banco exige as duas juntas).
+ */
+function financialStatus(
+  issues: ImportIssue[],
+  sheet: string,
+  sourceRow: number,
+  rawStatus: unknown,
+  paidOn: string,
+) {
+  const status = statusValue(rawStatus, "financial");
+  if (status === "pending" && !pendingStatusWords.includes(key(rawStatus))) {
+    issue(
+      issues,
+      sheet,
+      sourceRow,
+      `Status "${text(rawStatus)}" não reconhecido: importado como pendente. Use Pendente, Pago ou Cancelado.`,
+      "Status",
+      "warning",
+    );
+  }
+  if (status !== "paid" && paidOn) {
+    issue(
+      issues,
+      sheet,
+      sourceRow,
+      "Data de pagamento ignorada: só vale com status Pago.",
+      "Data de pagamento",
+      "warning",
+    );
+  }
+  return { paidAt: status === "paid" && paidOn ? `${paidOn}T12:00:00.000Z` : "", status };
+}
+
+/** Host do domínio colado com protocolo ou caminho. */
+function domainHost(input: string) {
+  return (
+    input
+      .toLowerCase()
+      .replace(/^https?:\/\//, "")
+      .split("/")[0] ?? ""
+  );
+}
+
+/** Mesma regra do banco: o que a prévia aceita, o import grava. */
+function validDomain(host: string) {
+  return /^[a-z0-9]([a-z0-9.-]{1,251}[a-z0-9])?$/.test(host);
+}
+
 /** Aceita o site colado de qualquer jeito e guarda só o host. */
 function websiteValue(input: unknown) {
   const raw = text(input)
@@ -400,8 +453,14 @@ function parseCanonicalSheet(
       const companyRevenue = moneyValue(value(row, headers, revenueColumns));
       const mediaBudget = moneyValue(value(row, headers, mediaColumns));
       const additionalFee = moneyValue(value(row, headers, feeColumns));
-      const status = statusValue(value(row, headers, ["Status"]), "financial");
       const paidOn = dateValue(value(row, headers, ["Data de pagamento", "Paid At"]));
+      const { paidAt, status } = financialStatus(
+        issues,
+        sheet.sheet,
+        sourceRow,
+        value(row, headers, ["Status"]),
+        paidOn,
+      );
       if (!validateText(issues, sheet.sheet, sourceRow, "Descrição", description, 2, 200)) return;
       if (!dueDate) issue(issues, sheet.sheet, sourceRow, "Vencimento inválido.", "Vencimento");
       if (hasNegativeAmount(row, headers, [revenueColumns, mediaColumns, feeColumns]))
@@ -435,7 +494,7 @@ function parseCanonicalSheet(
         dueDate,
         mediaBudget,
         notes,
-        paidAt: paidOn ? `${paidOn}T12:00:00.000Z` : "",
+        paidAt,
         paymentMethod: text(value(row, headers, ["Forma de pagamento", "Payment Method"])),
         serviceName: text(value(row, headers, ["Serviço", "Servico", "Service"])),
         status,
@@ -447,8 +506,14 @@ function parseCanonicalSheet(
       const description = text(value(row, headers, ["Descrição", "Descricao", "Description"]));
       const amount = moneyValue(value(row, headers, ["Valor", "Amount"]));
       const dueDate = dateValue(value(row, headers, ["Vencimento", "Due Date"]));
-      const status = statusValue(value(row, headers, ["Status"]), "financial");
       const paidOn = dateValue(value(row, headers, ["Data de pagamento", "Paid At"]));
+      const { paidAt, status } = financialStatus(
+        issues,
+        sheet.sheet,
+        sourceRow,
+        value(row, headers, ["Status"]),
+        paidOn,
+      );
       if (!validateText(issues, sheet.sheet, sourceRow, "Descrição", description, 2, 200)) return;
       if (!amount || Number(amount) <= 0)
         issue(issues, sheet.sheet, sourceRow, "Valor da despesa inválido.", "Valor");
@@ -463,6 +528,14 @@ function parseCanonicalSheet(
           "warning",
         );
       if (!dueDate) issue(issues, sheet.sheet, sourceRow, "Vencimento inválido.", "Vencimento");
+      if (status === "cancelled")
+        issue(
+          issues,
+          sheet.sheet,
+          sourceRow,
+          "Despesa não tem status Cancelada: remova a linha ou use Pendente ou Pago.",
+          "Status",
+        );
       if (status === "paid" && !paidOn)
         issue(
           issues,
@@ -484,30 +557,29 @@ function parseCanonicalSheet(
           ? "fixed"
           : "variable",
         notes,
-        paidAt: paidOn ? `${paidOn}T12:00:00.000Z` : "",
+        paidAt,
         status: status === "paid" ? "paid" : "pending",
       });
       return;
     }
 
     if (["dominio", "domain"].includes(type)) {
-      const domain =
-        text(value(row, headers, ["Domínio", "Dominio", "Domain"]))
-          .toLowerCase()
-          .replace(/^https?:\/\//, "")
-          .split("/")[0] ?? "";
+      const domain = domainHost(text(value(row, headers, ["Domínio", "Dominio", "Domain"])));
       const expiresOn = dateValue(value(row, headers, ["Expiração", "Expiracao", "Expiration"]));
-      if (!/^[a-z0-9]([a-z0-9.-]{1,251}[a-z0-9])?$/.test(domain))
+      if (!validDomain(domain))
         issue(issues, sheet.sheet, sourceRow, "Domínio inválido.", "Domínio");
       if (!expiresOn)
         issue(issues, sheet.sheet, sourceRow, "Data de expiração inválida.", "Expiração");
+      const rawCost = value(row, headers, ["Custo", "Cost"]);
+      if (text(rawCost) && !moneyValue(rawCost))
+        issue(issues, sheet.sheet, sourceRow, "Custo ilegível: confira o valor.", "Custo");
       payload.domains.push({
         autoRenew: booleanValue(
           value(row, headers, ["Renovação automática", "Renovacao automatica", "Auto Renew"]),
         ),
         clientName,
         clientEntityName,
-        cost: moneyValue(value(row, headers, ["Custo", "Cost"])) || "",
+        cost: moneyValue(rawCost) || "",
         domain,
         expiresOn,
         notes,
@@ -690,12 +762,14 @@ function parseLegacySheet(
         "warning",
       );
     } else if (expiresOn && domain) {
+      const host = domainHost(domain);
+      if (!validDomain(host)) issue(issues, sheet.sheet, sourceRow, "Domínio inválido.", "Domain");
       payload.domains.push({
         autoRenew: false,
         clientName,
         clientEntityName: "",
         cost: "",
-        domain: domain.toLowerCase(),
+        domain: host,
         expiresOn,
         notes: "Importado da planilha legada.",
         paymentResponsibility: "Empresa",

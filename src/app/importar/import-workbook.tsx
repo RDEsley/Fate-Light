@@ -48,11 +48,23 @@ export function ImportWorkbook() {
     setPending(mode);
     const formData = new FormData(formRef.current);
     if (state.preview) formData.set("digest", state.preview.digest);
-    const nextState =
-      mode === "preview" ? await previewSpreadsheet(formData) : await confirmSpreadsheet(formData);
-    setState(nextState);
-    if (mode === "preview") setAcknowledged(false);
-    setPending(null);
+    // Queda de conexão rejeita a promessa: sem o finally, os botões ficavam presos em "Analisando…".
+    try {
+      const nextState =
+        mode === "preview"
+          ? await previewSpreadsheet(formData)
+          : await confirmSpreadsheet(formData);
+      setState(nextState);
+      if (mode === "preview") setAcknowledged(false);
+    } catch {
+      setState({
+        ...state,
+        message: "Não foi possível falar com o servidor. Confira a conexão e tente de novo.",
+        status: "error",
+      });
+    } finally {
+      setPending(null);
+    }
   };
 
   const issues = state.preview?.issues ?? [];

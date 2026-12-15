@@ -65,10 +65,10 @@ async function validateRelations(
     fetchAllRows((from, to) =>
       supabase
         .from("client_entities")
-        .select("id,display_name")
+        .select("id,client_id,display_name")
         .eq("workspace_id", workspaceId)
         .is("archived_at", null)
-        .neq("status", "archived")
+        .eq("status", "active")
         .order("id")
         .range(from, to),
     ),

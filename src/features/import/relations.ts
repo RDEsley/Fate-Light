@@ -6,12 +6,17 @@ import type { ImportIssue } from "./types";
 /** O que já existe no workspace e a planilha pode citar pelo nome. */
 export type WorkspaceRecords = {
   clients: { id: string; name: string }[];
-  entities: { display_name: string; id: string }[];
+  /** Só as ativas: o import só liga registros a empresa/marca ativa. */
+  entities: { client_id: string; display_name: string; id: string }[];
   services: { client_entity_id: string | null; client_id: string; name: string }[];
 };
 
+/**
+ * Mesma comparação do import no banco, `lower(btrim())`, sem dobrar acento: "Jose" e "José" são
+ * nomes diferentes lá, e a prévia não pode aprovar o que a gravação recusa.
+ */
 function identity(value: string) {
-  return value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  return value.trim().toLowerCase();
 }
 
 /**
@@ -82,6 +87,32 @@ export function relationIssues(
   });
 
   const clientNameById = new Map(existing.clients.map((client) => [client.id, client.name]));
+  const entityKey = (clientName: string, entityName: string) =>
+    `${identity(clientName)}|${identity(entityName)}`;
+  const entityKeys = new Set(
+    existing.entities.map((entity) =>
+      entityKey(clientNameById.get(entity.client_id) ?? "", entity.display_name),
+    ),
+  );
+  payload.entities.forEach((entity) =>
+    entityKeys.add(entityKey(entity.clientName, entity.displayName)),
+  );
+  [
+    ...withOrigins(payload.services, origins.services),
+    ...withOrigins(payload.charges, origins.charges),
+    ...withOrigins(payload.expenses, origins.expenses),
+    ...withOrigins(payload.domains, origins.domains),
+  ].forEach(({ origin, record }) => {
+    if (!record.clientEntityName.trim()) return;
+    if (entityKeys.has(entityKey(record.clientName, record.clientEntityName))) return;
+    issues.push({
+      field: "Empresa/Marca",
+      level: "error",
+      message: `Empresa/Marca “${record.clientEntityName}” não está ativa em ${record.clientName || "nenhum cliente"} nem tem linha Tipo=Empresa/Marca no arquivo.`,
+      row: origin.row,
+      sheet: origin.sheet,
+    });
+  });
   const entityNameById = new Map(
     existing.entities.map((entity) => [entity.id, entity.display_name]),
   );
