@@ -1,6 +1,6 @@
 begin;
 
-select plan(24);
+select plan(25);
 
 insert into auth.users (id, email) values
   ('a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1', 'platform-admin@example.test'),
@@ -172,6 +172,21 @@ select throws_ok(
   'platform admin audit events are immutable',
   'A trilha de auditoria não muda'
 );
+
+update public.profiles set account_status = 'active'
+  where id = 'b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2';
+select public.grant_platform_admin('platform-user@example.test');
+select set_config('request.jwt.claim.sub', 'a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1', true);
+set local role authenticated;
+select throws_ok(
+  $$select public.admin_record_event(
+    'b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2', 'password_set', 'Assumir outro administrador'
+  )$$,
+  '42501',
+  'cannot change access of another platform admin',
+  'Administrador não troca a senha de outro administrador'
+);
+reset role;
 
 select * from finish();
 rollback;

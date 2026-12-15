@@ -21,7 +21,8 @@ Três necessidades chegaram juntas:
 ### Administração da plataforma
 
 - `private.platform_admins` e `private.platform_admin_audit_events` (ADR-0004). O papel só é
-  concedido por `public.grant_platform_admin(email)`, com execute exclusivo de `service_role`,
+  concedido por `private.grant_platform_admin(email)` (com invólucro `security invoker` em
+  `public`), com execute exclusivo de `service_role`,
   pelo script `scripts/grant-platform-admin.mjs`. Não há tela para conceder.
 - `private.is_platform_admin` exige perfil ativo: administrador bloqueado perde o acesso.
 - Funções `security definer` em `private` com wrapper `public`: listar contas, mudar a situação
@@ -34,13 +35,15 @@ Três necessidades chegaram juntas:
 - Ações no Supabase Auth (e-mail, senha, link de recuperação, bloqueio de sessão, criar e apagar
   conta) rodam na Server Action com a chave secreta, e só depois de o banco confirmar o papel e
   gravar o evento. Bloquear também bane a conta no Auth, o que derruba as sessões abertas.
-- Excluir apaga na hora a conta, a empresa e tudo dela (dmin_purge_account, revisão de
+- Excluir apaga na hora a conta, a empresa e tudo dela (`admin_purge_account`, revisão de
   2026-12-15): toda linha com workspace_id em public e private, em passadas até as FKs
   liberarem, os eventos ligados à conta, os arquivos (pela API do Storage) e o login. Fica só o
   evento da auditoria da plataforma. É decisão do dono da plataforma e substitui, para o
   administrador, a exclusão agendada; o pedido feito pelo próprio usuário continua agendado.
 - Senha: o padrão é gerar um link de recuperação para enviar à pessoa. Definir uma senha
-  provisória fica como alternativa, também auditada.
+  provisória fica como alternativa, também auditada. As duas dão ao administrador o acesso à
+  empresa do alvo, se ele abrir o link ou usar a senha: exceção aceita, que fica na auditoria.
+  Contra outro administrador, link, senha e troca de e-mail são recusados no banco.
 - A rota é `/admin` (a ADR-0004 falava em `/platform`), com guarda própria no servidor: quem não
   é administrador, e o visitante, recebe 404.
 
@@ -55,7 +58,9 @@ Três necessidades chegaram juntas:
   dividida quando existe; senão o valor inteiro se `paid_by_company`, ou zero. O resumo do painel
   passa a somar essa parte; o extrato usa a mesma conta.
 - `paid_by_company` continua valendo para a série (ADR-0037). Pagar uma ocorrência por fora muda
-  só aquela despesa e a próxima herda o valor dela, como antes.
+  só aquela despesa e a próxima herda o valor dela, como antes. O pagamento dividido não mexe na
+  marca: a próxima nasce inteira, com a marca da série. Trocar a marca da série não reescreve
+  baixas que já registraram de onde saiu o dinheiro.
 
 ### Extrato
 

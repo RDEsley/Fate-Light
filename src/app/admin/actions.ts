@@ -141,12 +141,24 @@ export async function setPlatformUserStatus(
     );
   }
 
+  // O perfil já mudou; o ban no Auth derruba também a sessão. Se falhar, avisa em vez de fingir.
   const admin = createAdminSupabaseClient();
-  await admin?.auth.admin.updateUserById(userId.data, {
-    ban_duration: status === "suspended" ? indefiniteBan : "none",
-  });
+  const { error: banError } = admin
+    ? await admin.auth.admin.updateUserById(userId.data, {
+        ban_duration: status === "suspended" ? indefiniteBan : "none",
+      })
+    : { error: new Error("admin client unavailable") };
 
   revalidatePath(pagePath);
+  if (banError) {
+    return {
+      message:
+        status === "suspended"
+          ? "Conta bloqueada no sistema, mas o login não foi barrado. Tente de novo."
+          : "Conta liberada no sistema, mas o login segue barrado. Tente de novo.",
+      status: "error",
+    };
+  }
   return {
     message: status === "suspended" ? "Conta bloqueada." : "Conta liberada.",
     status: "success",
@@ -301,8 +313,8 @@ export async function createPlatformUser(
 }
 
 /**
- * Excluir. Conta sem empresa sai na hora. Conta com empresa é bloqueada e fica com a exclusão
- * agendada, no mesmo fluxo do pedido feito pelo usuário: os registros financeiros têm retenção.
+ * Excluir na hora: empresa, registros, arquivos e login. Exceção à retenção decidida pelo
+ * administrador (ADR-0041); fica só o evento de auditoria.
  */
 export async function deletePlatformUser(
   _state: AdminActionState,

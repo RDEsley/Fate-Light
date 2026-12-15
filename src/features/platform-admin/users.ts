@@ -84,8 +84,8 @@ export function countPlatformUsers(users: PlatformUser[], today: Date) {
 }
 
 /**
- * Conta sem empresa (não passou do onboarding) pode ser apagada na hora. Conta com empresa tem
- * registros financeiros com retenção e histórico: a exclusão é agendada (ADR-0041).
+ * Conta sem empresa (não passou do onboarding): não há dados além do login. Só muda o texto da
+ * confirmação; as duas saem na hora pelo console (ADR-0041).
  */
 export function canDeleteImmediately(user: Pick<PlatformUser, "workspace_name">) {
   return !user.workspace_name;
