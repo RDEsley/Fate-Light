@@ -5,6 +5,27 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.67.0] - 2026-12-15
+
+### Added
+
+- Administração da plataforma em /admin: contas de todas as empresas, edição, senha, bloqueio,
+  criação e exclusão, com motivo e trilha de auditoria imutável, sem acesso a dados financeiros.
+- Origem do pagamento na baixa da despesa: conta da empresa, por fora (pessoal, empréstimo ou
+  outra pessoa) ou dividido entre os dois.
+- Extrato em /extrato, aberto pelo resultado do painel, com lançamentos por dia, valores fora do
+  saldo, comparação com o período anterior e leitura de receita, despesa e empréstimos.
+
+### Changed
+
+- Card de clientes reorganizado: situação de pagamento em destaque, números com rótulo e
+  observação em cor neutra.
+- O painel soma só a parte da despesa paga pela conta da empresa.
+
+### Fixed
+
+- Gerenciadores de senha deixam de preencher os campos de busca com o e-mail da conta.
+
 ## [0.66.1] - 2026-12-15
 
 ### Fixed
