@@ -8,7 +8,6 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { flushSync } from "react-dom";
 
 import { Icon, type IconName } from "@/components/ui/icon";
 
@@ -83,19 +82,28 @@ export function SectionTabs({
   }, []);
 
   useEffect(() => {
+    // Mostra a aba já no DOM para quem chamou poder rolar até o alvo na mesma hora; o estado
+    // do React vem logo depois e confirma. flushSync não serve: o pedido pode chegar de dentro
+    // de um efeito (FocusRecord), onde o React recusa renderizar de forma síncrona.
+    const show = (owner: string) => {
+      rootRef.current?.querySelectorAll<HTMLElement>("[data-section-tab]").forEach((panel) => {
+        panel.hidden = panel.dataset.sectionTab !== owner;
+      });
+      setActive(owner);
+    };
     const revealHash = () => {
       const hash = decodeURIComponent(window.location.hash.slice(1));
       if (!hash) return;
       const owner = tabOf(hash);
       if (!owner) return;
-      flushSync(() => setActive(owner));
+      show(owner);
       const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
       document.getElementById(hash)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
     };
     const reveal = (event: Event) => {
       const id = (event as CustomEvent<string>).detail;
       const owner = typeof id === "string" ? tabOf(id) : null;
-      if (owner) flushSync(() => setActive(owner));
+      if (owner) show(owner);
     };
     const restore = () => {
       if (initialTab || touched.current || window.location.hash.length > 1) return;
