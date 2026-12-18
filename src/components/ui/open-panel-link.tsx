@@ -2,6 +2,8 @@
 
 import type { ReactNode } from "react";
 
+import { revealSection } from "@/components/ui/section-tabs";
+
 /**
  * Atalho para um painel recolhível da mesma página. Abre, rola até ele e foca o primeiro
  * campo. O `href` continua válido como caminho sem JavaScript: a página abre o painel
@@ -24,6 +26,7 @@ export function OpenPanelLink({
       className={className}
       href={href}
       onClick={(event) => {
+        revealSection(panelId);
         const panel = document.getElementById(panelId);
         if (!(panel instanceof HTMLDetailsElement)) return;
         event.preventDefault();

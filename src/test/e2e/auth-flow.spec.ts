@@ -108,10 +108,18 @@ async function addClientEntity(page: Page, name: string, type: string) {
   await expect(page.getByRole("heading", { level: 3, name, exact: true })).toBeVisible();
 }
 
+/** A ficha do cliente é dividida em abas; formulários e listas só aparecem na aba deles. */
+async function openClientTab(page: Page, name: "Cobranças" | "Resumo" | "Serviços") {
+  const tab = page.getByRole("tab", { name: new RegExp(`^${name}`) });
+  await tab.click();
+  await expect(tab).toHaveAttribute("aria-selected", "true");
+}
+
 async function addService(
   page: Page,
   values: { entity?: string; name: string; own: string; media: string },
 ) {
+  await openClientTab(page, "Serviços");
   const panel = page.locator("#adicionar-servico");
   await panel.locator(":scope > summary").click();
   await panel.getByLabel("Nome exibido no cliente").fill(values.name);
@@ -206,6 +214,7 @@ test.describe("authenticated MVP journey", () => {
       .innerText();
     // O cartão do serviço não tem mais atalho de cobrança: a avulsa nasce no painel próprio.
     await expect(adsCard.getByRole("link", { exact: true, name: "Cobrança" })).toHaveCount(0);
+    await openClientTab(page, "Cobranças");
     let chargePanel = page.locator("#nova-cobranca-avulsa");
     await chargePanel.locator("summary").filter({ hasText: "Nova cobrança avulsa" }).click();
     await chargePanel.getByLabel("Descrição").fill("Mensalidade Ads");
@@ -219,12 +228,16 @@ test.describe("authenticated MVP journey", () => {
     const paidCharge = page.locator("article").filter({ hasText: "Mensalidade Ads" });
     // A cobrança carrega o contexto da empresa/marca escolhida.
     await expect(paidCharge.first()).toContainText("Padaria do Bairro");
+    // Receber fica nas pendentes, no resumo da ficha.
+    await openClientTab(page, "Resumo");
     await settleCharge(page, "Mensalidade Ads");
     // Cobrança manual não avança a agenda do serviço.
+    await openClientTab(page, "Serviços");
     await expect(
       adsCard.locator("dt", { hasText: "Próximo vencimento" }).locator("..").locator("dd"),
     ).toHaveText(nextDueBeforeManual);
 
+    await openClientTab(page, "Cobranças");
     chargePanel = page.locator("#nova-cobranca-avulsa");
     await chargePanel.locator("summary").filter({ hasText: "Nova cobrança avulsa" }).click();
     await chargePanel.getByLabel("Descrição").fill("Pendência operacional");
@@ -250,6 +263,7 @@ test.describe("authenticated MVP journey", () => {
     await expect(
       page.locator("#cobrancas-pendentes article").filter({ hasText: "Pendência operacional" }),
     ).toHaveCount(0);
+    await openClientTab(page, "Cobranças");
     const history = page.locator("#historico-cobrancas");
     await expect(
       history.locator("article").filter({ hasText: "Pendência operacional" }),
@@ -267,8 +281,9 @@ test.describe("authenticated MVP journey", () => {
     await fillDate(chargePanel.getByLabel("Vencimento", { exact: true }), dateOffset(0));
     await fillMoney(chargePanel.getByRole("textbox", { name: "Receita própria" }), "80");
     await chargePanel.getByRole("button", { name: "Criar cobrança avulsa" }).click();
+    await openClientTab(page, "Resumo");
     await expect(
-      page.locator("article").filter({ hasText: "Correção temporária" }).first(),
+      page.locator("#cobrancas-pendentes article").filter({ hasText: "Correção temporária" }),
     ).toBeVisible();
     await settleCharge(page, "Correção temporária");
     await clickMainNav(page, "dashboard");

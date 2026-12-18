@@ -14,6 +14,7 @@ const entry = (
   id,
   node: <article data-testid="row">{id}</article>,
   revenue,
+  search: `Mensalidade ${id}`,
   status,
   year,
 });
@@ -62,5 +63,24 @@ describe("client charge history", () => {
 
     expect(screen.queryByTestId("row")).not.toBeInTheDocument();
     expect(screen.getByText(/nenhuma cobrança neste recorte/i)).toBeInTheDocument();
+  });
+
+  it("busca pela descrição sem diferenciar acento", () => {
+    renderHistory();
+
+    fireEvent.change(screen.getByRole("searchbox", { name: /buscar no histórico/i }), {
+      target: { value: "MENSALIDADE DEZ" },
+    });
+
+    expect(rows()).toEqual(["dez-25"]);
+  });
+
+  it("lista aos poucos quando o histórico é longo", () => {
+    const many = Array.from({ length: 30 }, (_, index) => entry(`c-${index}`, "paid", "2026", 10));
+    render(<ClientChargeHistory columns="1fr" entries={many} head={["Cobrança"]} hidden={0} />);
+
+    expect(rows()).toHaveLength(25);
+    fireEvent.click(screen.getByRole("button", { name: /mostrar mais 5 de 5/i }));
+    expect(rows()).toHaveLength(30);
   });
 });
