@@ -2,11 +2,10 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { Icon, type IconName } from "@/components/ui/icon";
+import { SleepyMascot } from "@/components/ui/mascot";
 import { alertSources, type AlertRow, type AlertSource } from "@/features/alerts/board";
 import { agendaRows, type AgendaMoney } from "@/features/dashboard/agenda-money";
 import { formatCurrency, formatDatePtBr } from "@/features/mvp/format";
-
-import { AllClearArt } from "@/components/ui/all-clear-art";
 
 import { AttentionCollapse } from "./attention-collapse";
 
@@ -114,22 +113,19 @@ export function AttentionAgenda({
       className="attention-agenda"
       data-tone={total ? "warning" : "positive"}
     >
-      {total ? (
-        <AttentionCollapse actions={allLink} head={head}>
-          {money ? <AgendaTotals money={money} /> : null}
-          {list}
-        </AttentionCollapse>
-      ) : (
-        <>
-          <div className="attention-agenda__head">
-            {head}
-            <div className="attention-agenda__actions">{allLink}</div>
+      <AttentionCollapse actions={allLink} head={head}>
+        {total ? null : (
+          <div className="attention-agenda__clear">
+            <SleepyMascot />
+            <div>
+              <strong>Tudo em ordem</strong>
+              <p>Nenhum alerta aberto. Quando algo precisar de você, aparece aqui.</p>
+            </div>
           </div>
-          <AllClearArt />
-          {money ? <AgendaTotals money={money} /> : null}
-          {list}
-        </>
-      )}
+        )}
+        {money ? <AgendaTotals money={money} /> : null}
+        {list}
+      </AttentionCollapse>
     </section>
   );
 }

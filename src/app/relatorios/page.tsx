@@ -127,6 +127,11 @@ export default async function ReportsPage({
 
   return (
     <AccountShell
+      actions={
+        <Link className="button button--secondary" href="/extrato">
+          <Icon className="size-4" name="table" /> Extrato financeiro
+        </Link>
+      }
       description="Relatórios mensais dos clientes: números, textos, PDF e o lembrete de envio."
       title="Relatórios"
     >

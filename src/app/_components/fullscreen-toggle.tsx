@@ -8,7 +8,8 @@ function isFullscreenActive() {
   return Boolean(document.fullscreenElement);
 }
 
-export function FullscreenToggle() {
+/** `menu`: item do menu do perfil; `toolbar`: botão quadrado da barra. */
+export function FullscreenToggle({ variant = "toolbar" }: { variant?: "menu" | "toolbar" }) {
   const [active, setActive] = useState(false);
 
   useEffect(() => {
@@ -29,6 +30,22 @@ export function FullscreenToggle() {
       // Alguns navegadores/dispositivos bloqueiam a API sem feedback útil.
     }
   };
+
+  if (variant === "menu") {
+    return (
+      <button
+        aria-pressed={active}
+        className="hover:bg-brand-soft mt-1 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-bold"
+        onClick={() => {
+          void toggle();
+        }}
+        type="button"
+      >
+        <Icon className="text-muted size-4" name={active ? "minimize" : "maximize"} />
+        {active ? "Sair da tela cheia" : "Tela cheia"}
+      </button>
+    );
+  }
 
   return (
     <button

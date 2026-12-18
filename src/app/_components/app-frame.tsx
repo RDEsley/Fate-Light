@@ -14,6 +14,7 @@ import { DonationInvite } from "@/features/support/donation-invite";
 import { restoreCard } from "@/features/support/invite";
 import { DisclosureAutoScroll } from "@/components/ui/disclosure-auto-scroll";
 import { Icon, type IconName } from "@/components/ui/icon";
+import { SleepyMascot } from "@/components/ui/mascot";
 import { SearchInput } from "@/components/ui/search-input";
 import type { AttentionItem } from "@/features/alerts/attention";
 import { clearAssistantStorage } from "@/features/assistant/history";
@@ -24,18 +25,34 @@ import { ProductTour } from "./product-tour";
 import { FullscreenToggle } from "./fullscreen-toggle";
 import { FinancialPrivacyToggle } from "./financial-privacy";
 
-const navigation: { href: Route; icon: IconName; label: string }[] = [
+type NavItem = { href: Route; icon: IconName; label: string };
+
+/**
+ * Menu principal. Telas que são outra forma de ver uma seção entram como subitem dela e só
+ * aparecem com a seção aberta (Extrato dentro de Relatórios); Importar, de uso esporádico,
+ * fica no rodapé do menu.
+ */
+const navigation: (NavItem & { children?: NavItem[] })[] = [
   { href: "/dashboard", icon: "dashboard", label: "Visão geral" },
   { href: "/clientes", icon: "users", label: "Clientes" },
   { href: "/servicos", icon: "briefcase", label: "Serviços" },
   { href: "/cobrancas", icon: "receipt", label: "Cobranças" },
   { href: "/despesas", icon: "wallet", label: "Despesas" },
-  { href: "/extrato", icon: "table", label: "Extrato" },
   { href: "/dominios", icon: "globe", label: "Domínios" },
-  { href: "/relatorios", icon: "file", label: "Relatórios" },
+  {
+    children: [{ href: "/extrato", icon: "table", label: "Extrato" }],
+    href: "/relatorios",
+    icon: "file",
+    label: "Relatórios",
+  },
   { href: "/alertas", icon: "bell", label: "Alertas" },
-  { href: "/importar", icon: "upload", label: "Importar dados" },
 ];
+
+const importNavigation: NavItem = { href: "/importar", icon: "upload", label: "Importar dados" };
+
+function isActivePath(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 const adminNavigation: (typeof navigation)[number] = {
   href: "/admin",
@@ -161,6 +178,21 @@ export function AppFrame({
     return () => window.clearTimeout(timeout);
   }, [attentionItems, loading]);
 
+  // "/" leva à busca de qualquer tela, como em outros sistemas; nunca dentro de um campo.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
+      const search = document.getElementById("topbar-search");
+      if (!(search instanceof HTMLInputElement) || !search.offsetParent) return;
+      event.preventDefault();
+      search.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   // A tela de carregamento reaproveita estes dados para manter nome e contador no lugar.
   useEffect(() => {
     if (loading) return;
@@ -239,27 +271,53 @@ export function AppFrame({
 
         <nav aria-label="Navegação principal" className="mt-8 flex-1 space-y-2">
           {(platformAdmin ? [...navigation, adminNavigation] : navigation).map((item) => {
-            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const children = "children" in item ? (item.children ?? []) : [];
+            const active = isActivePath(pathname, item.href);
+            const sectionOpen =
+              active || children.some((child) => isActivePath(pathname, child.href));
             return (
-              <Link
-                aria-current={active ? "page" : undefined}
-                className={`group relative flex min-h-12 items-center gap-4 rounded-xl border-2 px-4 font-bold ${active ? "border-brand-strong/35 bg-brand-soft text-brand-strong shadow-[2px_2px_0_rgba(22,155,136,.12)]" : "text-muted hover:border-line hover:text-foreground border-transparent hover:bg-white"}`}
-                data-tour={`nav-${item.href.slice(1)}`}
-                href={item.href}
-                key={item.href}
-                onClick={() => setMobileOpen(false)}
-                title={collapsed ? item.label : undefined}
-              >
-                <Icon className="size-[1.35rem] shrink-0" name={item.icon} />
-                {!collapsed ? <span>{item.label}</span> : null}
-                {item.href === "/alertas" && attentionTotal ? (
-                  <span
-                    className={`${collapsed ? "absolute -mt-6 ml-5" : "ml-auto"} bg-negative grid min-w-5 place-items-center rounded-full px-1.5 text-[0.65rem] leading-5 text-white`}
-                  >
-                    {attentionTotal > 99 ? "99+" : attentionTotal}
-                  </span>
+              <div key={item.href}>
+                <Link
+                  aria-current={active ? "page" : undefined}
+                  className={`group relative flex min-h-12 items-center gap-4 rounded-xl border-2 px-4 font-bold ${active ? "border-brand-strong/35 bg-brand-soft text-brand-strong shadow-[2px_2px_0_rgba(22,155,136,.12)]" : "text-muted hover:border-line hover:text-foreground border-transparent hover:bg-white"}`}
+                  data-tour={`nav-${item.href.slice(1)}`}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  title={collapsed ? item.label : undefined}
+                >
+                  <Icon className="size-[1.35rem] shrink-0" name={item.icon} />
+                  {!collapsed ? <span>{item.label}</span> : null}
+                  {item.href === "/alertas" && attentionTotal ? (
+                    <span
+                      className={`${collapsed ? "absolute -mt-6 ml-5" : "ml-auto"} bg-negative grid min-w-5 place-items-center rounded-full px-1.5 text-[0.65rem] leading-5 text-white`}
+                    >
+                      {attentionTotal > 99 ? "99+" : attentionTotal}
+                    </span>
+                  ) : null}
+                </Link>
+                {sectionOpen && children.length ? (
+                  <ul className={collapsed ? "mt-1 space-y-1" : "nav-subitems"}>
+                    {children.map((child) => {
+                      const childActive = isActivePath(pathname, child.href);
+                      return (
+                        <li key={child.href}>
+                          <Link
+                            aria-current={childActive ? "page" : undefined}
+                            className="nav-subitem"
+                            data-collapsed={collapsed ? "" : undefined}
+                            href={child.href}
+                            onClick={() => setMobileOpen(false)}
+                            title={collapsed ? child.label : undefined}
+                          >
+                            <Icon className="size-[1.1rem] shrink-0" name={child.icon} />
+                            {!collapsed ? <span>{child.label}</span> : null}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 ) : null}
-              </Link>
+              </div>
             );
           })}
         </nav>
@@ -267,6 +325,18 @@ export function AppFrame({
         <div className="border-line mt-3 border-t pt-3">
           {/* O visitante da demonstração e a moldura de carregamento não recebem o convite. */}
           {guest || loading ? null : <DonationInvite compact={collapsed} />}
+          <Link
+            aria-current={isActivePath(pathname, importNavigation.href) ? "page" : undefined}
+            className="nav-subitem nav-subitem--footer"
+            data-collapsed={collapsed ? "" : undefined}
+            data-tour="nav-importar"
+            href={importNavigation.href}
+            onClick={() => setMobileOpen(false)}
+            title={collapsed ? importNavigation.label : undefined}
+          >
+            <Icon className="size-5 shrink-0" name={importNavigation.icon} />
+            {!collapsed ? <span>{importNavigation.label}</span> : null}
+          </Link>
           <button
             aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
             className="text-muted hover:bg-brand-soft hidden min-h-11 w-full items-center gap-3 rounded-xl px-3 font-bold lg:flex"
@@ -295,36 +365,35 @@ export function AppFrame({
             <Icon name="menu" />
           </button>
 
-          <form
-            action="/clientes"
-            className="relative hidden max-w-md flex-1 sm:block"
-            method="get"
-          >
-            <Icon
-              className="text-muted pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-              name="search"
-            />
-            <SearchInput
-              aria-label="Buscar clientes"
-              className="h-10 w-full rounded-xl pr-4 pl-9 text-sm"
-              name="q"
-              placeholder="Buscar clientes..."
-            />
-          </form>
-          <span className="sm:hidden" />
+          {/* Busca e assistente lado a lado: os dois são "encontrar ou perguntar algo". */}
+          <div className="topbar-find">
+            <form action="/clientes" className="topbar-search" method="get" role="search">
+              <Icon className="topbar-search__icon" name="search" />
+              <SearchInput
+                aria-keyshortcuts="/"
+                aria-label="Buscar clientes"
+                className="topbar-search__input"
+                id="topbar-search"
+                name="q"
+                placeholder="Buscar clientes..."
+              />
+              <kbd aria-hidden="true" className="topbar-search__key">
+                /
+              </kbd>
+            </form>
+            {loading ? null : (
+              <AssistantPanel fullName={fullName} guest={guest} workspaceName={workspaceName} />
+            )}
+          </div>
 
           {/* O painel de notificações ancora na borda direita deste grupo, e não no sino,
               para abrir sempre logo abaixo do bloco da conta. */}
           <div className="relative ml-auto flex items-center gap-2">
-            <FinancialPrivacyToggle />
-            {/* Tela cheia pouco serve no celular, e o espaço da barra é disputado. */}
-            <span className="hidden sm:contents">
-              <FullscreenToggle />
-            </span>
-            <AccessibilityMenu variant="toolbar" />
-            {loading ? null : (
-              <AssistantPanel fullName={fullName} guest={guest} workspaceName={workspaceName} />
-            )}
+            {/* Preferências de visualização juntas num grupo só; tela cheia foi para o perfil. */}
+            <div aria-label="Visualização" className="topbar-tools" role="group">
+              <FinancialPrivacyToggle />
+              <AccessibilityMenu variant="toolbar" />
+            </div>
             <details className="group" data-tour="notifications">
               <summary
                 className="cartoon-card relative grid size-10 cursor-pointer place-items-center"
@@ -453,6 +522,10 @@ export function AppFrame({
                   label="Configurações da empresa"
                 />
                 <ProfileLink href="/apoiar" icon="sparkles" label="Apoiar o Fate Light" />
+                {/* Tela cheia pouco serve no celular. */}
+                <span className="hidden sm:contents">
+                  <FullscreenToggle variant="menu" />
+                </span>
                 {platformAdmin ? (
                   <ProfileLink href="/admin" icon="shield" label="Administração" />
                 ) : null}
@@ -560,16 +633,7 @@ export function AppFrame({
 function NotificationsEmpty() {
   return (
     <div className="notifications-empty">
-      <span aria-hidden="true" className="sleepy-critter">
-        <span className="sleepy-critter__z">Z</span>
-        <span className="sleepy-critter__z">z</span>
-        <span className="sleepy-critter__z">Z</span>
-        <span className="sleepy-critter__body">
-          <i />
-          <i />
-        </span>
-        <span className="sleepy-critter__shadow" />
-      </span>
+      <SleepyMascot />
       <p className="mt-3 font-black">Tudo em ordem.</p>
       <p className="text-muted mt-1 text-xs">Nenhuma notificação por aqui.</p>
     </div>
