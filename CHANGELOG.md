@@ -5,6 +5,20 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.69.0] - 2026-12-18
+
+### Added
+
+- Ficha do cliente em abas, com cabeçalho de números e histórico com busca e paginação.
+- Busca do topo em destaque, com atalho "/" e o assistente ao lado.
+- "Tudo em ordem" com o mascote no bloco de atenção do painel.
+
+### Changed
+
+- Extrato dentro de Relatórios e Importar no rodapé do menu.
+- Tela cheia no menu do perfil; valores e acessibilidade agrupados.
+- Símbolo da marca redesenhado em vetor.
+
 ## [0.68.3] - 2026-12-15
 
 ### Fixed
