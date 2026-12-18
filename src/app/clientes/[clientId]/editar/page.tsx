@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { AccountShell } from "@/app/_components/account-shell";
 import { FormPanel } from "@/components/ui/form-panel";
+import { SectionTabs } from "@/components/ui/section-tabs";
 import { Icon } from "@/components/ui/icon";
 import { readClientAddress } from "@/features/clients/fiscal";
 import { readClientLinks } from "@/features/clients/schemas";
@@ -146,94 +147,123 @@ export default async function EditClientPage({ params, searchParams }: EditClien
           </Link>
         </div>
 
-        <ClientForm
-          action={updateClient}
-          cancelHref={`/clientes/${client.id}` as Route}
-          clientId={client.id}
-          submitLabel="Salvar cliente"
-          values={{
-            address: readClientAddress(client.address_json),
-            companyName: client.trade_name,
-            details: client.details,
-            email: client.email,
-            links: readClientLinks(client.links),
-            name: client.name,
-            notes: client.notes,
-            phone: client.phone,
-            responsibleName: client.responsible_name,
-            status: client.commercial_status,
-            taxId: client.tax_id,
-            website: client.website,
-          }}
-        />
-
-        <p className="page-divider">
-          <span>Também neste cliente</span>
-        </p>
-
-        {priorRevenueEntries.length ? (
-          <section className="panel-card mb-4">
-            <div className="section-heading mb-4">
-              <span className="section-heading__icon bg-positive-soft text-positive">
-                <Icon name="history" />
-              </span>
-              <div>
-                <h2>Receita anterior já lançada</h2>
-                <p>Valores recebidos antes do Fate Light. Corrija ou remova um lançamento.</p>
-              </div>
-            </div>
-            <PriorRevenueEntries
-              clientId={client.id}
-              deleteAction={deletePriorRevenueEntry}
-              entries={priorRevenueEntries}
-              updateAction={updatePriorRevenueEntry}
-            />
-          </section>
-        ) : null}
-
-        <section className="panel-card" id="empresas">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="section-heading">
-              <span className="section-heading__icon bg-violet-soft text-violet">
-                <Icon name="building" />
-              </span>
-              <div>
-                <h2>Empresas e marcas</h2>
-                <p>
-                  Separe as frentes deste cliente sem duplicar o cadastro. O vínculo é sempre
-                  opcional.
-                </p>
-              </div>
-            </div>
-            {activeCount ? (
-              <span className="entity-chip">
-                {activeCount} {activeCount === 1 ? "ativa" : "ativas"}
-              </span>
-            ) : null}
-          </div>
-
-          {entities.length ? (
-            <div className="entity-grid mt-4">
-              {entities.map((entity) => (
-                <ClientEntityCard
+        {/* Abas: o cadastro, as frentes do cliente e a receita anterior não disputam a mesma
+            rolagem. O formulário continua montado ao trocar de aba, sem perder o que foi digitado. */}
+        <SectionTabs
+          label="Partes do cadastro"
+          tabs={[
+            {
+              content: (
+                <ClientForm
+                  action={updateClient}
+                  cancelHref={`/clientes/${client.id}` as Route}
                   clientId={client.id}
-                  entity={entity}
-                  key={entity.id}
-                  returnTo="edit"
+                  submitLabel="Salvar cliente"
+                  values={{
+                    address: readClientAddress(client.address_json),
+                    companyName: client.trade_name,
+                    details: client.details,
+                    email: client.email,
+                    links: readClientLinks(client.links),
+                    name: client.name,
+                    notes: client.notes,
+                    phone: client.phone,
+                    responsibleName: client.responsible_name,
+                    status: client.commercial_status,
+                    taxId: client.tax_id,
+                    website: client.website,
+                  }}
                 />
-              ))}
-            </div>
-          ) : null}
+              ),
+              icon: "user",
+              id: "dados",
+              label: "Dados do cliente",
+            },
+            {
+              content: (
+                <section className="panel-card" id="empresas">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="section-heading">
+                      <span className="section-heading__icon bg-violet-soft text-violet">
+                        <Icon name="building" />
+                      </span>
+                      <div>
+                        <h2>Empresas e marcas</h2>
+                        <p>
+                          Separe as frentes deste cliente sem duplicar o cadastro. O vínculo é
+                          sempre opcional.
+                        </p>
+                      </div>
+                    </div>
+                    {activeCount ? (
+                      <span className="entity-chip">
+                        {activeCount} {activeCount === 1 ? "ativa" : "ativas"}
+                      </span>
+                    ) : null}
+                  </div>
 
-          <FormPanel
-            className="mt-4"
-            description="Para quando o cliente tem mais de um negócio sob o mesmo contrato"
-            title="Nova empresa/marca"
-            tone="violet"
-          >
-            <ClientEntityForm clientId={client.id} returnTo="edit" />
-          </FormPanel>
-        </section>
+                  {entities.length ? (
+                    <div className="entity-grid mt-4">
+                      {entities.map((entity) => (
+                        <ClientEntityCard
+                          clientId={client.id}
+                          entity={entity}
+                          key={entity.id}
+                          returnTo="edit"
+                        />
+                      ))}
+                    </div>
+                  ) : null}
+
+                  <FormPanel
+                    className="mt-4"
+                    description="Para quando o cliente tem mais de um negócio sob o mesmo contrato"
+                    title="Nova empresa/marca"
+                    tone="violet"
+                  >
+                    <ClientEntityForm clientId={client.id} returnTo="edit" />
+                  </FormPanel>
+                </section>
+              ),
+              count: activeCount,
+              icon: "building",
+              id: "empresas-marcas",
+              label: "Empresas e marcas",
+            },
+            ...(priorRevenueEntries.length
+              ? [
+                  {
+                    content: (
+                      <section className="panel-card" id="receita-anterior">
+                        <div className="section-heading mb-4">
+                          <span className="section-heading__icon bg-positive-soft text-positive">
+                            <Icon name="history" />
+                          </span>
+                          <div>
+                            <h2>Receita anterior já lançada</h2>
+                            <p>
+                              Valores recebidos antes do Fate Light. Corrija ou remova um
+                              lançamento.
+                            </p>
+                          </div>
+                        </div>
+                        <PriorRevenueEntries
+                          clientId={client.id}
+                          deleteAction={deletePriorRevenueEntry}
+                          entries={priorRevenueEntries}
+                          updateAction={updatePriorRevenueEntry}
+                        />
+                      </section>
+                    ),
+                    count: priorRevenueEntries.length,
+                    icon: "history" as const,
+                    id: "receita-anterior",
+                    label: "Receita anterior",
+                  },
+                ]
+              : []),
+          ]}
+        />
       </div>
     </AccountShell>
   );

@@ -173,6 +173,7 @@ test.describe("authenticated MVP journey", () => {
     // Empresas/marcas do mesmo cliente (ADR-0020): o vínculo é opcional em todo lançamento.
     // O cadastro delas vive na edição do cliente; a ficha só as usa para recortar e vincular.
     await page.getByRole("link", { name: "Editar cliente" }).click();
+    await page.getByRole("tab", { name: /^Empresas e marcas/ }).click();
     await expect(page.getByRole("heading", { name: "Empresas e marcas" })).toBeVisible();
     await addClientEntity(page, "Padaria do Bairro", "Empresa");
     await addClientEntity(page, "Marca Doce", "Marca");
