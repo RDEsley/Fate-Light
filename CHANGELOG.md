@@ -5,6 +5,16 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.70.0] - 2026-12-18
+
+### Added
+
+- Edição do cliente em abas: dados, empresas e marcas e receita anterior.
+
+### Fixed
+
+- Abrir a aba de uma âncora não gera mais erro do React no console.
+
 ## [0.69.0] - 2026-12-18
 
 ### Added
