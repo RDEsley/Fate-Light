@@ -5,6 +5,13 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.81.0] - 2026-12-19
+
+### Changed
+
+- O bichinho do sistema tem uma expressão por lugar: cochila no sino, comemora no painel, fica de
+  vigia na Central de Alertas e pisca em Relatórios.
+
 ## [0.80.0] - 2026-12-19
 
 ### Added
