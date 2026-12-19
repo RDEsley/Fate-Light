@@ -5,6 +5,22 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.72.0] - 2026-12-18
+
+### Added
+
+- Totais de Cobranças como atalhos para os filtros e situação com ícone em cada cobrança.
+
+### Changed
+
+- Nova cobrança no topo de Cobranças; o painel só abre quando pedido.
+- Títulos das seções da ficha do cliente em cartão e título no topo da ficha.
+
+### Fixed
+
+- Bloco de atenção do painel abria vazio quando não havia alertas da semana.
+- Filtro de empresas da ficha não quebra mais em várias linhas no celular.
+
 ## [0.71.0] - 2026-12-18
 
 ### Added
