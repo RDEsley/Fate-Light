@@ -514,7 +514,7 @@ summary::-webkit-details-marker {
 .attention-agenda__clear {
   display: flex;
   align-items: center;
-  background: color-mix(in srgb, var(--positive-soft) 55%, white);
+  background: #fff;
   padding: 0.9rem 1.1rem;
   gap: 1rem;
 }
