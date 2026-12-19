@@ -9250,6 +9250,7 @@ html[data-assistant-wide] {
   display: block;
   width: 5.5rem;
   height: 4.4rem;
+  flex-shrink: 0;
 }
 
 .sleepy-critter__body {
@@ -10700,9 +10701,33 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
 }
 
 .statement-hero__note {
-  margin-top: 0.4rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 0.6rem;
   color: var(--muted);
   font-size: 0.85rem;
+  gap: 0.4rem 0.75rem;
+}
+
+.statement-hero__delta {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  gap: 0.35rem;
+}
+
+.statement-hero__delta[data-tone="positive"] {
+  background: var(--positive-soft);
+  color: var(--positive);
+}
+
+.statement-hero__delta[data-tone="negative"] {
+  background: var(--negative-soft);
+  color: var(--negative);
 }
 
 .statement-hero__flows {
@@ -10751,7 +10776,7 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
 
 @media (min-width: 40rem) {
   .statement-aside-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
   }
 }
 
@@ -10845,6 +10870,7 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
 }
 
 .statement-filters {
+  position: relative;
   flex: 1 1 14rem;
   max-width: 22rem;
 }
@@ -10853,8 +10879,17 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
   width: 100%;
   height: 2.4rem;
   border-radius: 0.75rem;
-  padding-inline: 0.85rem;
+  padding-inline: 2.35rem 0.85rem;
   font-size: 0.85rem;
+}
+
+.statement-filters__icon {
+  position: absolute;
+  top: 50%;
+  left: 0.8rem;
+  color: var(--muted);
+  pointer-events: none;
+  transform: translateY(-50%);
 }
 
 .statement-filter-link {
@@ -10894,7 +10929,10 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
 .statement-day__head {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 0.35rem;
+  margin-bottom: 0.2rem;
+  border-radius: 0.6rem;
+  background: #f1f5f1;
+  padding: 0.35rem 0.8rem;
   color: var(--muted);
   font-size: 0.74rem;
   font-variant-numeric: tabular-nums;
@@ -10908,9 +10946,6 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
 
 .statement-entries {
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 0.9rem;
-  background: var(--surface-raised);
 }
 
 .statement-entries > li + li {
@@ -10977,9 +11012,10 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
   white-space: nowrap;
 }
 
-.statement-entry__note {
-  color: var(--warning) !important;
+.statement-entry__text .statement-entry__note {
+  color: var(--warning);
   font-weight: 700;
+  white-space: normal;
 }
 
 .statement-entry__amount {
@@ -10998,18 +11034,6 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
   color: var(--muted);
 }
 
-.statement-empty {
-  display: grid;
-  justify-items: center;
-  border: 1px dashed var(--line);
-  border-radius: 0.9rem;
-  padding: 2rem 1rem;
-  color: var(--muted);
-  font-size: 0.88rem;
-  gap: 0.5rem;
-  text-align: center;
-}
-
 .statement-insights {
   display: grid;
   min-width: 0;
@@ -11024,6 +11048,14 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
   font-size: 0.92rem;
   font-weight: 900;
   gap: 0.4rem;
+}
+
+.statement-ranking[data-tone="positive"] h2 svg {
+  color: var(--positive);
+}
+
+.statement-ranking[data-tone="negative"] h2 svg {
+  color: var(--negative);
 }
 
 .statement-ranking ol {
@@ -11627,206 +11659,6 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
 
 .alert-kind svg {
   color: var(--muted);
-}
-
-/* Broto do "Tudo em dia": faz embaixadinha com a estrela da marca. Todas as peças usam o mesmo
-   ciclo para o vaso amassar no instante em que a estrela toca as folhas. */
-.happy-sprout {
-  --sprout-beat: 2.2s;
-  display: block;
-  width: 5.5rem;
-  height: 5.5rem;
-  flex-shrink: 0;
-}
-
-.happy-sprout svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.happy-sprout :is(g, path, ellipse, circle) {
-  transform-box: fill-box;
-}
-
-.happy-sprout__shadow {
-  fill: color-mix(in srgb, var(--positive) 24%, transparent);
-  transform-origin: center;
-  animation: sprout-shadow var(--sprout-beat) ease-in-out infinite;
-}
-
-.happy-sprout__body {
-  transform-origin: 50% 100%;
-  animation: sprout-squash var(--sprout-beat) ease-in-out infinite;
-}
-
-.happy-sprout__pot {
-  fill: #f2a65a;
-}
-
-.happy-sprout__rim {
-  fill: #f7bd7f;
-}
-
-.happy-sprout__stem {
-  fill: none;
-  stroke: var(--brand-strong);
-  stroke-linecap: round;
-  stroke-width: 4;
-}
-
-.happy-sprout__leaf {
-  fill: #35b98a;
-  transform-origin: 100% 100%;
-  animation: sprout-leaf-left var(--sprout-beat) ease-in-out infinite;
-}
-
-.happy-sprout__leaf--right {
-  fill: var(--brand);
-  transform-origin: 0% 100%;
-  animation-name: sprout-leaf-right;
-}
-
-.happy-sprout__eye {
-  fill: #4a2c17;
-  transform-origin: center;
-  animation: sprout-blink 4.4s linear infinite;
-}
-
-.happy-sprout__smile {
-  fill: #4a2c17;
-}
-
-.happy-sprout__cheek {
-  fill: #ee7f63;
-  opacity: 0.65;
-}
-
-.happy-sprout__star {
-  fill: #ffc93c;
-  stroke: #e9a513;
-  stroke-linejoin: round;
-  stroke-width: 1.5;
-  transform-origin: center;
-  animation: sprout-juggle var(--sprout-beat) infinite;
-}
-
-.happy-sprout__sparkle {
-  fill: #ffc93c;
-  transform-origin: center;
-  animation: sprout-twinkle var(--sprout-beat) ease-in-out infinite;
-}
-
-.happy-sprout__sparkle:nth-of-type(2n) {
-  fill: var(--violet);
-  animation-delay: calc(var(--sprout-beat) / 3);
-}
-
-/* Sobe desacelerando e cai acelerando, como um objeto de verdade. */
-@keyframes sprout-juggle {
-  0%,
-  100% {
-    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
-    transform: translateY(0) rotate(0deg);
-  }
-  50% {
-    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3);
-    transform: translateY(-17px) rotate(180deg);
-  }
-  99.9% {
-    transform: translateY(0) rotate(360deg);
-  }
-}
-
-@keyframes sprout-squash {
-  0%,
-  100% {
-    transform: scale(1.07, 0.91);
-  }
-  16% {
-    transform: scale(0.96, 1.05);
-  }
-  34%,
-  84% {
-    transform: scale(1);
-  }
-}
-
-@keyframes sprout-leaf-left {
-  0%,
-  100% {
-    transform: rotate(-16deg);
-  }
-  16% {
-    transform: rotate(12deg);
-  }
-  40%,
-  84% {
-    transform: rotate(0deg);
-  }
-}
-
-@keyframes sprout-leaf-right {
-  0%,
-  100% {
-    transform: rotate(16deg);
-  }
-  16% {
-    transform: rotate(-12deg);
-  }
-  40%,
-  84% {
-    transform: rotate(0deg);
-  }
-}
-
-@keyframes sprout-shadow {
-  0%,
-  100% {
-    transform: scaleX(1.1);
-  }
-  16% {
-    transform: scaleX(0.92);
-  }
-  34%,
-  84% {
-    transform: scaleX(1);
-  }
-}
-
-@keyframes sprout-blink {
-  0%,
-  44%,
-  50%,
-  100% {
-    transform: scaleY(1);
-  }
-  47% {
-    transform: scaleY(0.1);
-  }
-}
-
-@keyframes sprout-twinkle {
-  0%,
-  100% {
-    opacity: 0.15;
-    transform: scale(0.4) rotate(0deg);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1) rotate(45deg);
-  }
-}
-
-html[data-system-motion="off"] .happy-sprout * {
-  animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .happy-sprout * {
-    animation: none;
-  }
 }
 
 .report-action-editor > legend {

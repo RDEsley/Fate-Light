@@ -48,8 +48,8 @@ const expenseColumns =
   "id, description, category, amount, paid_at, payment_method, expense_scope, paid_by_company, company_paid_amount, outside_source, outside_payer, clients(name)";
 
 const kindStyle: Record<StatementKind, { icon: IconName; label: string; sign: string }> = {
-  expense: { icon: "arrow-down", label: "Saída", sign: "−" },
-  income: { icon: "arrow-up", label: "Entrada", sign: "+" },
+  expense: { icon: "trend-down", label: "Saída", sign: "−" },
+  income: { icon: "trend-up", label: "Entrada", sign: "+" },
   outside: { icon: "user", label: "Pago por fora", sign: "" },
   passthrough: { icon: "swap", label: "Passou pela conta", sign: "" },
 };
@@ -131,6 +131,7 @@ export default async function StatementPage({
   const insights = statementInsights(entries, previousEntries);
   const visible = filterStatementEntries(entries, filter, query);
   const days = groupStatementByDay(visible);
+  const expenseCount = entries.filter((entry) => entry.kind === "expense").length;
   const delta = insights.previous ? totals.resultCents - insights.previous.resultCents : null;
 
   const periodHref = (extra: Record<string, string>) => {
@@ -144,6 +145,11 @@ export default async function StatementPage({
 
   return (
     <AccountShell
+      actions={
+        <Link className="button button--secondary" href="/cobrancas/conciliar">
+          <Icon className="size-4" name="swap" /> Conciliar com o banco
+        </Link>
+      }
       description="Tudo o que entrou e saiu da empresa no período, de onde veio e para onde foi."
       title="Extrato"
     >
@@ -162,7 +168,7 @@ export default async function StatementPage({
           {periods.map((option) => (
             <Link
               aria-current={period === option.value ? "page" : undefined}
-              className={`${period === option.value ? "border-line-strong text-foreground bg-white shadow-sm" : "text-muted hover:text-foreground"} rounded-lg border border-transparent px-3 py-2 text-center text-xs font-black`}
+              className={`${period === option.value ? "border-line-strong text-foreground bg-white shadow-sm" : "text-muted hover:text-foreground"} rounded-lg border border-transparent px-3 py-2 text-center text-xs font-black max-sm:last:col-span-2`}
               href={`/extrato?period=${option.value}` as Route}
               key={option.value}
             >
@@ -194,30 +200,32 @@ export default async function StatementPage({
           >
             {formatCurrency(totals.resultCents / 100)}
           </p>
-          <p className="statement-hero__note">
+          <div className="statement-hero__note">
             {delta === null ? (
-              "Receita própria recebida menos o que saiu da conta da empresa."
+              <span>Receita própria recebida menos o que saiu da conta da empresa.</span>
             ) : delta === 0 ? (
-              "Igual ao período anterior."
+              <span>Igual ao período anterior.</span>
             ) : (
-              <>
-                <Icon
-                  className="inline size-4 align-[-3px]"
-                  name={delta > 0 ? "arrow-up" : "arrow-down"}
-                />{" "}
-                <span data-financial-value>{formatCurrency(Math.abs(delta) / 100)}</span>{" "}
-                {delta > 0 ? "a mais" : "a menos"} que no período anterior
-              </>
+              <span
+                className="statement-hero__delta"
+                data-tone={delta > 0 ? "positive" : "negative"}
+              >
+                <Icon className="size-4 shrink-0" name={delta > 0 ? "trend-up" : "trend-down"} />
+                <span>
+                  <span data-financial-value>{formatCurrency(Math.abs(delta) / 100)}</span>{" "}
+                  {delta > 0 ? "a mais" : "a menos"} que no período anterior
+                </span>
+              </span>
             )}
             {insights.margin !== null ? (
-              <> · margem de {Math.round(insights.margin * 100)}%</>
+              <span>Margem de {Math.round(insights.margin * 100)}%</span>
             ) : null}
-          </p>
+          </div>
         </div>
         <dl className="statement-hero__flows">
           <div>
             <dt>
-              <Icon className="size-4" name="arrow-up" /> Entrou
+              <Icon className="text-positive size-4" name="trend-up" /> Entrou
             </dt>
             <dd className="text-positive" data-financial-value>
               {formatCurrency(totals.incomeCents / 100)}
@@ -228,32 +236,41 @@ export default async function StatementPage({
           </div>
           <div>
             <dt>
-              <Icon className="size-4" name="arrow-down" /> Saiu
+              <Icon className="text-negative size-4" name="trend-down" /> Saiu
             </dt>
             <dd className="text-negative" data-financial-value>
               {formatCurrency(totals.expenseCents / 100)}
             </dd>
-            <small>da conta da empresa</small>
+            <small>
+              {expenseCount} {expenseCount === 1 ? "pagamento" : "pagamentos"}
+            </small>
           </div>
         </dl>
       </section>
 
-      <div className="statement-aside-grid">
-        <AsideCard
-          cents={totals.passthroughCents}
-          description="Verba de mídia e repasses recebidos junto das cobranças. É dinheiro do cliente: passou pela conta, não é receita."
-          href={periodHref({ type: "aside" })}
-          icon="swap"
-          title="Passou pela conta"
-        />
-        <AsideCard
-          cents={totals.outsideCents}
-          description="Despesas pagas com dinheiro pessoal, empréstimo ou por outra pessoa. Registradas, fora do resultado da empresa."
-          href={periodHref({ type: "aside" })}
-          icon="user"
-          title="Pago por fora"
-        />
-      </div>
+      {/* Só aparece o que teve movimento: zerados, os dois cartões eram só explicação. */}
+      {totals.passthroughCents || totals.outsideCents ? (
+        <div className="statement-aside-grid">
+          {totals.passthroughCents ? (
+            <AsideCard
+              cents={totals.passthroughCents}
+              description="Verba de mídia e repasses: dinheiro do cliente, não receita."
+              href={periodHref({ type: "aside" })}
+              icon="swap"
+              title="Passou pela conta"
+            />
+          ) : null}
+          {totals.outsideCents ? (
+            <AsideCard
+              cents={totals.outsideCents}
+              description="Despesas pagas com dinheiro pessoal, empréstimo ou por outra pessoa."
+              href={periodHref({ type: "aside" })}
+              icon="user"
+              title="Pago por fora"
+            />
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="statement-layout">
         <section aria-labelledby="statement-list-title" className="panel-card statement-list">
@@ -271,6 +288,7 @@ export default async function StatementPage({
               <label className="sr-only" htmlFor="statement-search">
                 Buscar no extrato
               </label>
+              <Icon className="statement-filters__icon size-4" name="search" />
               <SearchInput
                 className="statement-filters__search"
                 defaultValue={query}
@@ -322,19 +340,26 @@ export default async function StatementPage({
               ))}
             </ol>
           ) : (
-            <p className="statement-empty">
-              <Icon className="size-5" name="search" />
-              {entries.length
-                ? "Nenhum lançamento com esse filtro."
-                : "Nada entrou nem saiu neste período."}
-            </p>
+            <div className="empty-state">
+              <span className="empty-state__icon">
+                <Icon name={entries.length ? "search" : "table"} />
+              </span>
+              <strong>
+                {entries.length ? "Nenhum lançamento com esse filtro" : "Nada neste período"}
+              </strong>
+              <p>
+                {entries.length
+                  ? "Tente outra busca ou volte para Tudo."
+                  : "Nada entrou nem saiu. Escolha outro período acima."}
+              </p>
+            </div>
           )}
         </section>
 
         <aside aria-label="Leitura do período" className="statement-insights">
           <InsightRanking
             empty="Nenhum recebimento no período."
-            icon="arrow-up"
+            icon="trend-up"
             items={insights.topClients}
             title="De onde veio"
             tone="positive"
@@ -351,13 +376,15 @@ export default async function StatementPage({
           ) : null}
           <InsightRanking
             empty="Nenhuma saída da conta da empresa no período."
-            icon="arrow-down"
+            icon="trend-down"
             items={insights.topCategories}
             title="Para onde foi"
             tone="negative"
           />
           <section className="panel-card statement-facts">
-            <h2>Em números</h2>
+            <h2>
+              <Icon className="size-4" name="dashboard" /> Em números
+            </h2>
             <dl>
               <div>
                 <dt>Média por recebimento</dt>
@@ -406,7 +433,9 @@ export default async function StatementPage({
           </section>
           {insights.loans.length ? (
             <section className="panel-card statement-facts">
-              <h2>Pago com empréstimo</h2>
+              <h2>
+                <Icon className="size-4" name="users" /> Pago com empréstimo
+              </h2>
               <p className="text-muted text-xs">
                 Dinheiro que outra pessoa emprestou para pagar despesas no período.
               </p>

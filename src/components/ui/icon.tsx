@@ -61,6 +61,8 @@ export type IconName =
   | "users"
   | "upload"
   | "trash"
+  | "trend-down"
+  | "trend-up"
   | "wallet"
   | "x";
 
@@ -80,6 +82,8 @@ export function Icon({ className = "size-5", name, ...properties }: IconProps) {
     ),
     "alert-circle": <path d="M12 8v4m0 4h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z" />,
     archive: <path d="M3 7h18v3H3V7Zm2 3v10h14V10M9.5 14h5" />,
+    "trend-down": <path d="m7 7 10 10m0-8v8H9" />,
+    "trend-up": <path d="M7 17 17 7M9 7h8v8" />,
     "arrow-down": <path d="m6 9 6 6 6-6" />,
     "arrow-left": <path d="M19 12H5m0 0 6 6m-6-6 6-6" />,
     "arrow-up": <path d="m18 15-6-6-6 6" />,
