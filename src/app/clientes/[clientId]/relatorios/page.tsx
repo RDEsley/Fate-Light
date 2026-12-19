@@ -11,10 +11,11 @@ import { MetricCards } from "@/app/relatorios/_components/metric-cards";
 import { ResultSources } from "@/app/relatorios/_components/result-sources";
 import { SuggestionList } from "@/app/relatorios/_components/suggestion-list";
 import { FormPanel } from "@/components/ui/form-panel";
+import { ReportDeadline } from "@/app/relatorios/_components/report-deadline";
+import { ReportStatusChip } from "@/app/relatorios/_components/report-status-chip";
 import { Icon } from "@/components/ui/icon";
 import { StatusToast } from "@/components/ui/toaster";
 import { preloadAttentionItems } from "@/features/alerts/attention";
-import { alertDeadline } from "@/features/alerts/board";
 import { formatDatePtBr, isoDateInTimeZone } from "@/features/mvp/format";
 import { suggestReportKey } from "@/features/reports/forms";
 import { loadClientReportContext } from "@/features/reports/load";
@@ -35,7 +36,7 @@ import {
   type ReminderFrequency,
 } from "@/features/reports/reminder";
 import { readActions, type ReportTemplate } from "@/features/reports/schema";
-import { reportStatusInfo, toReportStatus } from "@/features/reports/status";
+import { toReportStatus } from "@/features/reports/status";
 import { buildReportView } from "@/features/reports/view";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
@@ -143,6 +144,96 @@ export default async function ClientResultsPage({
     allServicesPaused(data.services);
   const feedback = query.status ? statusMessages[query.status] : undefined;
 
+  const timelineCard = (
+    <section aria-labelledby="timeline" className="panel-card">
+      <h2 className="mb-3 font-black" id="timeline">
+        Ações e resultados
+      </h2>
+      <ActionsTimeline
+        entries={data.reports.map((report) => ({
+          actions: readActions(report.actions),
+          end: report.period_end,
+          kind: report.period_kind as ReportPeriodKind,
+          start: report.period_start,
+        }))}
+      />
+    </section>
+  );
+  const reportsCard = (
+    <section aria-labelledby="client-reports" className="panel-card">
+      <h2 className="mb-3 font-black" id="client-reports">
+        Relatórios
+      </h2>
+      {data.reports.length ? (
+        <ul className="report-documents">
+          {data.reports.map((report) => {
+            return (
+              <li key={report.id}>
+                <Link className="client-detail-link" href={`/relatorios/${report.id}` as Route}>
+                  {periodTitle({
+                    end: report.period_end,
+                    kind: report.period_kind as ReportPeriodKind,
+                    start: report.period_start,
+                  })}
+                </Link>
+                <span className="flex items-center gap-2">
+                  {report.sent_on ? (
+                    <span className="text-muted text-xs">{formatDatePtBr(report.sent_on)}</span>
+                  ) : null}
+                  <ReportStatusChip status={toReportStatus(report.status)} />
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="text-muted text-sm">Nenhum relatório deste cliente ainda.</p>
+      )}
+    </section>
+  );
+  const settingsPanel = (
+    <FormPanel
+      className={settings ? "mt-4" : "mb-4"}
+      defaultOpen={!settings}
+      description={
+        settings
+          ? `Código ${settings.report_key} · ${describeReminder(reminderSettings, data.billing)}`
+          : "Defina o código de importação e ligue o lembrete de envio"
+      }
+      icon="settings"
+      id="configuracao-relatorios"
+      title="Configuração de relatórios"
+      tone="violet"
+    >
+      {archivedOrInactive ? (
+        <p className="helper-note mb-4" role="status">
+          <Icon className="size-4" name="info" />
+          Cliente fora do status ativo, arquivado ou com os serviços pausados não gera lembrete de
+          envio.
+        </p>
+      ) : null}
+      <ReportSettingsForm
+        clientId={client.id}
+        defaultStart={settings?.management_started_on ? null : data.managementStart}
+        hasRecurringBilling={hasRecurringBilling}
+        reminderSummary={describeReminder(reminderSettings, data.billing)}
+        values={{
+          anchor: reminderSettings.anchor,
+          cycleStartDay: reminderSettings.cycleStartDay,
+          dayOfMonth: reminderSettings.dayOfMonth,
+          frequency: reminderSettings.frequency,
+          leadDays: reminderSettings.leadDays,
+          managementStartedOn: settings?.management_started_on ?? null,
+          reportKey: settings?.report_key ?? suggestReportKey(client.name),
+          targetCostPerResult: settings?.target_cost_per_result ?? null,
+          targetRoas: settings?.target_roas ?? null,
+          template,
+          weekday: reminderSettings.weekday,
+        }}
+      />
+    </FormPanel>
+  );
+
   return (
     <AccountShell
       actions={
@@ -169,49 +260,14 @@ export default async function ClientResultsPage({
         </p>
       ) : null}
 
-      <FormPanel
-        className="mb-4"
-        defaultOpen={!settings}
-        description={
-          settings
-            ? `Código ${settings.report_key} · ${describeReminder(reminderSettings, data.billing)}`
-            : "Defina o código de importação e ligue o lembrete de envio"
-        }
-        icon="settings"
-        id="configuracao-relatorios"
-        title="Configuração de relatórios"
-        tone="violet"
-      >
-        {archivedOrInactive ? (
-          <p className="helper-note mb-4" role="status">
-            <Icon className="size-4" name="info" />
-            Cliente fora do status ativo, arquivado ou com os serviços pausados não gera lembrete de
-            envio.
-          </p>
-        ) : null}
-        <ReportSettingsForm
-          clientId={client.id}
-          defaultStart={settings?.management_started_on ? null : data.managementStart}
-          hasRecurringBilling={hasRecurringBilling}
-          reminderSummary={describeReminder(reminderSettings, data.billing)}
-          values={{
-            anchor: reminderSettings.anchor,
-            cycleStartDay: reminderSettings.cycleStartDay,
-            dayOfMonth: reminderSettings.dayOfMonth,
-            frequency: reminderSettings.frequency,
-            leadDays: reminderSettings.leadDays,
-            managementStartedOn: settings?.management_started_on ?? null,
-            reportKey: settings?.report_key ?? suggestReportKey(client.name),
-            targetCostPerResult: settings?.target_cost_per_result ?? null,
-            targetRoas: settings?.target_roas ?? null,
-            template,
-            weekday: reminderSettings.weekday,
-          }}
-        />
-      </FormPanel>
+      {/* Sem configuração, ela é o primeiro passo; depois vira consulta rara e vai para o fim. */}
+      {settings ? null : settingsPanel}
 
       {due.length && !archivedOrInactive ? (
-        <section aria-label="Relatórios a enviar" className="panel-card mb-4">
+        <section aria-labelledby="client-pending" className="panel-card mb-4">
+          <h2 className="mb-2 flex items-center gap-2 font-black" id="client-pending">
+            <Icon className="text-warning size-5" name="bell" /> A enviar
+          </h2>
           <ul className="report-pending">
             {due.map((reminder) => {
               const existing = data.reports.find(
@@ -237,12 +293,7 @@ export default async function ClientResultsPage({
                         {reminder.usedFallback ? " · dia fixo (sem cobrança recorrente)" : ""}
                       </span>
                     </span>
-                    <span
-                      className="report-pending__deadline"
-                      data-tone={alertDeadline(reminder.sendOn, today).tone}
-                    >
-                      {alertDeadline(reminder.sendOn, today).label}
-                    </span>
+                    <ReportDeadline date={reminder.sendOn} today={today} />
                   </Link>
                 </li>
               );
@@ -328,8 +379,24 @@ export default async function ClientResultsPage({
               template={template}
             />
           </section>
+        </>
+      ) : (
+        <section className="panel-card">
+          <p className="text-muted text-sm">
+            Ainda não há números deste cliente. Defina o código acima e importe o arquivo do
+            relatório em{" "}
+            <Link className="client-detail-link" href="/relatorios?importar=1#importar-relatorio">
+              Relatórios
+            </Link>
+            .
+          </p>
+        </section>
+      )}
 
-          <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      {latest && view ? (
+        // Duas colunas contínuas: em linhas, cartões de alturas diferentes deixavam buracos.
+        <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="grid min-w-0 gap-4">
             <section aria-labelledby="evolution" className="panel-card">
               <h2 className="font-black" id="evolution">
                 Evolução desde o início da gestão
@@ -347,21 +414,21 @@ export default async function ClientResultsPage({
                 template={template}
               />
             </section>
-            <aside aria-labelledby="client-suggestions" className="panel-card">
-              <h2 className="font-black" id="client-suggestions">
-                O que chama atenção
-              </h2>
-              <SuggestionList suggestions={view.suggestions} />
-            </aside>
-          </div>
-
-          <div className="mt-4 grid gap-4 lg:grid-cols-2">
             <section aria-labelledby="sources" className="panel-card">
               <h2 className="mb-3 font-black" id="sources">
                 Onde estão os resultados
               </h2>
               <ResultSources breakdowns={view.breakdowns} template={template} />
             </section>
+            {timelineCard}
+          </div>
+          <div className="grid min-w-0 gap-4">
+            <aside aria-labelledby="client-suggestions" className="panel-card">
+              <h2 className="font-black" id="client-suggestions">
+                O que chama atenção
+              </h2>
+              <SuggestionList suggestions={view.suggestions} />
+            </aside>
             <section aria-labelledby="month-note" className="panel-card">
               <h2 className="font-black" id="month-note">
                 Anotação interna
@@ -373,67 +440,16 @@ export default async function ClientResultsPage({
                 note={latest.internal_note}
               />
             </section>
+            {reportsCard}
           </div>
-        </>
+        </div>
       ) : (
-        <section className="panel-card">
-          <p className="text-muted text-sm">
-            Ainda não há números deste cliente. Defina o código acima e importe o arquivo do
-            relatório em{" "}
-            <Link className="client-detail-link" href="/relatorios?importar=1#importar-relatorio">
-              Relatórios
-            </Link>
-            .
-          </p>
-        </section>
+        <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
+          {timelineCard}
+          {reportsCard}
+        </div>
       )}
-
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <section aria-labelledby="timeline" className="panel-card">
-          <h2 className="mb-3 font-black" id="timeline">
-            Ações e resultados
-          </h2>
-          <ActionsTimeline
-            entries={data.reports.map((report) => ({
-              actions: readActions(report.actions),
-              end: report.period_end,
-              kind: report.period_kind as ReportPeriodKind,
-              start: report.period_start,
-            }))}
-          />
-        </section>
-        <section aria-labelledby="client-reports" className="panel-card">
-          <h2 className="mb-3 font-black" id="client-reports">
-            Relatórios
-          </h2>
-          {data.reports.length ? (
-            <ul className="report-documents">
-              {data.reports.map((report) => {
-                const info = reportStatusInfo[toReportStatus(report.status)];
-                return (
-                  <li key={report.id}>
-                    <Link className="client-detail-link" href={`/relatorios/${report.id}` as Route}>
-                      {periodTitle({
-                        end: report.period_end,
-                        kind: report.period_kind as ReportPeriodKind,
-                        start: report.period_start,
-                      })}
-                    </Link>
-                    <span className="flex items-center gap-2">
-                      {report.sent_on ? (
-                        <span className="text-muted text-xs">{formatDatePtBr(report.sent_on)}</span>
-                      ) : null}
-                      <span className={info.className}>{info.label}</span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="text-muted text-sm">Nenhum relatório deste cliente ainda.</p>
-          )}
-        </section>
-      </div>
+      {settings ? settingsPanel : null}
     </AccountShell>
   );
 }

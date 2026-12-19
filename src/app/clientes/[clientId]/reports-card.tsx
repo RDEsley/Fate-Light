@@ -1,10 +1,11 @@
 import type { Route } from "next";
 import Link from "next/link";
 
+import { ReportStatusChip } from "@/app/relatorios/_components/report-status-chip";
 import { Icon } from "@/components/ui/icon";
 import { formatDatePtBr } from "@/features/mvp/format";
 import { periodTitle, type ReportPeriodKind } from "@/features/reports/periods";
-import { reportStatusInfo, toReportStatus } from "@/features/reports/status";
+import { toReportStatus } from "@/features/reports/status";
 import type { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
 type Context = Awaited<ReturnType<typeof requireWorkspaceContext>>;
@@ -64,7 +65,6 @@ export async function ClientReportsCard({
       {error ? null : reports?.length ? (
         <ul className="report-documents mt-3">
           {reports.map((report) => {
-            const info = reportStatusInfo[toReportStatus(report.status)];
             return (
               <li key={report.id}>
                 <Link className="client-detail-link" href={`/relatorios/${report.id}` as Route}>
@@ -78,7 +78,7 @@ export async function ClientReportsCard({
                   {report.sent_on ? (
                     <span className="text-muted text-xs">{formatDatePtBr(report.sent_on)}</span>
                   ) : null}
-                  <span className={info.className}>{info.label}</span>
+                  <ReportStatusChip status={toReportStatus(report.status)} />
                 </span>
               </li>
             );

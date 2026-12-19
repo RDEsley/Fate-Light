@@ -3836,7 +3836,7 @@ main section[id] {
 /* Painel de "novo registro": um convite tracejado que vira cartão quando aberto. É o
    mesmo componente para serviço, cobrança, despesa, domínio e empresa/marca. */
 .form-panel {
-  border: 1.5px dashed var(--line-strong);
+  border: 1.5px solid var(--line-strong);
   border-radius: 1rem;
   background: color-mix(in srgb, var(--surface) 72%, transparent);
   scroll-margin-top: 5.5rem;
@@ -4902,7 +4902,7 @@ summary.action-row__head {
 .empty-state {
   display: grid;
   justify-items: center;
-  border: 1.5px dashed var(--line);
+  border: 1.5px solid var(--line);
   border-radius: 1rem;
   padding: 1.75rem 1rem;
   gap: 0.3rem;
@@ -9764,6 +9764,7 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
 }
 
 .report-suggestions {
+  margin-top: 0.75rem;
   display: grid;
   gap: 0.5rem;
 }
@@ -9805,7 +9806,10 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
 
 .report-pending {
   display: grid;
-  gap: 0.4rem;
+}
+
+.report-pending > li + li {
+  border-top: 1px solid var(--line);
 }
 
 .report-pending__link {
@@ -9814,17 +9818,16 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
   align-items: center;
   justify-content: space-between;
   gap: 0.35rem 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-xl);
-  background: var(--surface-raised);
-  padding: 0.6rem 0.85rem;
+  border-radius: 0.6rem;
+  margin-inline: -0.5rem;
+  padding: 0.65rem 0.5rem;
   color: var(--foreground);
   text-decoration: none;
-  transition: border-color 160ms ease;
+  transition: background-color 160ms ease;
 }
 
 .report-pending__link:hover {
-  border-color: var(--brand);
+  background: var(--brand-soft);
 }
 
 .report-pending__link:hover strong {
@@ -9833,16 +9836,24 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
 }
 
 .report-pending__deadline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 999px;
+  background: #f0f3ef;
+  padding: 0.2rem 0.6rem;
   color: var(--muted);
   font-size: 0.75rem;
   font-weight: 850;
 }
 
 .report-pending__deadline[data-tone="danger"] {
+  background: var(--negative-soft);
   color: var(--negative);
 }
 
 .report-pending__deadline[data-tone="warning"] {
+  background: var(--warning-soft);
   color: var(--warning);
 }
 
@@ -11816,4 +11827,8 @@ html[data-system-motion="off"] .happy-sprout * {
   .happy-sprout * {
     animation: none;
   }
+}
+
+.report-action-editor > legend {
+  margin-bottom: 0.4rem;
 }

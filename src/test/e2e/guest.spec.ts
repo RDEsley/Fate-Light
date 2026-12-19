@@ -52,6 +52,21 @@ test.describe("modo visitante", () => {
     }
   });
 
+  test("os formulários de Relatórios abrem pelos botões do topo, um de cada vez", async ({
+    page,
+  }) => {
+    await page.goto("/relatorios");
+    const creator = page.locator("details#novo-relatorio");
+    const importer = page.locator("details#importar-relatorio");
+    await expect(creator).toHaveCount(0);
+    await expect(importer).toHaveCount(0);
+    await page.getByRole("link", { name: "Relatório do mês" }).click();
+    await expect(creator).toHaveAttribute("open", "");
+    await page.getByRole("link", { exact: true, name: "Importar" }).click();
+    await expect(importer).toHaveAttribute("open", "");
+    await expect(creator).toHaveCount(0);
+  });
+
   test("o relatório do mês só oferece meses com números e a lista fica por cima da página", async ({
     page,
   }) => {

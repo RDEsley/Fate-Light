@@ -2,15 +2,14 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 
 import { AccountShell } from "@/app/_components/account-shell";
-import { AllClearArt } from "@/components/ui/all-clear-art";
 import { FormPanel } from "@/components/ui/form-panel";
 import { Icon } from "@/components/ui/icon";
+import { HappySprout } from "@/components/ui/mascot";
 import { RecordCell, RecordList, RecordRow } from "@/components/ui/record-row";
 import { SearchClearField } from "@/components/ui/search-clear-field";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { StatusToast } from "@/components/ui/toaster";
 import { getAttentionItems } from "@/features/alerts/attention";
-import { alertDeadline } from "@/features/alerts/board";
 import { formatDatePtBr, isoDateInTimeZone } from "@/features/mvp/format";
 import { parsePeriodToken } from "@/features/reports/forms";
 import { monthsByClient } from "@/features/reports/month-availability";
@@ -29,6 +28,8 @@ import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { ImportPanel } from "./import-panel";
 import { NewReportForm } from "./new-report-form";
 
+import { ReportDeadline } from "./_components/report-deadline";
+import { ReportStatusChip } from "./_components/report-status-chip";
 import { deleteReport } from "./actions";
 
 export const metadata: Metadata = { title: "Relatórios" };
@@ -53,6 +54,7 @@ export default async function ReportsPage({
   searchParams: Promise<{
     cliente?: string;
     importar?: string;
+    novo?: string;
     periodo?: string;
     q?: string;
     situacao?: string;
@@ -116,6 +118,8 @@ export default async function ReportsPage({
 
   const requested = parsePeriodToken(query.periodo);
   const months = monthsByClient(metricRows ?? [], reportRows ?? []);
+  const showImport = query.importar === "1";
+  const showCreator = !showImport && Boolean(query.novo || query.cliente || requested);
   const feedback = query.status ? statusMessages[query.status] : undefined;
   const filterHref = (status: string | null) => {
     const parameters = new URLSearchParams();
@@ -128,9 +132,20 @@ export default async function ReportsPage({
   return (
     <AccountShell
       actions={
-        <Link className="button button--secondary" href="/extrato">
-          <Icon className="size-4" name="table" /> Extrato financeiro
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            className="button button--secondary"
+            href={"/relatorios?importar=1#importar-relatorio" as Route}
+          >
+            <Icon className="size-4" name="upload" /> Importar
+          </Link>
+          <Link
+            className="button button--primary"
+            href={"/relatorios?novo=1#novo-relatorio" as Route}
+          >
+            <Icon className="size-4" name="plus" /> Relatório do mês
+          </Link>
+        </div>
       }
       description="Relatórios mensais dos clientes: números, textos, PDF e o lembrete de envio."
       title="Relatórios"
@@ -150,7 +165,6 @@ export default async function ReportsPage({
         {pending.length ? (
           <ul className="report-pending mt-4">
             {pending.map((item) => {
-              const deadline = alertDeadline(item.date, today);
               return (
                 <li key={item.id}>
                   <Link className="report-pending__link" href={item.href}>
@@ -158,19 +172,15 @@ export default async function ReportsPage({
                       <strong>{item.subject}</strong>
                       <span className="text-muted block text-xs">{item.meta}</span>
                     </span>
-                    <span className="report-pending__deadline" data-tone={deadline.tone}>
-                      {deadline.label}
-                    </span>
+                    <ReportDeadline date={item.date} today={today} />
                   </Link>
                 </li>
               );
             })}
           </ul>
         ) : (
-          <div className="mt-3 flex items-center gap-3">
-            <span aria-hidden="true" className="w-16 shrink-0">
-              <AllClearArt />
-            </span>
+          <div className="mt-2 flex items-center gap-3">
+            <HappySprout />
             <p className="text-muted text-sm">
               Nenhum relatório a enviar agora. Ligue o lembrete na página de resultados de cada
               cliente.
@@ -179,9 +189,11 @@ export default async function ReportsPage({
         )}
       </section>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      {/* Cada formulário só aparece quando pedido, pelo topo ou por um atalho de outra tela. */}
+      {showCreator ? (
         <FormPanel
-          defaultOpen={Boolean(query.cliente || requested)}
+          className="mt-4"
+          defaultOpen
           description="Escolha o cliente e o mês: abre o relatório ou cria o rascunho"
           icon="calendar"
           id="novo-relatorio"
@@ -206,8 +218,11 @@ export default async function ReportsPage({
             }
           />
         </FormPanel>
+      ) : null}
+      {showImport ? (
         <FormPanel
-          defaultOpen={query.importar === "1"}
+          className="mt-4"
+          defaultOpen
           description="Números de vários meses e os textos, com prévia antes de gravar"
           icon="upload"
           id="importar-relatorio"
@@ -216,13 +231,13 @@ export default async function ReportsPage({
         >
           <ImportPanel />
         </FormPanel>
-      </div>
+      ) : null}
 
       <section aria-labelledby="report-list" className="mt-4">
-        <h2 className="mb-3 text-lg font-black" id="report-list">
-          Todos os relatórios
-        </h2>
         <form className="panel-card mb-4 grid gap-3 p-3! sm:grid-cols-[1fr_auto]" method="get">
+          <h2 className="text-lg font-black sm:col-span-2" id="report-list">
+            Todos os relatórios
+          </h2>
           {statusFilter ? <input name="situacao" type="hidden" value={statusFilter} /> : null}
           <label className="relative text-sm font-semibold">
             <span className="sr-only">Buscar relatórios por cliente</span>
@@ -293,7 +308,7 @@ export default async function ReportsPage({
                       Abrir
                     </Link>
                   }
-                  status={<span className={info.className}>{info.label}</span>}
+                  status={<ReportStatusChip status={status} />}
                   title={report.clients?.name ?? "Cliente"}
                   tone={info.tone}
                 >
@@ -329,11 +344,21 @@ export default async function ReportsPage({
             })}
           </RecordList>
         ) : (
-          <p className="text-muted text-sm">
-            {statusFilter || search
-              ? "Nenhum relatório com esse filtro."
-              : "Nenhum relatório ainda. Importe o arquivo do mês e crie o relatório em “Relatório do mês”."}
-          </p>
+          <div className="empty-state">
+            <span className="empty-state__icon">
+              <Icon name="file" />
+            </span>
+            <strong>
+              {statusFilter || search
+                ? "Nenhum relatório com esse filtro"
+                : "Nenhum relatório ainda"}
+            </strong>
+            <p>
+              {statusFilter || search
+                ? "Tente outro cliente ou outra situação."
+                : "Importe o arquivo do mês e depois crie o relatório, pelos botões do topo."}
+            </p>
+          </div>
         )}
       </section>
     </AccountShell>

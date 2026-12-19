@@ -12,10 +12,11 @@ import { formatDateTimePtBr, isoDateInTimeZone } from "@/features/mvp/format";
 import { neighborMonths } from "@/features/reports/month-availability";
 import { periodFor, periodLabel, type ReportPeriodKind } from "@/features/reports/periods";
 import { loadReportPage } from "@/features/reports/report-page-data";
-import { reportStatusInfo, toReportStatus } from "@/features/reports/status";
+import { toReportStatus } from "@/features/reports/status";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
 import { MetricCards } from "../_components/metric-cards";
+import { ReportStatusChip } from "../_components/report-status-chip";
 import { ResultSources } from "../_components/result-sources";
 import { SuggestionList } from "../_components/suggestion-list";
 import { deleteReport, downloadReportDocument } from "../actions";
@@ -75,7 +76,6 @@ export default async function ReportPage({
   const { report, view } = data;
   const client = data.clientContext.client!;
   const status = toReportStatus(report.status);
-  const chip = reportStatusInfo[status];
   const today = isoDateInTimeZone(context.workspaceTimezone);
   const { data: documents } = await context.supabase
     .from("client_report_documents")
@@ -121,7 +121,7 @@ export default async function ReportPage({
           <Icon className="size-4" name="file" /> Versão para PDF
         </Link>
       }
-      description={`${client.name} · ${label}`}
+      description={client.name}
       title={`Relatório de ${label}`}
     >
       {feedback ? <StatusToast message={feedback.message} tone={feedback.tone} /> : null}
@@ -171,7 +171,7 @@ export default async function ReportPage({
               <p>Rascunho, revisado e enviado. O lembrete do período só some quando enviado.</p>
             </div>
           </div>
-          <span className={chip.className}>{chip.label}</span>
+          <ReportStatusChip status={status} />
         </div>
         <ol aria-label="Etapas do relatório" className="report-progress">
           {steps.map((step) => (
@@ -194,7 +194,7 @@ export default async function ReportPage({
         </div>
       </section>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <section aria-labelledby="report-numbers" className="panel-card">
           <div className="section-heading mb-4">
             <span className="section-heading__icon bg-brand-soft text-brand-strong">
@@ -304,6 +304,7 @@ export default async function ReportPage({
           <form action={deleteReport}>
             <input name="reportId" type="hidden" value={report.id} />
             <ConfirmDialog
+              className="button button--secondary button--small text-negative"
               confirmLabel="Excluir relatório"
               confirmation="O rascunho, os textos e os PDFs anexados saem de vez. Os números do período continuam no painel do cliente."
               icon="trash"
