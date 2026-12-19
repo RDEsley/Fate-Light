@@ -29,6 +29,13 @@ const statusLabels = {
   pending: "Pendente",
 } as const;
 
+const statusIcons = {
+  cancelled: "x",
+  overdue: "alert-circle",
+  paid: "check-circle",
+  pending: "calendar",
+} as const;
+
 const tones: Record<keyof typeof statusLabels, RecordTone> = {
   cancelled: "muted",
   overdue: "danger",
@@ -184,6 +191,11 @@ export function ChargeRow({
       }
       status={
         <span className={`charge-status charge-status--${courtesyOpen ? "cancelled" : status}`}>
+          <Icon
+            aria-hidden="true"
+            className="size-3.5"
+            name={courtesyOpen ? "info" : statusIcons[status]}
+          />
           {statusLabel}
         </span>
       }

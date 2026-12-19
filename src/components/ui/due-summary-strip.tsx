@@ -1,3 +1,7 @@
+import type { Route } from "next";
+import Link from "next/link";
+
+import { Icon, type IconName } from "@/components/ui/icon";
 import { formatCurrency } from "@/features/mvp/format";
 import type { DueSummary } from "@/features/mvp/due-summary";
 
@@ -10,9 +14,12 @@ function money(cents: number) {
  * apagado: a cor só aparece quando há algo para olhar.
  */
 export function DueSummaryStrip({
+  hrefs,
   paidLabel,
   summary,
 }: {
+  /** Quando informado, cada total vira atalho para a lista filtrada pela mesma situação. */
+  hrefs?: { overdue: string; paid: string; upcoming: string };
   /** "Recebido no mês" em cobranças, "Pago no mês" em despesas. */
   paidLabel: string;
   summary: DueSummary;
@@ -22,6 +29,8 @@ export function DueSummaryStrip({
     {
       cents: summary.overdue.cents,
       count: summary.overdue.count,
+      href: hrefs?.overdue,
+      icon: "alert-circle",
       label: "Vencidas",
       revenueCents: revenue?.overdue,
       tone: "negative",
@@ -29,6 +38,8 @@ export function DueSummaryStrip({
     {
       cents: summary.upcoming.cents,
       count: summary.upcoming.count,
+      href: hrefs?.upcoming,
+      icon: "calendar",
       label: "A vencer",
       revenueCents: revenue?.upcoming,
       tone: "warning",
@@ -36,11 +47,21 @@ export function DueSummaryStrip({
     {
       cents: summary.paidThisMonthCents,
       count: null,
+      href: hrefs?.paid,
+      icon: "check-circle",
       label: paidLabel,
       revenueCents: revenue?.paidThisMonth,
       tone: "brand",
     },
-  ] as const;
+  ] satisfies {
+    cents: number;
+    count: number | null;
+    href?: string;
+    icon: IconName;
+    label: string;
+    revenueCents?: number;
+    tone: string;
+  }[];
   return (
     <dl aria-label="Resumo" className="stat-strip stat-strip--three mb-4">
       {items.map((item) => (
@@ -51,7 +72,14 @@ export function DueSummaryStrip({
           key={item.label}
         >
           <dt>
-            {item.label}
+            <Icon className="size-3.5" name={item.icon} />
+            {item.href ? (
+              <Link className="stat-strip__link" href={item.href as Route}>
+                {item.label}
+              </Link>
+            ) : (
+              item.label
+            )}
             {item.count === null ? null : ` · ${item.count}`}
           </dt>
           <dd>

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -300,6 +300,12 @@ export default async function ChargesPage({
             <Icon className="size-4" name="upload" /> Conciliar extrato
           </Link>
           <ExportMenu options={exportOptions("/cobrancas", chargeSearch(1))} />
+          <Link
+            className="button button--primary"
+            href={"/cobrancas?action=new-charge#nova-cobranca" as Route}
+          >
+            <Icon className="size-4" name="plus" /> Nova cobrança
+          </Link>
         </div>
       }
       description="Acompanhe cobranças pendentes e resolvidas e receba sem sair da lista."
@@ -308,7 +314,17 @@ export default async function ChargesPage({
       <MvpStatusMessage status={parameters.status} />
       <FocusCharge chargeId={parameters.focus} />
 
-      {summary ? <DueSummaryStrip paidLabel="Recebido no mês" summary={summary} /> : null}
+      {summary ? (
+        <DueSummaryStrip
+          hrefs={{
+            overdue: "/cobrancas?state=overdue",
+            paid: "/cobrancas?state=paid",
+            upcoming: "/cobrancas?state=pending",
+          }}
+          paidLabel="Recebido no mês"
+          summary={summary}
+        />
+      ) : null}
 
       <form className="panel-card list-filters" method="get">
         <div className="list-filters__top">
@@ -386,25 +402,28 @@ export default async function ChargesPage({
         </aside>
       ) : null}
 
-      {/* Mesmo lugar de "Nova despesa" e "Novo domínio": depois da busca e dos filtros. */}
-      <FormPanel
-        className="mb-5"
-        defaultOpen={parameters.action === "new-charge"}
-        description="Escolha o cliente e continue na ficha dele"
-        id="nova-cobranca"
-        title="Nova cobrança"
-        tone="warning"
-      >
-        <ChargeClientPicker
-          clients={clientRows.map((client) => ({
-            id: client.id,
-            name: client.name,
-            status: client.commercial_status,
-            tradeName: client.trade_name,
-          }))}
-          defaultClientId={filteredClientId ?? undefined}
-        />
-      </FormPanel>
+      {/* Só aparece quando pedido (botão do topo ou atalho do painel): fechado, ele ocupava
+          uma faixa inteira entre os filtros e a lista. */}
+      {parameters.action === "new-charge" ? (
+        <FormPanel
+          className="mb-5"
+          defaultOpen={parameters.action === "new-charge"}
+          description="Escolha o cliente e continue na ficha dele"
+          id="nova-cobranca"
+          title="Nova cobrança"
+          tone="warning"
+        >
+          <ChargeClientPicker
+            clients={clientRows.map((client) => ({
+              id: client.id,
+              name: client.name,
+              status: client.commercial_status,
+              tradeName: client.trade_name,
+            }))}
+            defaultClientId={filteredClientId ?? undefined}
+          />
+        </FormPanel>
+      ) : null}
 
       {error ? (
         <p className="panel-card" role="alert">
