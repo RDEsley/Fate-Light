@@ -5,6 +5,19 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.77.0] - 2026-12-19
+
+### Changed
+
+- Relatório do mês e Importar no topo de Relatórios; cada formulário abre só quando pedido.
+- Prazo de envio e situação dos relatórios com ícone ao lado do texto.
+- Resultados do cliente em duas colunas contínuas, com a configuração no fim depois de preenchida.
+- Painéis recolhidos e estados vazios com borda contínua.
+
+### Fixed
+
+- Botão de excluir relatório aparecia sem estilo na página do relatório.
+
 ## [0.76.0] - 2026-12-19
 
 ### Changed
