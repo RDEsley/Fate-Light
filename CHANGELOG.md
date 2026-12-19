@@ -5,6 +5,20 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.84.0] - 2026-12-19
+
+### Changed
+
+- Página de WhatsApp com a mensagem de cobrança em destaque e o envio automático em um painel só.
+
+### Removed
+
+- Escolha de regime gerencial na empresa e no cadastro inicial, que não tinha efeito.
+
+### Fixed
+
+- Modelo do WhatsApp sem dias, ou dias sem modelo, é apontado no campo em vez de descartado.
+
 ## [0.83.0] - 2026-12-19
 
 ### Changed
