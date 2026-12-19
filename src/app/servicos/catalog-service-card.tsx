@@ -53,16 +53,13 @@ export function CatalogServiceCard({
           <span className="bg-violet-soft text-violet grid size-9 place-items-center rounded-lg">
             <Icon className="size-4" name="briefcase" />
           </span>
-          <span
-            className={
-              service.active
-                ? "service-state service-state--active"
-                : "service-state service-state--ended"
-            }
-          >
-            <Icon className="size-3.5" name={service.active ? "check" : "pause"} />
-            {service.active ? "Ativo" : "Inativo"}
-          </span>
+          {/* Ativo é o normal: o selo só aparece quando o serviço está fora de uso. */}
+          {service.active ? null : (
+            <span className="service-state service-state--ended">
+              <Icon className="size-3.5" name="pause" />
+              Inativo
+            </span>
+          )}
         </div>
         <h2 className="service-card__title mt-3">{service.name}</h2>
         <p className="text-muted mt-1 line-clamp-2 min-h-10 text-sm">

@@ -25,7 +25,7 @@ const stateFilters = [
 export default async function ServicesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; state?: string; status?: string }>;
+  searchParams: Promise<{ action?: string; q?: string; state?: string; status?: string }>;
 }) {
   const [parameters, context] = await Promise.all([searchParams, requireWorkspaceContext()]);
   const query = parameters.q?.trim().slice(0, 80) ?? "";
@@ -65,6 +65,14 @@ export default async function ServicesPage({
 
   return (
     <AccountShell
+      actions={
+        <Link
+          className="button button--primary"
+          href={"/servicos?action=new#novo-servico" as Route}
+        >
+          <Icon className="size-4" name="plus" /> Novo serviço
+        </Link>
+      }
       description="Crie uma vez, aplique aos clientes e personalize somente quando precisar."
       title="Catálogo de serviços"
     >
@@ -106,13 +114,20 @@ export default async function ServicesPage({
         </nav>
       </form>
 
-      <FormPanel
-        className="mb-4"
-        description="Cadastre uma vez e aplique a vários clientes"
-        title="Novo serviço"
-      >
-        <ServiceCatalogForm action={createCatalogService} />
-      </FormPanel>
+      {/* Só aparece quando pedido pelo botão do topo, ou quando o catálogo está vazio: fechado,
+          ele ocupava uma faixa entre a busca e os cartões. */}
+      {parameters.action === "new" ||
+      (!error && !services?.length && state === "active" && !query) ? (
+        <FormPanel
+          className="mb-4"
+          defaultOpen
+          description="Cadastre uma vez e aplique a vários clientes"
+          id="novo-servico"
+          title="Novo serviço"
+        >
+          <ServiceCatalogForm action={createCatalogService} />
+        </FormPanel>
+      ) : null}
 
       {error ? (
         <p role="alert">Não foi possível carregar o catálogo.</p>
