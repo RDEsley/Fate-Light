@@ -5,6 +5,19 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.78.0] - 2026-12-19
+
+### Changed
+
+- Extrato com lançamentos em lista contínua por dia e setas próprias para entradas e saídas.
+- Dinheiro fora do saldo só aparece no Extrato quando houve movimento no período.
+- Conciliação com o banco acessível pelo topo do Extrato.
+
+### Fixed
+
+- "Tudo em dia" do painel e "A enviar" de Relatórios usam o bichinho do sistema.
+- Observações dos lançamentos não são mais cortadas no celular.
+
 ## [0.77.0] - 2026-12-19
 
 ### Changed
