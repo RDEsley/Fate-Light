@@ -5,6 +5,16 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.85.0] - 2026-12-19
+
+### Changed
+
+- Página de Chaves de API mais simples: criação em uma linha e revogadas recolhidas.
+
+### Fixed
+
+- Chave ativa antiga não some mais da lista quando há muitas revogadas.
+
 ## [0.84.0] - 2026-12-19
 
 ### Changed
