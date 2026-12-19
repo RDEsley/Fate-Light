@@ -392,14 +392,21 @@ export default async function ClientDetailsPage({
   const runningServices = visibleServices.filter((service) => service.status === "active");
   const recentCharges = historyCharges.slice(0, 5);
   const collectedShare = earned + pending > 0 ? Math.round((earned / (earned + pending)) * 100) : 0;
-  const chargeState = (charge: { due_date: string | null; status: string }) =>
+  const chargeState = (charge: {
+    due_date: string | null;
+    gross_total: number | string | null;
+    status: string;
+  }) =>
     charge.status === "paid"
       ? { icon: "check-circle" as const, label: "Paga", tone: "paid" }
       : charge.status === "cancelled"
         ? { icon: "x" as const, label: "Cancelada", tone: "cancelled" }
-        : charge.due_date !== null && charge.due_date < today
-          ? { icon: "alert-circle" as const, label: "Vencida", tone: "overdue" }
-          : { icon: "calendar" as const, label: "Pendente", tone: "pending" };
+        : Number(charge.gross_total ?? 0) === 0
+          ? // Cortesia em aberto não é dívida: mesma leitura da lista de cobranças.
+            { icon: "info" as const, label: "A confirmar", tone: "cancelled" }
+          : charge.due_date !== null && charge.due_date < today
+            ? { icon: "alert-circle" as const, label: "Vencida", tone: "overdue" }
+            : { icon: "calendar" as const, label: "Pendente", tone: "pending" };
 
   const overviewCards = (
     <div className="client-overview-grid">
