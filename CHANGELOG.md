@@ -5,6 +5,13 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.73.0] - 2026-12-18
+
+### Changed
+
+- Novo alerta no topo da central; o formulário abre só quando pedido.
+- Tipo e prazo dos alertas com ícone ao lado do texto.
+
 ## [0.72.0] - 2026-12-18
 
 ### Added
