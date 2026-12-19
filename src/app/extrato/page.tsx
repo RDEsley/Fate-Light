@@ -8,6 +8,7 @@ import { SearchInput } from "@/components/ui/search-input";
 import {
   addDays,
   dashboardPeriodBounds,
+  dayLabel,
   formatCurrency,
   formatDatePtBr,
   isoDateInTimeZone,
@@ -453,15 +454,6 @@ export default async function StatementPage({
       </div>
     </AccountShell>
   );
-}
-
-function dayLabel(date: string, today: string) {
-  if (date === today) return "Hoje";
-  if (date === addDays(today, -1)) return "Ontem";
-  const weekday = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", weekday: "long" }).format(
-    new Date(`${date}T12:00:00.000Z`),
-  );
-  return `${formatDatePtBr(date)} · ${weekday}`;
 }
 
 function EntryRow({ entry }: { entry: StatementEntry }) {

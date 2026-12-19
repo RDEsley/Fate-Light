@@ -859,11 +859,12 @@ export function buildDemoDataset(today: string) {
     action: string,
     summary: string,
     clientId: string | null,
+    entityId: string,
   ): Row<"activity_events"> => ({
     action,
     actor_user_id: demoUserId,
     client_id: clientId,
-    entity_id: id(11, index),
+    entity_id: entityId,
     entity_type: entityType,
     event_data: {},
     id: id(12, index),
@@ -873,7 +874,15 @@ export function buildDemoDataset(today: string) {
   });
 
   const activityEvents: Row<"activity_events">[] = [
-    activity(9, 0, "charge", "paid", "Pagamento registrado: Consultoria de anúncios", client(1)),
+    activity(
+      9,
+      0,
+      "charge",
+      "paid",
+      "Pagamento registrado: Consultoria de anúncios",
+      client(1),
+      id(6, 14),
+    ),
     activity(
       10,
       -1,
@@ -881,6 +890,7 @@ export function buildDemoDataset(today: string) {
       "paid",
       "Pagamento registrado: Landing page da campanha de check-up",
       client(2),
+      id(6, 13),
     ),
     activity(
       1,
@@ -889,6 +899,7 @@ export function buildDemoDataset(today: string) {
       "created",
       "Cobrança avulsa criada: Banner para campanha de inverno",
       client(3),
+      id(6, 4),
     ),
     activity(
       2,
@@ -897,10 +908,27 @@ export function buildDemoDataset(today: string) {
       "updated",
       "Motivo do atraso registrado em Site institucional",
       client(3),
+      id(6, 2),
     ),
-    activity(3, -11, "charge", "paid", "Pagamento registrado: Gestão de tráfego pago", client(2)),
-    activity(4, -14, "expense", "paid", "Despesa paga: Impulsionamento extra", client(1)),
-    activity(5, -17, "charge", "paid", "Pagamento registrado: Manutenção de site", client(1)),
+    activity(
+      3,
+      -11,
+      "charge",
+      "paid",
+      "Pagamento registrado: Gestão de tráfego pago",
+      client(2),
+      id(6, 11),
+    ),
+    activity(4, -14, "expense", "paid", "Despesa paga: Impulsionamento extra", client(1), id(7, 5)),
+    activity(
+      5,
+      -17,
+      "charge",
+      "paid",
+      "Pagamento registrado: Manutenção de site",
+      client(1),
+      id(6, 10),
+    ),
     activity(
       6,
       -19,
@@ -908,6 +936,7 @@ export function buildDemoDataset(today: string) {
       "cancelled",
       "Cobrança cancelada: Gestão de redes sociais",
       client(4),
+      id(6, 12),
     ),
     activity(
       7,
@@ -916,8 +945,9 @@ export function buildDemoDataset(today: string) {
       "created",
       "Serviço aplicado: Gestão de tráfego pago",
       client(2),
+      service(4),
     ),
-    activity(8, -70, "client", "created", "Cliente criado: Loja Verde Folha", client(3)),
+    activity(8, -70, "client", "created", "Cliente criado: Loja Verde Folha", client(3), client(3)),
   ];
 
   const ownRevenue = (row: Row<"charges">) =>

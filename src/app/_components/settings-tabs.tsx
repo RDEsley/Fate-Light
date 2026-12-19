@@ -3,7 +3,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 
 import { Icon, type IconName } from "@/components/ui/icon";
 
@@ -35,7 +35,7 @@ const tabs: SettingsTab[] = [
   {
     description: "Trocar senha da conta",
     href: "/perfil#seguranca",
-    icon: "check",
+    icon: "shield",
     label: "Segurança",
     section: "/perfil",
   },
@@ -78,7 +78,7 @@ const tabs: SettingsTab[] = [
     group: "Avançado",
     description: "Mensagem de cobrança e envio",
     href: "/configuracoes/whatsapp",
-    icon: "phone",
+    icon: "message",
     label: "WhatsApp",
   },
   {
@@ -116,8 +116,18 @@ export function SettingsTabs() {
     };
   }, []);
 
+  // No celular as abas rolam de lado: a atual entra à vista, sem mexer na rolagem da página.
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = navRef.current;
+    const current = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !current) return;
+    const offset = current.getBoundingClientRect().left - nav.getBoundingClientRect().left;
+    nav.scrollLeft += offset - (nav.clientWidth - current.offsetWidth) / 2;
+  }, [hash, pathname]);
+
   return (
-    <nav aria-label="Configurações" className="settings-tabs">
+    <nav aria-label="Configurações" className="settings-tabs" ref={navRef}>
       {tabs.map((tab, index) => {
         const group = tab.group ?? "Minha conta";
         const showGroup = index === 0 || group !== (tabs[index - 1]?.group ?? "Minha conta");

@@ -52,6 +52,21 @@ test.describe("modo visitante", () => {
     }
   });
 
+  test("o histórico filtra por tipo e leva ao registro de cada acontecimento", async ({ page }) => {
+    await page.goto("/historico");
+    await page
+      .getByRole("navigation", { name: "Tipo de atividade" })
+      .getByRole("link", { name: "Cobranças" })
+      .click();
+    await expect(page).toHaveURL(/type=charge/);
+    await expect(page.getByText("Cliente criado: Loja Verde Folha")).toHaveCount(0);
+    await page.getByRole("link", { name: /Cobrança avulsa criada/ }).click();
+    await expect(page).toHaveURL(/\/cobrancas\?focus=/);
+    await expect(
+      page.locator("#conteudo").getByText("Banner para campanha de inverno").first(),
+    ).toBeVisible();
+  });
+
   test("os formulários de Relatórios abrem pelos botões do topo, um de cada vez", async ({
     page,
   }) => {

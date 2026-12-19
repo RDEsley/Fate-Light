@@ -158,3 +158,13 @@ export function expiryLabel(date: string, today = isoToday()) {
     return { label: "Vence em até 30 dias", tone: "attention" as const };
   return { label: "Em dia", tone: "ok" as const };
 }
+
+/** Título de um dia em listas por data: "Hoje", "Ontem" ou "17/12/2026 · quinta-feira". */
+export function dayLabel(date: string, today: string) {
+  if (date === today) return "Hoje";
+  if (date === addDays(today, -1)) return "Ontem";
+  const weekday = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", weekday: "long" }).format(
+    new Date(`${date}T12:00:00.000Z`),
+  );
+  return `${formatDatePtBr(date)} · ${weekday}`;
+}

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -9,8 +9,8 @@ import { ClientCombobox } from "@/components/ui/form-controls";
 import { ListPagination } from "@/components/ui/list-pagination";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { SearchClearField } from "@/components/ui/search-clear-field";
-import { SelectField } from "@/components/ui/select-field";
-import { formatDateTimePtBr } from "@/features/mvp/format";
+import { activityHref, activityTone, groupActivityByDay } from "@/features/mvp/activity";
+import { dayLabel, isoDateInTimeZone } from "@/features/mvp/format";
 import {
   appendIdInFilter,
   isPageBeyondEnd,
@@ -33,15 +33,6 @@ const entityOptions = [
   ["expense", "Despesas"],
   ["domain", "Domínios"],
 ] as const;
-
-const entityDescriptions: Record<string, string> = {
-  all: "Todos os registros do workspace",
-  charge: "Emissão, pagamento e cancelamento",
-  client: "Cadastro e situação comercial",
-  client_service: "Aplicação, pausa e encerramento",
-  domain: "Acompanhamento e expiração",
-  expense: "Lançamento e quitação",
-};
 
 const entityMeta: Record<string, { icon: IconName; label: string }> = {
   charge: { icon: "receipt", label: "Cobrança" },
@@ -90,7 +81,7 @@ export default async function HistoryPage({
 
   let eventsRequest = context.supabase
     .from("activity_events")
-    .select("id, client_id, entity_type, action, summary, occurred_at, clients(name)", {
+    .select("id, client_id, entity_id, entity_type, action, summary, occurred_at, clients(name)", {
       count: "exact",
     })
     .eq("workspace_id", context.workspaceId)
@@ -106,10 +97,10 @@ export default async function HistoryPage({
   if (filteredClientId) eventsRequest = eventsRequest.eq("client_id", filteredClientId);
 
   const { data: events, error, count } = await eventsRequest;
-  const historyHref = (targetPage: number, targetSize = pageSize) => {
+  const historyHref = (targetPage: number, targetSize = pageSize, type = entityType) => {
     const next = new URLSearchParams();
     if (query) next.set("q", query);
-    if (entityType !== "all") next.set("type", entityType);
+    if (type !== "all") next.set("type", type);
     if (filteredClientId) next.set("clientId", filteredClientId);
     if (targetSize !== defaultPageSize) next.set("per", String(targetSize));
     if (targetPage > 1) next.set("page", String(targetPage));
@@ -118,6 +109,40 @@ export default async function HistoryPage({
   };
 
   if (page > 1 && isPageBeyondEnd(error)) redirect(historyHref(1));
+
+  // Só vira link o registro que ainda existe: o histórico também guarda o que foi excluído.
+  const idsOf = (type: string) =>
+    (events ?? []).filter((event) => event.entity_type === type).map((event) => event.entity_id);
+  const existing = new Set(
+    (
+      await Promise.all(
+        (
+          [
+            ["charges", idsOf("charge")],
+            ["client_services", idsOf("client_service")],
+            ["domains", idsOf("domain")],
+            ["expenses", idsOf("expense")],
+          ] as const
+        ).map(async ([table, ids]) => {
+          if (!ids.length) return [];
+          const { data } = await context.supabase
+            .from(table)
+            .select("id")
+            .eq("workspace_id", context.workspaceId)
+            .in("id", ids);
+          return (data ?? []).map(({ id }) => id);
+        }),
+      )
+    ).flat(),
+  );
+  const today = isoDateInTimeZone(context.workspaceTimezone);
+  const timeFormat = new Intl.DateTimeFormat("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: context.workspaceTimezone,
+  });
+  const days = groupActivityByDay(events ?? [], context.workspaceTimezone);
+  const filtered = Boolean(query || filteredClientId || entityType !== "all");
 
   return (
     <AccountShell
@@ -133,6 +158,7 @@ export default async function HistoryPage({
             {pageSize !== defaultPageSize ? (
               <input name="per" type="hidden" value={pageSize} />
             ) : null}
+            {entityType !== "all" ? <input name="type" type="hidden" value={entityType} /> : null}
             <label className="field">
               <span className="field__label">Buscar no histórico</span>
               <span className="relative block">
@@ -148,16 +174,6 @@ export default async function HistoryPage({
                 />
               </span>
             </label>
-            <SelectField
-              defaultValue={entityType}
-              label="Tipo de atividade"
-              name="type"
-              options={entityOptions.map(([value, label]) => ({
-                description: entityDescriptions[value],
-                label,
-                value,
-              }))}
-            />
             <ClientCombobox
               clients={(clients ?? []).map((client) => ({
                 email: client.email,
@@ -174,6 +190,20 @@ export default async function HistoryPage({
             <button className="button button--primary" type="submit">
               Filtrar
             </button>
+            <nav
+              aria-label="Tipo de atividade"
+              className="client-filter-pills history-filters__types"
+            >
+              {entityOptions.map(([value, label]) => (
+                <Link
+                  aria-current={entityType === value ? "page" : undefined}
+                  href={historyHref(1, pageSize, value)}
+                  key={value}
+                >
+                  {label}
+                </Link>
+              ))}
+            </nav>
           </form>
           {related.truncated || related.failed ? (
             <SearchTruncatedNote failed={related.failed} query={query} />
@@ -184,46 +214,66 @@ export default async function HistoryPage({
               Não foi possível carregar o histórico.
             </p>
           ) : events?.length ? (
-            <ol className="activity-timeline">
-              {events.map((event) => {
-                const meta = entityMeta[event.entity_type] ?? {
-                  icon: "history" as const,
-                  label: "Atividade",
-                };
-                return (
-                  <li key={event.id}>
-                    <span className="activity-timeline__icon">
-                      <Icon className="size-4" name={meta.icon} />
-                    </span>
-                    <article className="cartoon-card">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div>
-                          <span className="activity-timeline__type">{meta.label}</span>
-                          <h2>{event.summary}</h2>
-                        </div>
-                        <time dateTime={event.occurred_at}>
-                          {formatDateTimePtBr(event.occurred_at, context.workspaceTimezone)}
-                        </time>
-                      </div>
-                      {event.clients?.name && event.client_id ? (
-                        <Link
-                          className="text-brand-strong mt-2 inline-flex items-center gap-1 text-sm font-semibold hover:underline"
-                          href={`/clientes/${event.client_id}`}
-                        >
-                          <Icon className="size-3.5" name="user" /> {event.clients.name}
-                        </Link>
-                      ) : null}
-                    </article>
-                  </li>
-                );
-              })}
+            <ol className="panel-card activity-days">
+              {days.map((day) => (
+                <li key={day.date}>
+                  <h2 className="activity-day__title">{dayLabel(day.date, today)}</h2>
+                  <ul>
+                    {day.events.map((event) => {
+                      const meta = entityMeta[event.entity_type] ?? {
+                        icon: "history" as const,
+                        label: "Atividade",
+                      };
+                      const href = activityHref(event, existing);
+                      return (
+                        <li className="activity-row" key={event.id}>
+                          <span
+                            aria-hidden="true"
+                            className="activity-row__icon"
+                            data-tone={activityTone(event.action)}
+                          >
+                            <Icon className="size-4" name={meta.icon} />
+                          </span>
+                          <div className="min-w-0">
+                            {href ? (
+                              <Link className="activity-row__title" href={href as Route}>
+                                {event.summary}
+                              </Link>
+                            ) : (
+                              <p className="activity-row__title">{event.summary}</p>
+                            )}
+                            <p className="activity-row__meta">
+                              {meta.label}
+                              {event.clients?.name && event.client_id ? (
+                                <>
+                                  {" · "}
+                                  <Link href={`/clientes/${event.client_id}`}>
+                                    {event.clients.name}
+                                  </Link>
+                                </>
+                              ) : null}
+                            </p>
+                          </div>
+                          <time dateTime={event.occurred_at}>
+                            {timeFormat.format(new Date(event.occurred_at))}
+                          </time>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </li>
+              ))}
             </ol>
           ) : (
-            <section className="panel-card py-10 text-center">
-              <Icon className="text-brand mx-auto size-7" name="history" />
-              <h2 className="mt-3 text-lg font-black">Nenhuma atividade encontrada</h2>
-              <p className="text-muted mt-1 text-sm">
-                Ajuste os filtros ou comece a operar o sistema.
+            <section className="empty-state">
+              <span className="empty-state__icon">
+                <Icon name="history" />
+              </span>
+              <strong>Nenhuma atividade encontrada</strong>
+              <p>
+                {filtered
+                  ? "Tente outra busca, outro cliente ou volte para Tudo."
+                  : "O que você cadastrar, cobrar e pagar aparece aqui."}
               </p>
             </section>
           )}
