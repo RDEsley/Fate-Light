@@ -11613,3 +11613,14 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
     white-space: nowrap;
   }
 }
+
+/* Tipo do alerta com o ícone da origem, como na agenda do painel. */
+.alert-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.alert-kind svg {
+  color: var(--muted);
+}

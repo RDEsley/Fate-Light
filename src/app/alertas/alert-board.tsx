@@ -53,6 +53,12 @@ const deadlineClasses = {
   warning: "charge-status--pending",
 };
 
+const deadlineIcons: Record<keyof typeof deadlineClasses, IconName> = {
+  danger: "alert-circle",
+  neutral: "calendar",
+  warning: "bell",
+};
+
 const sourceIcons: Record<AlertSource, IconName> = {
   adjustment: "briefcase",
   charge: "receipt",
@@ -389,7 +395,14 @@ function AlertListRow({
   return (
     <RecordRow
       amount={row.bucket === "undated" ? "Sem data" : formatDatePtBr(row.date)}
-      cells={<RecordCell label="Tipo">{kind.label}</RecordCell>}
+      cells={
+        <RecordCell label="Tipo">
+          <span className="alert-kind">
+            <Icon className="size-4" name={sourceIcons[row.source]} />
+            {kind.label}
+          </span>
+        </RecordCell>
+      }
       defaultOpen={defaultOpen}
       id={row.id}
       quickAction={
@@ -399,6 +412,7 @@ function AlertListRow({
       }
       status={
         <span className={`charge-status ${deadlineClasses[row.deadline.tone]}`}>
+          <Icon className="size-3.5" name={deadlineIcons[row.deadline.tone]} />
           {row.deadline.label}
         </span>
       }

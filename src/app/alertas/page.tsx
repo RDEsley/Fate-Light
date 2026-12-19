@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 import Link from "next/link";
 
 import { AccountShell } from "@/app/_components/account-shell";
@@ -99,9 +99,9 @@ const statusMessages: Record<string, { message: string; tone: "error" | "success
 export default async function AlertsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ client?: string; focus?: string; status?: string }>;
+  searchParams: Promise<{ action?: string; client?: string; focus?: string; status?: string }>;
 }) {
-  const { client: clientParam, focus, status } = await searchParams;
+  const { action, client: clientParam, focus, status } = await searchParams;
   const context = await requireWorkspaceContext();
   const [attention, { data: clients }, { data: entityRows }, categoryOptions] = await Promise.all([
     getAttentionItems(context),
@@ -150,10 +150,13 @@ export default async function AlertsPage({
   const presetClientId = clientOptions.find((client) => client.id === clientParam)?.id;
   const focusId = rows.some((row) => row.id === focus) ? focus : undefined;
 
-  const creator = (
+  // O formulário aparece quando pedido (botão do topo ou "Novo lembrete" da ficha); fechado,
+  // ele ocupava uma faixa inteira entre os filtros e a lista.
+  const showCreator = action === "new" || Boolean(presetClientId);
+  const creator = showCreator ? (
     <FormPanel
       className="mb-5"
-      defaultOpen={Boolean(presetClientId)}
+      defaultOpen
       description="Lembrete, despesa ou cobrança"
       id="criar-alerta"
       title="Criar"
@@ -166,7 +169,7 @@ export default async function AlertsPage({
         today={today}
       />
     </FormPanel>
-  );
+  ) : null;
 
   return (
     <AccountShell
@@ -175,6 +178,12 @@ export default async function AlertsPage({
           {calendarRows.length ? <CalendarExport rows={calendarRows} /> : null}
           <Link className="button button--secondary" href="/perfil#alertas">
             <Icon className="size-4" name="settings" /> Config. alertas
+          </Link>
+          <Link
+            className="button button--primary"
+            href={"/alertas?action=new#criar-alerta" as Route}
+          >
+            <Icon className="size-4" name="plus" /> Novo alerta
           </Link>
         </div>
       }

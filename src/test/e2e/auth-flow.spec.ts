@@ -381,6 +381,7 @@ test.describe("authenticated MVP journey", () => {
     await page.getByRole("link", { name: "Abrir central de alertas" }).click();
     // Pendência operacional já foi quitada; alerta de atraso não deve ser o foco.
     await expect(page.getByRole("heading", { level: 1, name: "Alertas" })).toBeVisible();
+    await page.getByRole("link", { name: "Novo alerta" }).click();
     const alertPanel = page.locator("details").filter({ hasText: "Criar alerta" });
     await alertPanel.locator(":scope > summary").click();
     await alertPanel.getByLabel("O que lembrar").fill("Ligar para o cliente");
