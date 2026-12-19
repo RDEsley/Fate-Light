@@ -5,6 +5,21 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.79.0] - 2026-12-19
+
+### Added
+
+- Etapas da importação à vista e planilha aceita ao ser solta na área de envio.
+- Últimas importações mostram o que entrou em cada uma.
+
+### Changed
+
+- Prévia da importação com as contagens em uma lista só e modelo para baixar no topo.
+
+### Fixed
+
+- Resultado da importação mostrava os nomes internos dos registros.
+
 ## [0.78.0] - 2026-12-19
 
 ### Changed
