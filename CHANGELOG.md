@@ -5,6 +5,13 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.75.0] - 2026-12-18
+
+### Changed
+
+- Nova despesa no topo; o formulário abre só quando pedido.
+- Totais de Despesas como atalhos para os filtros e situação com ícone.
+
 ## [0.74.0] - 2026-12-18
 
 ### Changed
