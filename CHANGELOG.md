@@ -5,6 +5,16 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.83.0] - 2026-12-19
+
+### Changed
+
+- Configurações da empresa mais curtas, com aviso ao sair sem salvar.
+
+### Fixed
+
+- CPF ou CNPJ da empresa passa a ter os dígitos verificadores conferidos, como nos clientes.
+
 ## [0.82.0] - 2026-12-19
 
 ### Changed
