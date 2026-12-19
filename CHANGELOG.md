@@ -5,6 +5,12 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.85.1] - 2026-12-19
+
+### Security
+
+- Dependência `semver` atualizada para as versões que corrigem consumo excessivo de CPU.
+
 ## [0.85.0] - 2026-12-19
 
 ### Changed
