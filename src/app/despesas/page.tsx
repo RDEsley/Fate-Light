@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -277,13 +277,33 @@ export default async function ExpensesPage({
 
   return (
     <AccountShell
-      actions={<ExportMenu options={exportOptions("/despesas", expenseSearch(1))} />}
+      actions={
+        <div className="flex flex-wrap gap-2">
+          <ExportMenu options={exportOptions("/despesas", expenseSearch(1))} />
+          <Link
+            className="button button--primary"
+            href={"/despesas?action=new-expense#nova-despesa" as Route}
+          >
+            <Icon className="size-4" name="plus" /> Nova despesa
+          </Link>
+        </div>
+      }
       description="Registre custos pagos ou pendentes. Despesas fixas podem se repetir ao serem quitadas."
       title="Despesas"
     >
       <MvpStatusMessage status={parameters.status} />
       <FocusRecord targetId={parameters.focus ? `expense-${parameters.focus}` : undefined} />
-      {summary ? <DueSummaryStrip paidLabel="Pago no mês" summary={summary} /> : null}
+      {summary ? (
+        <DueSummaryStrip
+          hrefs={{
+            overdue: "/despesas?due=overdue",
+            paid: "/despesas?state=paid",
+            upcoming: "/despesas?state=pending",
+          }}
+          paidLabel="Pago no mês"
+          summary={summary}
+        />
+      ) : null}
       <form className="panel-card list-filters" method="get">
         <div className="list-filters__top">
           <label className="relative">
@@ -375,30 +395,34 @@ export default async function ExpensesPage({
           </span>
         </aside>
       ) : null}
-      <FormPanel
-        className="mb-5"
-        defaultOpen={parameters.action === "new-expense"}
-        id="nova-despesa"
-        description="Custo fixo ou avulso, pago ou a pagar"
-        title="Nova despesa"
-        tone="danger"
-      >
-        <ExpenseForm
-          categoryOptions={categoryOptions}
-          clients={(clients ?? []).map((client) => ({
-            id: client.id,
-            name: client.name,
-            status: client.commercial_status,
-            tradeName: client.trade_name,
-          }))}
-          entities={(entityRows ?? []).map((entity) => ({
-            clientId: entity.client_id,
-            id: entity.id,
-            name: entity.display_name,
-            typeLabel: clientEntityTypeLabel(entity.entity_type),
-          }))}
-        />
-      </FormPanel>
+      {/* Só aparece quando pedido (botão do topo ou atalho do painel): fechado, ele ocupava uma
+          faixa inteira entre os filtros e a lista. */}
+      {parameters.action === "new-expense" ? (
+        <FormPanel
+          className="mb-5"
+          defaultOpen
+          id="nova-despesa"
+          description="Custo fixo ou avulso, pago ou a pagar"
+          title="Nova despesa"
+          tone="danger"
+        >
+          <ExpenseForm
+            categoryOptions={categoryOptions}
+            clients={(clients ?? []).map((client) => ({
+              id: client.id,
+              name: client.name,
+              status: client.commercial_status,
+              tradeName: client.trade_name,
+            }))}
+            entities={(entityRows ?? []).map((entity) => ({
+              clientId: entity.client_id,
+              id: entity.id,
+              name: entity.display_name,
+              typeLabel: clientEntityTypeLabel(entity.entity_type),
+            }))}
+          />
+        </FormPanel>
+      ) : null}
       {error ? (
         <p className="panel-card" role="alert">
           Não foi possível carregar as despesas.

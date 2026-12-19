@@ -132,6 +132,10 @@ export function ExpenseRow({
         <span
           className={`charge-status charge-status--${paid ? "paid" : overdue ? "overdue" : "pending"}`}
         >
+          <Icon
+            className="size-3.5"
+            name={paid ? "check-circle" : overdue ? "alert-circle" : "calendar"}
+          />
           {paid ? "Paga" : overdue ? "Vencida" : "Pendente"}
         </span>
       }

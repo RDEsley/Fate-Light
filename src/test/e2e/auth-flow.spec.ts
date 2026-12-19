@@ -315,8 +315,10 @@ test.describe("authenticated MVP journey", () => {
     );
 
     await clickMainNav(page, "despesas");
-    const expensePanel = page.locator("details").filter({ hasText: "Nova despesa" });
-    await expensePanel.locator("summary").click();
+    // O formulário abre pelo botão do topo, já aberto.
+    await page.getByRole("link", { name: "Nova despesa" }).click();
+    const expensePanel = page.locator("details#nova-despesa");
+    await expect(expensePanel).toHaveAttribute("open", "");
     await expensePanel.getByLabel("Descrição").fill("Ferramenta mensal");
     await selectClient(expensePanel, "Cliente MVP");
     await selectField(expensePanel, "clientEntityId", "Marca Doce");
