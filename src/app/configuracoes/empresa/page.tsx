@@ -24,7 +24,7 @@ export default async function WorkspaceSettingsPage() {
   const { data: settings, error: settingsError } = await supabase
     .from("workspace_settings")
     .select(
-      "legal_name, trade_name, tax_id, address_line1, address_line2, address_district, address_city, address_region, postal_code, country_code, date_format, accounting_basis, default_alert_offsets",
+      "legal_name, trade_name, tax_id, address_line1, address_line2, address_district, address_city, address_region, postal_code, country_code, date_format, default_alert_offsets",
     )
     .eq("workspace_id", workspace.id)
     .single();

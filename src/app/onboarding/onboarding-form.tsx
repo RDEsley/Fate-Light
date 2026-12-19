@@ -21,11 +21,6 @@ export type LegalDocumentSummary = {
   version: string;
 };
 
-const accountingBasisOptions = [
-  { description: "Conta quando o dinheiro entra ou sai", label: "Caixa", value: "cash" },
-  { description: "Conta na data de emissão ou vencimento", label: "Competência", value: "accrual" },
-];
-
 const noopSubscribe = () => () => {};
 
 function SectionHeading({
@@ -159,7 +154,7 @@ export function OnboardingForm({
             </div>
           </FormMore>
           <FormMore
-            description="Fuso horário, regime e antecedência dos alertas"
+            description="Fuso horário e antecedência dos alertas"
             title="Personalizar preferências"
           >
             <div className="form-grid sm:grid-cols-2">
@@ -169,13 +164,6 @@ export function OnboardingForm({
                 onValueChange={setChosenTimezone}
                 options={timezoneOptions}
                 value={timezone ?? defaultTimezone}
-              />
-              <SelectField
-                defaultValue={values.text("accountingBasis", "cash")}
-                hint="Define como o painel soma receitas e despesas."
-                label="Regime gerencial"
-                name="accountingBasis"
-                options={accountingBasisOptions}
               />
             </div>
             <div className="grid gap-2">

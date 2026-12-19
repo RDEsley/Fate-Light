@@ -17,7 +17,6 @@ const defaultTimezone = "America/Sao_Paulo";
 // padrão sensato e pode ser ajustado depois em Perfil e em Configurações da empresa.
 const onboardingSchema = z.object({
   acceptedLegalDocumentIds: z.array(z.string().uuid()).min(1),
-  accountingBasis: z.enum(["cash", "accrual"]).catch("cash"),
   alertOffsets: z
     .array(z.coerce.number().int().min(0).max(maxAlertOffsetDays))
     .max(maxAlertOffsets)
@@ -52,7 +51,6 @@ export async function bootstrapAccount(
 ): Promise<ActionState> {
   const parsed = onboardingSchema.safeParse({
     acceptedLegalDocumentIds: strings(formData, "legalDocumentIds"),
-    accountingBasis: formData.get("accountingBasis"),
     alertOffsets: strings(formData, "alertOffsets"),
     fullName: formData.get("fullName"),
     legalName: formData.get("legalName") ?? "",
@@ -113,7 +111,7 @@ export async function bootstrapAccount(
 
   const { error } = await supabase.rpc("bootstrap_identity_workspace", {
     p_accepted_legal_document_ids: acceptedIds,
-    p_accounting_basis: parsed.data.accountingBasis,
+    p_accounting_basis: "cash",
     p_currency: "BRL",
     p_date_format: "DD/MM/YYYY",
     // Desmarcar todas as antecedências não pode travar o cadastro: vale o padrão.

@@ -106,7 +106,6 @@ describe("account forms", () => {
     render(
       <WorkspaceForm
         settings={{
-          accounting_basis: "cash",
           address_city: null,
           address_district: null,
           address_line1: null,
@@ -138,7 +137,6 @@ describe("account forms", () => {
     render(
       <WorkspaceForm
         settings={{
-          accounting_basis: "cash",
           address_city: null,
           address_district: null,
           address_line1: null,

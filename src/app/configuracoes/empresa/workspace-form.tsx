@@ -17,7 +17,6 @@ type WorkspaceFormProps = {
   /** Modo visitante: nada é salvo, então não há o que avisar ao sair. */
   readOnly?: boolean;
   settings: {
-    accounting_basis: string;
     address_city: string | null;
     address_district: string | null;
     address_line1: string | null;
@@ -44,11 +43,6 @@ const timezoneOptions = [
   { label: "Manaus", value: "America/Manaus" },
   { label: "Rio Branco", value: "America/Rio_Branco" },
   { label: "UTC", value: "UTC" },
-];
-
-const accountingBasisOptions = [
-  { description: "Registra ao pagar ou receber", label: "Caixa", value: "cash" },
-  { description: "Registra ao emitir ou vencer", label: "Competência", value: "accrual" },
 ];
 
 function validateTaxId(formData: FormData): Record<string, string> {
@@ -204,12 +198,6 @@ function SettingsForm({
             label="Fuso horário da empresa"
             name="timezone"
             options={timezoneOptions}
-          />
-          <SelectField
-            defaultValue={sent.text("accountingBasis", settings.accounting_basis)}
-            label="Regime gerencial"
-            name="accountingBasis"
-            options={accountingBasisOptions}
           />
         </div>
         <p className="helper-note mt-4">

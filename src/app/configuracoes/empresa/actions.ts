@@ -13,7 +13,6 @@ const optionalText = (minimum: number, maximum: number) =>
   z.string().trim().min(minimum).max(maximum).optional().or(z.literal(""));
 
 const workspaceSchema = z.object({
-  accountingBasis: z.enum(["cash", "accrual"]),
   addressCity: optionalText(2, 100),
   addressDistrict: optionalText(2, 100),
   addressLine1: optionalText(2, 160),
@@ -34,7 +33,6 @@ export async function updateWorkspaceConfiguration(
   formData: FormData,
 ): Promise<ActionState> {
   const parsed = workspaceSchema.safeParse({
-    accountingBasis: formData.get("accountingBasis"),
     addressCity: formData.get("addressCity"),
     addressDistrict: formData.get("addressDistrict"),
     addressLine1: formData.get("addressLine1"),
@@ -69,13 +67,14 @@ export async function updateWorkspaceConfiguration(
     return { status: "error", message: "Sua sessão expirou. Entre novamente." };
   }
 
+  // O regime gerencial saiu da tela por não ter efeito em nenhum cálculo: o valor salvo é mantido.
   // A antecedência dos alertas é editada no Perfil, mas a RPC recebe tudo de uma vez. Ela é
   // lida do banco agora, e não de campos ocultos do formulário: uma aba aberta antes de mudar
   // o Perfil devolvia o valor antigo e desfazia a mudança sem aviso.
   const { workspaceId } = await requireWorkspaceContext();
   const { data: settings, error: settingsError } = await supabase
     .from("workspace_settings")
-    .select("default_alert_offsets")
+    .select("accounting_basis, default_alert_offsets")
     .eq("workspace_id", workspaceId)
     .single();
   if (settingsError || !settings) {
@@ -83,7 +82,7 @@ export async function updateWorkspaceConfiguration(
   }
 
   const { error } = await supabase.rpc("update_current_workspace_configuration", {
-    p_accounting_basis: parsed.data.accountingBasis,
+    p_accounting_basis: settings.accounting_basis,
     p_address_city: parsed.data.addressCity ?? "",
     p_address_district: parsed.data.addressDistrict ?? "",
     p_address_line1: parsed.data.addressLine1 ?? "",

@@ -17,7 +17,10 @@ vi.mock("@/lib/supabase/server", () => ({
       const builder = {
         eq: () => builder,
         select: () => builder,
-        single: async () => ({ data: { default_alert_offsets: [3, 15] }, error: null }),
+        single: async () => ({
+          data: { accounting_basis: "accrual", default_alert_offsets: [3, 15] },
+          error: null,
+        }),
       };
       return builder;
     },
@@ -42,7 +45,6 @@ import { initialActionState } from "@/lib/forms/action-state";
 
 function workspaceForm(overrides: Record<string, string | string[]> = {}) {
   const values: Record<string, string | string[]> = {
-    accountingBasis: "accrual",
     addressCity: "Recife",
     addressDistrict: "Centro",
     addressLine1: "Rua Exemplo, 100",
@@ -90,6 +92,8 @@ describe("workspace configuration action", () => {
     expect(workspaceMocks.rpc).toHaveBeenCalledWith(
       "update_current_workspace_configuration",
       expect.objectContaining({
+        // Fora da tela, mas preservado: salvar a empresa não pode trocar o valor guardado.
+        p_accounting_basis: "accrual",
         p_address_city: "Recife",
         p_default_alert_offsets: [3, 15],
         p_tax_id: "12345678000195",

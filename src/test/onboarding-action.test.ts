@@ -31,7 +31,6 @@ import { initialActionState } from "@/lib/forms/action-state";
 
 function onboardingForm(overrides: Record<string, string | string[]> = {}) {
   const values: Record<string, string | string[]> = {
-    accountingBasis: "cash",
     alertOffsets: ["30", "15", "7", "1"],
     currency: "BRL",
     dateFormat: "DD/MM/YYYY",
