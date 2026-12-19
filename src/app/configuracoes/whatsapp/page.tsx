@@ -8,7 +8,7 @@ import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { DeliveryList } from "./delivery-list";
 import { WhatsAppSettingsForm } from "./whatsapp-settings-form";
 
-export const metadata: Metadata = { title: "Lembretes pelo WhatsApp" };
+export const metadata: Metadata = { title: "WhatsApp" };
 
 export default async function WhatsAppSettingsPage() {
   const context = await requireWorkspaceContext();
@@ -51,10 +51,7 @@ export default async function WhatsAppSettingsPage() {
     : null;
 
   return (
-    <AccountShell
-      description="Monte a mensagem de cobrança e envie do seu WhatsApp, com nome, valor, vencimento e PIX."
-      title="Lembretes pelo WhatsApp"
-    >
+    <AccountShell description="A mensagem de cobrança que seus clientes recebem." title="WhatsApp">
       <div className="settings-layout">
         <aside className="settings-layout__nav">
           <SettingsTabs />
@@ -67,21 +64,23 @@ export default async function WhatsAppSettingsPage() {
             readOnly={guest}
             settings={settings ?? null}
           />
-          <DeliveryList
-            deliveries={(deliveries ?? []).map((delivery) => ({
-              clientName: delivery.clients?.name ?? delivery.contact_name,
-              contactName: delivery.contact_name,
-              createdAt: delivery.created_at,
-              dueDate: delivery.due_date,
-              error: delivery.error_message,
-              id: delivery.id,
-              kind: delivery.kind,
-              phone: delivery.recipient_phone,
-              status: delivery.status,
-              statusAt: delivery.status_at,
-            }))}
-            timeZone={workspaceTimezone}
-          />
+          {deliveries?.length || settings?.enabled ? (
+            <DeliveryList
+              deliveries={(deliveries ?? []).map((delivery) => ({
+                clientName: delivery.clients?.name ?? delivery.contact_name,
+                contactName: delivery.contact_name,
+                createdAt: delivery.created_at,
+                dueDate: delivery.due_date,
+                error: delivery.error_message,
+                id: delivery.id,
+                kind: delivery.kind,
+                phone: delivery.recipient_phone,
+                status: delivery.status,
+                statusAt: delivery.status_at,
+              }))}
+              timeZone={workspaceTimezone}
+            />
+          ) : null}
         </div>
       </div>
     </AccountShell>

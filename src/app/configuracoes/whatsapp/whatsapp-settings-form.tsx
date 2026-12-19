@@ -7,6 +7,7 @@ import { CheckboxField, FormActions, TextField, ToggleCard } from "@/components/
 import { ChoiceChips } from "@/components/ui/choice-chips";
 import { FileField } from "@/components/ui/file-field";
 import { Form } from "@/components/ui/form";
+import { FormPanel } from "@/components/ui/form-panel";
 import { Icon } from "@/components/ui/icon";
 import { IntegerField } from "@/components/ui/integer-field";
 import { UnsavedChangesBar } from "@/components/ui/unsaved-changes";
@@ -26,6 +27,24 @@ import { updateWhatsAppSettings } from "./actions";
 import { WhatsAppFormatted, WhatsAppTime } from "@/app/cobrancas/whatsapp-reminder-button";
 
 import { TemplateGuideCard } from "./template-guide-card";
+
+/**
+ * Modelo e dias só valem juntos: com um dos dois faltando, o servidor guardava o aviso
+ * desligado e o que foi digitado sumia sem explicação.
+ */
+function validateTemplates(formData: FormData): Record<string, string> {
+  const errors: Record<string, string> = {};
+  for (const [template, days] of [
+    ["templateBefore", "daysBefore"],
+    ["templateOverdue", "daysAfter"],
+  ] as const) {
+    const hasTemplate = Boolean(String(formData.get(template) ?? "").trim());
+    const hasDays = Number(formData.get(days) || 0) > 0;
+    if (hasTemplate && !hasDays) errors[days] = "Informe os dias ou apague o modelo.";
+    if (hasDays && !hasTemplate) errors[template] = "Informe o modelo ou deixe os dias em 0.";
+  }
+  return errors;
+}
 
 function sample(pixKey: string) {
   return {
@@ -90,6 +109,10 @@ function SettingsForm({
   const [imageMode, setImageMode] = useState(
     sent.text("messageImage", settings?.message_image ?? "default"),
   );
+  // Quem já começou a configurar encontra o painel aberto; para os demais ele é só um convite.
+  const configured = Boolean(
+    settings?.enabled || hasToken || settings?.phone_number_id || settings?.template_due,
+  );
   // Arquivo escolhido e ainda não salvo: a prévia o desenha num canvas.
   const [chosenFile, setChosenFile] = useState<File | null>(null);
 
@@ -97,7 +120,7 @@ function SettingsForm({
     imageMode === "none" ? null : imageMode === "custom" ? customImageUrl : defaultMessageImage;
 
   return (
-    <Form action={formAction} className="grid gap-4" state={state}>
+    <Form action={formAction} className="grid gap-4" state={state} validate={validateTemplates}>
       <section className="panel-card">
         <div className="section-heading mb-5">
           <span className="section-heading__icon bg-positive-soft text-positive">
@@ -197,188 +220,154 @@ function SettingsForm({
         </div>
       </section>
 
-      <div className="whatsapp-note">
-        <strong>Envio automático pela Meta · avançado</strong>
-        <p>
-          Exige conta própria na Meta, com empresa verificada, número próprio, modelos aprovados e
-          token, e a Meta pode cobrar por mensagem. Enquanto isso não estiver pronto, deixe
-          desligado e use o botão Cobrar.{" "}
-          <a
-            className="underline"
-            href="https://github.com/RDEsley/Fate-Light/blob/main/docs/whatsapp-setup.md"
-            rel="noreferrer"
-            target="_blank"
-          >
-            Ver o passo a passo
-          </a>
-        </p>
-      </div>
-
-      <section className="panel-card">
-        <div className="section-heading mb-5">
-          <span className="section-heading__icon bg-positive-soft text-positive">
-            <Icon name="phone" />
-          </span>
-          <div>
-            <h2>Envio automático</h2>
-            <p>
-              Todo dia às 9h (Brasília) o sistema avisa as cobranças pendentes dos clientes que você
-              ativou na ficha de cada um. Cobrança paga ou cancelada não recebe lembrete.
-            </p>
-          </div>
-        </div>
-        <ToggleCard
-          defaultChecked={sent.checkbox("enabled", settings?.enabled ?? false)}
-          description="Exige o ID do número, o token e o nome do modelo do dia do vencimento."
-          name="enabled"
-          title="Enviar lembretes automaticamente"
-        />
-      </section>
-
-      <section className="panel-card">
-        <div className="section-heading mb-5">
-          <span className="section-heading__icon bg-brand-soft text-brand-strong">
-            <Icon name="link" />
-          </span>
-          <div>
-            <h2>Conta do WhatsApp Business</h2>
-            <p>
-              Dados da API oficial da Meta (WhatsApp Cloud API). Sem eles nada é enviado; o passo a
-              passo para obtê-los está em <strong>docs/whatsapp-setup.md</strong>.
-            </p>
-          </div>
-        </div>
-        <div className="form-grid sm:grid-cols-2">
-          <TextField
-            defaultValue={sent.text("phoneNumberId", settings?.phone_number_id ?? "")}
-            hint="Número longo mostrado como “Phone number ID” em WhatsApp → Configuração da API. Não é o telefone."
-            inputMode="numeric"
-            label="ID do número"
-            maxLength={32}
-            name="phoneNumberId"
-            optional
-          />
-          <TextField
-            defaultValue={sent.text("templateLanguage", settings?.template_language ?? "pt_BR")}
-            hint="Idioma em que os templates foram aprovados."
-            label="Idioma dos templates"
-            maxLength={5}
-            name="templateLanguage"
-            required
-          />
-          <TextField
-            className="sm:col-span-2"
-            hint="Use um token permanente de usuário do sistema. Ele é guardado à parte e nunca volta para a tela."
-            label={
-              hasToken ? "Token de acesso (já salvo; preencha só para trocar)" : "Token de acesso"
-            }
-            maxLength={1024}
-            name="accessToken"
-            optional
-            placeholder={hasToken ? "••••••••••••" : undefined}
-          />
-          <TextField
-            className="sm:col-span-2"
-            defaultValue={sent.text("headerImageUrl", settings?.header_image_url ?? "")}
-            hint="Só para o envio automático: a Meta busca a imagem do cabeçalho do modelo neste endereço público https://. O botão Cobrar usa a imagem escolhida em Mensagem de cobrança."
-            label="Imagem do cabeçalho do modelo"
-            maxLength={1000}
-            name="headerImageUrl"
-            optional
-          />
-          {hasToken ? (
-            <CheckboxField className="sm:col-span-2" name="removeToken">
-              Remover o token salvo (os lembretes param até salvar outro)
-            </CheckboxField>
-          ) : null}
-        </div>
-      </section>
-
-      <section className="panel-card">
-        <div className="section-heading mb-5">
-          <span className="section-heading__icon bg-violet-soft text-violet">
-            <Icon name="mail" />
-          </span>
-          <div>
-            <h2>Mensagens</h2>
-            <p>
-              A Meta só deixa o sistema enviar mensagens automáticas a partir de modelos que ela
-              aprova antes. O campo de cada mensagem pede apenas o <strong>nome</strong> do modelo
-              que você criou lá, nunca o texto. O texto fica no botão “Ver o texto para cadastrar na
-              Meta”.
-            </p>
-          </div>
-        </div>
-
-        <div className="whatsapp-note mb-5">
-          <strong>Várias cobranças do mesmo cliente</strong>
-          <p>
-            O valor vem sozinho da cobrança, já com desconto e custos adicionais (o total a pagar).
-            Se o cliente tem vários serviços vencendo no <em>mesmo dia</em>, ele recebe{" "}
-            <strong>uma só mensagem</strong>, com os serviços listados e o valor somado. Se vencem
-            em dias diferentes, cada dia gera sua própria mensagem.
+      <FormPanel
+        defaultOpen={configured}
+        description={
+          settings?.enabled
+            ? "Ligado: todo dia às 9h, sem você precisar fazer nada."
+            : "Avançado e opcional. Exige conta própria na Meta."
+        }
+        icon="phone"
+        title="Envio automático pela Meta"
+        tone={settings?.enabled ? "brand" : "violet"}
+      >
+        <div className="whatsapp-auto">
+          <p className="text-muted text-sm">
+            Todo dia às 9h (Brasília) o sistema avisa as cobranças pendentes dos clientes que você
+            ativou na ficha de cada um. Precisa de empresa verificada, número próprio e modelos
+            aprovados na Meta, que pode cobrar por mensagem.{" "}
+            <a
+              className="text-brand-strong font-bold underline"
+              href="https://github.com/RDEsley/Fate-Light/blob/main/docs/whatsapp-setup.md"
+              rel="noreferrer"
+              target="_blank"
+            >
+              Ver o passo a passo
+            </a>
           </p>
+          <ToggleCard
+            defaultChecked={sent.checkbox("enabled", settings?.enabled ?? false)}
+            description="Exige o ID do número, o token e o modelo do dia do vencimento."
+            name="enabled"
+            title="Enviar lembretes automaticamente"
+          />
+
+          <div className="whatsapp-auto__group">
+            <h3>Conta do WhatsApp Business</h3>
+            <div className="form-grid sm:grid-cols-2">
+              <TextField
+                defaultValue={sent.text("phoneNumberId", settings?.phone_number_id ?? "")}
+                hint="Número longo mostrado como “Phone number ID” em WhatsApp → Configuração da API. Não é o telefone."
+                inputMode="numeric"
+                label="ID do número"
+                maxLength={32}
+                name="phoneNumberId"
+                optional
+              />
+              <TextField
+                defaultValue={sent.text("templateLanguage", settings?.template_language ?? "pt_BR")}
+                hint="Idioma em que os templates foram aprovados."
+                label="Idioma dos modelos"
+                maxLength={5}
+                name="templateLanguage"
+                optional
+              />
+              <TextField
+                className="sm:col-span-2"
+                hint="Use um token permanente de usuário do sistema. Ele é guardado à parte e nunca volta para a tela."
+                label={
+                  hasToken
+                    ? "Token de acesso (já salvo; preencha só para trocar)"
+                    : "Token de acesso"
+                }
+                maxLength={1024}
+                name="accessToken"
+                optional
+                placeholder={hasToken ? "••••••••••••" : undefined}
+              />
+              <TextField
+                className="sm:col-span-2"
+                defaultValue={sent.text("headerImageUrl", settings?.header_image_url ?? "")}
+                hint="Só para o envio automático: a Meta busca a imagem do cabeçalho do modelo neste endereço público https://. O botão Cobrar usa a imagem escolhida em Mensagem de cobrança."
+                label="Imagem do cabeçalho do modelo"
+                maxLength={1000}
+                name="headerImageUrl"
+                optional
+              />
+              {hasToken ? (
+                <CheckboxField className="sm:col-span-2" name="removeToken">
+                  Remover o token salvo (os lembretes param até salvar outro)
+                </CheckboxField>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="whatsapp-auto__group">
+            <h3>Modelos de mensagem</h3>
+            <p className="text-muted text-sm">
+              Crie o modelo na Meta com o texto sugerido e cole aqui só o <strong>nome</strong>{" "}
+              dele. Vários serviços do mesmo cliente no mesmo dia viram uma só mensagem, com o valor
+              somado.
+            </p>
+            <div className="form-grid sm:grid-cols-2">
+              <TextField
+                className="sm:col-span-2"
+                defaultValue={sent.text("templateDue", settings?.template_due ?? "")}
+                hint="Necessário para ligar o envio. Sai às 9h do dia do vencimento."
+                label="Modelo: no dia do vencimento"
+                maxLength={512}
+                name="templateDue"
+                optional
+                placeholder="ex.: cobranca_vencimento"
+              />
+              <TemplateGuideCard
+                body={suggestedTemplateBodies.due}
+                preview={previewReminderText("due", sample(pixKey))}
+              />
+              <TextField
+                defaultValue={sent.text("templateBefore", settings?.template_before ?? "")}
+                hint="Opcional. Deixe vazio para não avisar antes."
+                label="Modelo: antes do vencimento"
+                maxLength={512}
+                name="templateBefore"
+                optional
+                placeholder="ex.: cobranca_lembrete"
+              />
+              <IntegerField
+                defaultValue={sent.text("daysBefore", String(settings?.days_before ?? 0))}
+                hint="Quantos dias antes. 0 desliga este aviso."
+                label="Dias antes do vencimento"
+                max={15}
+                name="daysBefore"
+              />
+              <TemplateGuideCard
+                body={suggestedTemplateBodies.before}
+                preview={previewReminderText("before", sample(pixKey))}
+              />
+              <TextField
+                defaultValue={sent.text("templateOverdue", settings?.template_overdue ?? "")}
+                hint="Opcional. Deixe vazio para não cobrar atraso."
+                label="Modelo: cobrança em atraso"
+                maxLength={512}
+                name="templateOverdue"
+                optional
+                placeholder="ex.: cobranca_atraso"
+              />
+              <IntegerField
+                defaultValue={sent.text("daysAfter", String(settings?.days_after ?? 0))}
+                hint="Quantos dias depois. 0 desliga este aviso."
+                label="Dias depois do vencimento"
+                max={30}
+                name="daysAfter"
+              />
+              <TemplateGuideCard
+                body={suggestedTemplateBodies.overdue}
+                preview={previewReminderText("overdue", sample(pixKey))}
+              />
+            </div>
+          </div>
         </div>
-
-        <div className="form-grid sm:grid-cols-2">
-          <TextField
-            className="sm:col-span-2"
-            defaultValue={sent.text("templateDue", settings?.template_due ?? "")}
-            hint="Obrigatório. Aviso enviado às 9h do dia do vencimento."
-            label="Nome do modelo — dia do vencimento"
-            maxLength={512}
-            name="templateDue"
-            optional
-            placeholder="ex.: cobranca_vencimento"
-          />
-          <TemplateGuideCard
-            body={suggestedTemplateBodies.due}
-            preview={previewReminderText("due", sample(pixKey))}
-          />
-
-          <TextField
-            defaultValue={sent.text("templateBefore", settings?.template_before ?? "")}
-            hint="Opcional. Deixe vazio para não avisar antes."
-            label="Nome do modelo — antes do vencimento"
-            maxLength={512}
-            name="templateBefore"
-            optional
-            placeholder="ex.: cobranca_lembrete"
-          />
-          <IntegerField
-            defaultValue={sent.text("daysBefore", String(settings?.days_before ?? 0))}
-            hint="Quantos dias antes. 0 desliga este aviso."
-            label="Dias antes do vencimento"
-            max={15}
-            name="daysBefore"
-          />
-          <TemplateGuideCard
-            body={suggestedTemplateBodies.before}
-            preview={previewReminderText("before", sample(pixKey))}
-          />
-
-          <TextField
-            defaultValue={sent.text("templateOverdue", settings?.template_overdue ?? "")}
-            hint="Opcional. Deixe vazio para não cobrar atraso."
-            label="Nome do modelo — cobrança em atraso"
-            maxLength={512}
-            name="templateOverdue"
-            optional
-            placeholder="ex.: cobranca_atraso"
-          />
-          <IntegerField
-            defaultValue={sent.text("daysAfter", String(settings?.days_after ?? 0))}
-            hint="Quantos dias depois. 0 desliga este aviso."
-            label="Dias depois do vencimento"
-            max={30}
-            name="daysAfter"
-          />
-          <TemplateGuideCard
-            body={suggestedTemplateBodies.overdue}
-            preview={previewReminderText("overdue", sample(pixKey))}
-          />
-        </div>
-      </section>
+      </FormPanel>
 
       {readOnly ? null : <UnsavedChangesBar onDiscard={onDiscard} state={state} />}
       {readOnly ? null : (

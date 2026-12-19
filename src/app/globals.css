@@ -4663,15 +4663,21 @@ summary.action-row__head {
   font-weight: 700;
 }
 
-.whatsapp-note {
+/* Envio automático: grupos separados por linha dentro do painel, sem cartão sobre cartão. */
+.whatsapp-auto,
+.whatsapp-auto__group {
   display: grid;
-  gap: 0.25rem;
-  border-radius: 1rem;
-  padding: 0.85rem 1rem;
-  background: var(--brand-soft);
-  color: var(--foreground);
-  font-size: 0.85rem;
-  line-height: 1.5;
+  gap: 1rem;
+}
+
+.whatsapp-auto__group {
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+
+.whatsapp-auto__group h3 {
+  font-size: 0.95rem;
+  font-weight: 850;
 }
 
 /* Prévia da mensagem como o cliente vê no WhatsApp (ADR-0037): fundo da conversa, balão

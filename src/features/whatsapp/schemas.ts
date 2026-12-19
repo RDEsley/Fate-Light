@@ -73,10 +73,10 @@ export const whatsappSettingsFieldMessages: Record<string, string> = {
   messageImageFile: "Use uma imagem PNG, JPG ou WebP de até 2 MB.",
   pixKey: "Informe a chave PIX com pelo menos 3 caracteres.",
   supportContact: "Use de 3 a 200 caracteres, como telefone ou e-mail.",
-  templateBefore: "Use o nome do template: letras minúsculas, números e _.",
-  templateDue: "Use o nome do template: letras minúsculas, números e _.",
+  templateBefore: "Use o nome do modelo: letras minúsculas, números e _.",
+  templateDue: "Use o nome do modelo: letras minúsculas, números e _.",
   templateLanguage: "Use o código do idioma, como pt_BR.",
-  templateOverdue: "Use o nome do template: letras minúsculas, números e _.",
+  templateOverdue: "Use o nome do modelo: letras minúsculas, números e _.",
 };
 
 export function parseWhatsAppSettingsForm(formData: FormData) {

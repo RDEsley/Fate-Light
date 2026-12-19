@@ -49,7 +49,7 @@ export async function updateWhatsAppSettings(
     if (Object.keys(missing).length > 0) {
       return rejectSubmission(
         formData,
-        "Para ligar os lembretes, preencha número, template e token.",
+        "Para ligar os lembretes, preencha número, modelo e token.",
         missing,
       );
     }
