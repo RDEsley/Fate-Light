@@ -1,24 +1,21 @@
 "use client";
 
+import type { Route } from "next";
+import Link from "next/link";
 import { useRef, useState } from "react";
 
 import { blockedForGuest } from "@/components/guest-guard";
-import { FeedbackBanner } from "@/components/ui/feedback-banner";
 import { Icon } from "@/components/ui/icon";
+import { pushToast } from "@/components/ui/toast-store";
+import { countLabel, importKinds, importSummary } from "@/features/import/summary";
 import type { ImportActionState } from "@/features/import/types";
 
 import { confirmSpreadsheet, previewSpreadsheet } from "./actions";
 
 const initialState: ImportActionState = { message: "", status: "idle" };
 
-const labels = {
-  charges: "Cobranças",
-  clients: "Clientes",
-  domains: "Domínios",
-  entities: "Empresas/marcas",
-  expenses: "Despesas",
-  services: "Serviços",
-};
+const steps = ["Escolher", "Conferir", "Confirmar"];
+const acceptedFile = /\.(xlsx|csv)$/i;
 
 function formatFileSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -35,6 +32,13 @@ export function ImportWorkbook() {
   const [acknowledged, setAcknowledged] = useState(false);
   const [file, setFile] = useState<File | null>(null);
 
+  const [dragging, setDragging] = useState(false);
+
+  const fail = (message: string) => {
+    setState({ message, status: "error" });
+    pushToast({ message, tone: "error" });
+  };
+
   const clearFile = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
     event.stopPropagation();
@@ -43,8 +47,22 @@ export function ImportWorkbook() {
     setState(initialState);
   };
 
+  // Sem tratar o "soltar", o navegador abria a planilha no lugar da página.
+  const dropFile = (event: React.DragEvent<HTMLLabelElement>) => {
+    event.preventDefault();
+    setDragging(false);
+    const dropped = event.dataTransfer.files;
+    if (pending || !dropped.length || !inputRef.current) return;
+    if (dropped.length > 1) return fail("Solte uma planilha por vez.");
+    if (!acceptedFile.test(dropped[0]!.name)) return fail("Use um arquivo .xlsx ou .csv.");
+    inputRef.current.files = dropped;
+    setFile(dropped[0]!);
+    setState(initialState);
+  };
+
   const run = async (mode: "confirm" | "preview") => {
     if (!formRef.current || blockedForGuest()) return;
+    if (!file) return fail("Selecione uma planilha antes de continuar.");
     setPending(mode);
     const formData = new FormData(formRef.current);
     if (state.preview) formData.set("digest", state.preview.digest);
@@ -55,13 +73,24 @@ export function ImportWorkbook() {
           ? await previewSpreadsheet(formData)
           : await confirmSpreadsheet(formData);
       setState(nextState);
+      pushToast({
+        message: nextState.message,
+        tone:
+          nextState.status === "error" ||
+          nextState.preview?.issues.some(({ level }) => level === "error")
+            ? "error"
+            : "success",
+      });
+      if (nextState.status === "success") {
+        // Lote gravado: o arquivo sai do campo para não ser enviado de novo por engano.
+        if (inputRef.current) inputRef.current.value = "";
+        setFile(null);
+      }
       if (mode === "preview") setAcknowledged(false);
     } catch {
-      setState({
-        ...state,
-        message: "Não foi possível falar com o servidor. Confira a conexão e tente de novo.",
-        status: "error",
-      });
+      const message = "Não foi possível falar com o servidor. Confira a conexão e tente de novo.";
+      setState({ ...state, message, status: "error" });
+      pushToast({ message, tone: "error" });
     } finally {
       setPending(null);
     }
@@ -71,100 +100,130 @@ export function ImportWorkbook() {
   const errorCount = issues.filter(({ level }) => level === "error").length;
   const warningCount = issues.length - errorCount;
   const hasErrors = errorCount > 0;
+  const preview = state.preview;
+  const fieldError = state.status === "error" ? state.message : null;
+  const currentStep =
+    state.status === "success" ? steps.length : preview ? 1 + Number(!hasErrors) : 0;
 
   return (
     <form className="space-y-5" ref={formRef}>
-      {state.message ? (
-        <FeedbackBanner
-          message={state.message}
-          tone={
-            state.status === "error" || hasErrors
-              ? "error"
-              : state.status === "success"
-                ? "success"
-                : "info"
-          }
-        />
-      ) : null}
-      <label className="import-dropzone" data-filled={file ? "true" : undefined}>
-        {file ? (
-          <>
-            <span className="bg-positive-soft text-positive grid size-12 place-items-center rounded-2xl">
-              <Icon name="check" />
+      <ol aria-label="Etapas da importação" className="import-steps">
+        {steps.map((step, index) => (
+          <li
+            aria-current={index === currentStep ? "step" : undefined}
+            data-state={
+              index < currentStep ? "done" : index === currentStep ? "current" : undefined
+            }
+            key={step}
+          >
+            <span aria-hidden="true">
+              {index < currentStep ? <Icon className="size-3.5" name="check" /> : index + 1}
             </span>
-            <span className="min-w-0">
-              <strong className="block truncate">{file.name}</strong>
-              <span className="text-muted mt-1 block text-sm">
-                {formatFileSize(file.size)} · clique para trocar
-              </span>
-            </span>
-            <button
-              aria-label="Remover arquivo selecionado"
-              className="import-dropzone__clear"
-              onClick={clearFile}
-              type="button"
-            >
-              <Icon className="size-4" name="x" />
-            </button>
-          </>
-        ) : (
-          <>
-            <span className="bg-brand-soft text-brand-strong grid size-12 place-items-center rounded-2xl">
-              <Icon name="upload" />
-            </span>
-            <span>
-              <strong className="block">Escolha sua planilha</strong>
-              <span className="text-muted mt-1 block text-sm">
-                Excel .xlsx ou CSV, até 4 MB e 1.000 registros.
-              </span>
-            </span>
-          </>
-        )}
-        <input
-          accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
-          className="sr-only"
-          name="file"
-          onChange={(event) => {
-            setState(initialState);
-            setFile(event.target.files?.[0] ?? null);
+            {step}
+            {index < currentStep ? <span className="sr-only">: feito</span> : null}
+          </li>
+        ))}
+      </ol>
+      <div>
+        <label
+          className="import-dropzone"
+          data-dragging={dragging ? "true" : undefined}
+          data-filled={file ? "true" : undefined}
+          data-invalid={fieldError ? "true" : undefined}
+          onDragLeave={() => setDragging(false)}
+          onDragOver={(event) => {
+            event.preventDefault();
+            setDragging(true);
           }}
-          ref={inputRef}
-          required
-          type="file"
-        />
-      </label>
+          onDrop={dropFile}
+        >
+          {file ? (
+            <>
+              <span className="bg-positive-soft text-positive grid size-12 place-items-center rounded-2xl">
+                <Icon name="check" />
+              </span>
+              <span className="min-w-0">
+                <strong className="block truncate">{file.name}</strong>
+                <span className="text-muted mt-1 block text-sm">
+                  {formatFileSize(file.size)} · clique para trocar
+                </span>
+              </span>
+              <button
+                aria-label="Remover arquivo selecionado"
+                className="import-dropzone__clear"
+                onClick={clearFile}
+                type="button"
+              >
+                <Icon className="size-4" name="x" />
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="bg-brand-soft text-brand-strong grid size-12 place-items-center rounded-2xl">
+                <Icon name="upload" />
+              </span>
+              <span>
+                <strong className="block">Escolha ou solte sua planilha aqui</strong>
+                <span className="text-muted mt-1 block text-sm">
+                  Excel .xlsx ou CSV, até 4 MB e 1.000 registros.
+                </span>
+              </span>
+            </>
+          )}
+          <input
+            aria-describedby={fieldError ? "import-file-error" : undefined}
+            aria-invalid={fieldError ? true : undefined}
+            accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+            className="sr-only"
+            name="file"
+            onChange={(event) => {
+              setState(initialState);
+              setFile(event.target.files?.[0] ?? null);
+            }}
+            ref={inputRef}
+            required
+            type="file"
+          />
+        </label>
+        {fieldError ? (
+          <p
+            className="text-negative mt-2 flex items-start gap-1.5 text-sm font-semibold"
+            id="import-file-error"
+          >
+            <Icon className="mt-0.5 size-4 shrink-0" name="alert-circle" /> {fieldError}
+          </p>
+        ) : null}
+      </div>
       <div className="flex flex-wrap items-center gap-3">
         <button
-          className="button button--primary"
+          className={`button ${state.preview ? "button--secondary" : "button--primary"}`}
           disabled={pending !== null}
           onClick={() => void run("preview")}
           type="button"
         >
-          {pending === "preview" ? "Analisando…" : "Gerar prévia"}
+          {pending === "preview"
+            ? "Analisando…"
+            : state.preview
+              ? "Gerar prévia de novo"
+              : "Gerar prévia"}
         </button>
-        <a
-          className="border-line hover:bg-brand-soft min-h-11 rounded-xl border px-5 py-2.5 font-bold"
-          href="/importar/modelo.csv"
-        >
-          Baixar modelo CSV
-        </a>
       </div>
 
-      {state.preview ? (
+      {preview ? (
         <section className="space-y-5" aria-label="Prévia da importação">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {Object.entries(state.preview.counts).map(([name, count]) => (
-              <article className="cartoon-card p-4" key={name}>
-                <p className="text-muted text-xs font-bold">
-                  {labels[name as keyof typeof labels]}
-                </p>
-                <p className="mt-2 text-2xl font-black tabular-nums">{count}</p>
-              </article>
+          <dl aria-label="O que será importado" className="import-counts">
+            {importKinds.map(({ icon, key, label }) => (
+              <div data-zero={preview.counts[key] ? undefined : "true"} key={key}>
+                <dt>
+                  <Icon className="size-4" name={icon} /> {label}
+                </dt>
+                <dd>{preview.counts[key].toLocaleString("pt-BR")}</dd>
+              </div>
             ))}
-          </div>
+          </dl>
 
-          {state.preview.issues.length ? (
-            <div className="panel-card p-0!">
+          {preview.issues.length ? (
+            <div className="import-issues">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
                 <div>
                   <h2 className="font-black">O que precisa da sua atenção</h2>
@@ -187,7 +246,7 @@ export function ImportWorkbook() {
               </div>
               <ul className="max-h-80 divide-y overflow-auto">
                 {/* Erros primeiro: são eles que impedem a importação de seguir. */}
-                {[...state.preview.issues]
+                {[...preview.issues]
                   .sort((left, right) =>
                     left.level === right.level
                       ? left.row - right.row
@@ -217,7 +276,7 @@ export function ImportWorkbook() {
             </div>
           ) : null}
 
-          {state.preview.legacy ? (
+          {preview.legacy ? (
             <label className="bg-warning-soft border-warning/25 flex items-start gap-3 rounded-xl border-2 p-4 text-sm">
               <input
                 checked={acknowledged}
@@ -237,30 +296,45 @@ export function ImportWorkbook() {
           ) : null}
 
           <button
-            className="bg-positive border-positive min-h-11 rounded-xl border-2 px-6 font-black text-white disabled:cursor-not-allowed disabled:opacity-45"
-            disabled={pending !== null || hasErrors || (state.preview.legacy && !acknowledged)}
+            className="button button--primary"
+            disabled={pending !== null || hasErrors || (preview.legacy && !acknowledged)}
             onClick={() => void run("confirm")}
             type="button"
           >
             {pending === "confirm"
               ? "Importando…"
-              : `Confirmar ${state.preview.rowCount} registros`}
+              : `Confirmar ${countLabel(preview.rowCount, "registro", "registros")}`}
           </button>
         </section>
       ) : null}
 
-      {state.result && !state.result.duplicate ? (
-        <div className="panel-card">
-          <h2 className="font-black">Resultado do lote</h2>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {Object.entries(state.result.counts).map(([name, count]) => (
-              <span
-                className="bg-positive-soft text-positive rounded-full px-3 py-1.5 text-sm font-bold"
-                key={name}
-              >
-                {name}: {count}
-              </span>
-            ))}
+      {state.result ? (
+        <div className="import-result" role="status">
+          <Icon
+            className="size-5 shrink-0"
+            name={state.result.duplicate ? "info" : "check-circle"}
+          />
+          <div>
+            <h3 className="font-black">
+              {state.result.duplicate ? "Nada foi duplicado" : "Tudo importado"}
+            </h3>
+            {state.result.duplicate ? (
+              <p className="text-sm">Esta planilha já tinha entrado no sistema antes.</p>
+            ) : (
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {importSummary(state.result.counts).map(({ icon, key, text }) => (
+                  <li className="entity-chip entity-chip--positive" key={key}>
+                    <Icon className="size-3.5" name={icon} /> {text}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Link
+              className="client-detail-link mt-2 inline-block text-sm"
+              href={"/clientes" as Route}
+            >
+              Ver clientes
+            </Link>
           </div>
         </div>
       ) : null}

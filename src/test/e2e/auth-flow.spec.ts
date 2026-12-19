@@ -471,7 +471,7 @@ test.describe("authenticated MVP journey", () => {
     await expect(
       page.getByText("Planilha validada. Revise o resumo antes de confirmar."),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Confirmar 1 registros" }).click();
+    await page.getByRole("button", { name: "Confirmar 1 registro" }).click();
     await expect(page.getByText("Importação concluída com sucesso.")).toBeVisible();
     await clickMainNav(page, "clientes");
     // A busca nasce somente leitura (contra gerenciadores de senha) e libera no primeiro clique.

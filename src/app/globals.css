@@ -7162,7 +7162,7 @@ a.stat-strip__item[aria-current="true"] {
   grid-template-columns: auto 1fr;
   align-items: center;
   gap: 1rem;
-  border: 2px dashed var(--line-strong);
+  border: 1.5px solid var(--line-strong);
   border-radius: 1rem;
   background: #f8faf6;
   padding: 1.25rem;
@@ -7170,9 +7170,19 @@ a.stat-strip__item[aria-current="true"] {
 }
 
 .import-dropzone:hover,
-.import-dropzone:focus-within {
+.import-dropzone:focus-within,
+.import-dropzone[data-dragging="true"] {
   border-color: var(--brand);
   background: var(--brand-soft);
+}
+
+.import-dropzone:focus-within {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.import-dropzone[data-invalid="true"] {
+  border-color: var(--negative);
 }
 
 .import-dropzone[data-filled="true"] {
@@ -11663,4 +11673,128 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
 
 .report-action-editor > legend {
   margin-bottom: 0.4rem;
+}
+
+/* Importar dados: etapas, contagens da prévia, resultado e histórico. */
+.import-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+}
+
+.import-steps li {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 750;
+  gap: 0.45rem;
+}
+
+.import-steps li > span:first-child {
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  border-radius: 999px;
+  background: #eef1ec;
+  font-size: 0.75rem;
+  font-weight: 900;
+}
+
+.import-steps li[data-state="current"] {
+  color: var(--brand-strong);
+}
+
+.import-steps li[data-state="current"] > span:first-child {
+  background: var(--brand-strong);
+  color: white;
+}
+
+.import-steps li[data-state="done"] {
+  color: var(--positive);
+}
+
+.import-steps li[data-state="done"] > span:first-child {
+  background: var(--positive-soft);
+}
+
+.import-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.35rem 1.5rem;
+}
+
+.import-counts > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding-block: 0.5rem;
+}
+
+.import-counts dt {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+  gap: 0.4rem;
+}
+
+.import-counts dd {
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+}
+
+.import-counts > div[data-zero="true"] {
+  color: var(--muted);
+}
+
+.import-issues {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+}
+
+.import-result {
+  display: flex;
+  align-items: flex-start;
+  border-radius: 1rem;
+  background: var(--positive-soft);
+  padding: 1rem;
+  gap: 0.75rem;
+}
+
+.import-result > svg {
+  margin-top: 0.1rem;
+  color: var(--positive);
+}
+
+.import-tips {
+  display: grid;
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  gap: 0.6rem;
+  line-height: 1.5;
+}
+
+.import-history {
+  margin-top: 0.5rem;
+}
+
+.import-history li {
+  display: grid;
+  padding-block: 0.6rem;
+  font-size: 0.85rem;
+}
+
+.import-history li + li {
+  border-top: 1px solid var(--line);
+}
+
+.import-history small {
+  color: var(--muted);
+  font-size: 0.75rem;
 }
