@@ -5,6 +5,14 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.74.0] - 2026-12-18
+
+### Changed
+
+- Novo serviço no topo do catálogo; o formulário abre só quando pedido.
+- Cartões do catálogo marcam só o serviço inativo.
+- Bloco de atenção sem pendências da semana mostra "Tudo em dia" com selo animado.
+
 ## [0.73.0] - 2026-12-18
 
 ### Changed
