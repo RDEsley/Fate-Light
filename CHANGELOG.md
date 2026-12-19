@@ -5,6 +5,18 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.82.0] - 2026-12-19
+
+### Changed
+
+- Perfil mostra uma seção por vez, com link direto para cada uma.
+- Foto de perfil trocada ao lado do nome, em um passo.
+- O bichinho do sistema volta a aparecer dormindo em todo lugar, inclusive na Central de Alertas.
+
+### Fixed
+
+- Espaço vazio no formulário de troca de senha.
+
 ## [0.81.0] - 2026-12-19
 
 ### Changed
