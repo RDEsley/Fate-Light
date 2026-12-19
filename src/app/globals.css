@@ -9017,14 +9017,6 @@ html[data-assistant-wide] {
   outline: none;
 }
 
-.all-clear-art {
-  display: block;
-  width: min(100%, 17rem);
-  height: auto;
-  margin: 0.75rem auto 0.25rem;
-}
-
-
 .accessibility-panel__badge {
   display: grid;
   flex: none;
@@ -9333,7 +9325,7 @@ html[data-assistant-wide] {
   left: 0.75rem;
 }
 
-.sleepy-critter__body i:last-child {
+.sleepy-critter__body i:nth-child(2) {
   right: 0.75rem;
 }
 
@@ -9403,10 +9395,252 @@ html[data-assistant-wide] {
   }
 }
 
+/* Outros humores: o corpo é o mesmo; mudam olhos, boca, orelhas e gesto. */
+.sleepy-critter__body b {
+  position: absolute;
+  top: 1.3rem;
+  left: 50%;
+  width: 0.6rem;
+  height: 0.32rem;
+  border: 2px solid var(--brand-strong);
+  border-top: 0;
+  border-radius: 0 0 999px 999px;
+  transform: translateX(-50%);
+}
+
+.empty-state .sleepy-critter {
+  width: 4.6rem;
+  margin: 0.25rem auto 0.5rem;
+  zoom: 1.5;
+}
+
+/* Contente (painel): olhos sorrindo, bochechas, pulinho e faíscas. */
+.sleepy-critter[data-mood="happy"] .sleepy-critter__body {
+  animation: critter-hop 2.4s ease-in-out infinite;
+}
+
+.sleepy-critter[data-mood="happy"] .sleepy-critter__body i {
+  top: 0.85rem;
+  border-top: 2px solid var(--brand-strong);
+  border-bottom: 0;
+  border-radius: 999px 999px 0 0;
+  box-shadow: 0 0.5rem 0 -0.06rem rgb(240 140 120 / 0.4);
+}
+
+.sleepy-critter[data-mood="happy"] .sleepy-critter__body b {
+  top: 1.32rem;
+  width: 0.75rem;
+  height: 0.48rem;
+  background: var(--brand-strong);
+}
+
+.sleepy-critter[data-mood="happy"] .sleepy-critter__shadow {
+  animation: critter-hop-shadow 2.4s ease-in-out infinite;
+}
+
+.sleepy-critter__spark {
+  position: absolute;
+  top: 0.9rem;
+  left: 4.2rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  background: #e9a820;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: critter-spark 2.4s ease-in-out infinite;
+}
+
+.sleepy-critter__spark:nth-child(2) {
+  top: 0.1rem;
+  left: 0.1rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  animation-delay: 0.5s;
+}
+
+.sleepy-critter__spark:nth-child(3) {
+  top: 2.1rem;
+  left: 4.7rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  background: var(--brand);
+  animation-delay: 1s;
+}
+
+/* De vigia (Alertas): orelhas em pé e olhos bem abertos, olhando para os lados. */
+.sleepy-critter[data-mood="watchful"] .sleepy-critter__body::before,
+.sleepy-critter[data-mood="watchful"] .sleepy-critter__body::after {
+  top: -0.62rem;
+  height: 0.95rem;
+}
+
+.sleepy-critter[data-mood="watchful"] .sleepy-critter__body::before {
+  transform: rotate(-10deg);
+}
+
+.sleepy-critter[data-mood="watchful"] .sleepy-critter__body::after {
+  transform: rotate(10deg);
+}
+
+.sleepy-critter[data-mood="watchful"] .sleepy-critter__body i {
+  top: 0.6rem;
+  width: 0.8rem;
+  height: 0.8rem;
+  overflow: hidden;
+  border: 2px solid var(--brand-strong);
+  border-radius: 50%;
+  background: #fff;
+  animation: critter-blink 5s ease-in-out infinite;
+}
+
+.sleepy-critter[data-mood="watchful"] .sleepy-critter__body i::after {
+  position: absolute;
+  inset: 0.1rem;
+  border-radius: 50%;
+  background: var(--brand-strong);
+  content: "";
+  animation: critter-look 5s ease-in-out infinite;
+}
+
+.sleepy-critter[data-mood="watchful"] .sleepy-critter__body b {
+  top: 1.45rem;
+  width: 0.5rem;
+  height: 0.28rem;
+}
+
+/* Piscando (Relatórios): um olho aberto, outro fechado, e o aviãozinho do envio. */
+.sleepy-critter[data-mood="winking"] .sleepy-critter__body {
+  animation: critter-tilt 3.6s ease-in-out infinite;
+}
+
+.sleepy-critter[data-mood="winking"] .sleepy-critter__body i {
+  top: 0.9rem;
+}
+
+.sleepy-critter[data-mood="winking"] .sleepy-critter__body i:first-child {
+  top: 0.75rem;
+  left: 0.85rem;
+  width: 0.42rem;
+  height: 0.52rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--brand-strong);
+}
+
+.sleepy-critter[data-mood="winking"] .sleepy-critter__body b {
+  width: 0.7rem;
+  transform: translateX(-40%) rotate(-10deg);
+}
+
+.sleepy-critter__plane {
+  position: absolute;
+  top: 0.5rem;
+  left: 3.9rem;
+  width: 1.2rem;
+  height: 1.05rem;
+  background: var(--violet);
+  clip-path: polygon(0 45%, 100% 0, 72% 100%, 45% 68%, 80% 22%, 32% 58%);
+  animation: critter-plane 3.6s ease-in-out infinite;
+}
+
+@keyframes critter-hop {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  10% {
+    transform: scale(1.06, 0.9);
+  }
+  25% {
+    transform: translateY(-0.5rem) scale(0.97, 1.04);
+  }
+  40% {
+    transform: scale(1.04, 0.94);
+  }
+}
+
+@keyframes critter-hop-shadow {
+  0%,
+  10%,
+  40%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: scaleX(0.8);
+  }
+}
+
+@keyframes critter-spark {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.6);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(20deg);
+  }
+}
+
+@keyframes critter-blink {
+  0%,
+  45%,
+  49%,
+  100% {
+    transform: none;
+  }
+  47% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes critter-look {
+  0%,
+  12%,
+  88%,
+  100% {
+    transform: none;
+  }
+  20%,
+  42% {
+    transform: translateX(-0.12rem);
+  }
+  55%,
+  80% {
+    transform: translateX(0.12rem);
+  }
+}
+
+@keyframes critter-tilt {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
+@keyframes critter-plane {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(0.3rem, -0.35rem) rotate(-8deg);
+  }
+}
+
 /* Com animação desligada o bichinho fica parado, e um "Z" fica à vista para contar a piada. */
 html[data-system-motion="off"] .sleepy-critter__body,
 html[data-system-motion="off"] .sleepy-critter__shadow,
 html[data-system-motion="off"] .sleepy-critter__z {
+  animation: none;
+}
+
+html[data-system-motion="off"] .sleepy-critter[data-mood] *,
+html[data-system-motion="off"] .sleepy-critter[data-mood] i::after {
   animation: none;
 }
 
@@ -9416,6 +9650,11 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .sleepy-critter[data-mood] *,
+  .sleepy-critter[data-mood] i::after {
+    animation: none;
+  }
+
   .sleepy-critter__body,
   .sleepy-critter__shadow,
   .sleepy-critter__z {

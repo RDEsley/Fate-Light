@@ -2,7 +2,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { Icon, type IconName } from "@/components/ui/icon";
-import { SleepyMascot } from "@/components/ui/mascot";
+import { Mascot } from "@/components/ui/mascot";
 import { alertSources, type AlertRow, type AlertSource } from "@/features/alerts/board";
 import { agendaRows, type AgendaMoney } from "@/features/dashboard/agenda-money";
 import { formatCurrency, formatDatePtBr } from "@/features/mvp/format";
@@ -118,7 +118,7 @@ export function AttentionAgenda({
             abria sem nada dentro. */}
         {shown.length ? null : (
           <div className="attention-agenda__clear">
-            <SleepyMascot />
+            <Mascot mood="happy" />
             <div>
               <strong>Tudo em dia</strong>
               <p>

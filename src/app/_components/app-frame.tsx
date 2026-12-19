@@ -13,7 +13,7 @@ import { DonationInvite } from "@/features/support/donation-invite";
 import { restoreCard } from "@/features/support/invite";
 import { DisclosureAutoScroll } from "@/components/ui/disclosure-auto-scroll";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { SleepyMascot } from "@/components/ui/mascot";
+import { Mascot } from "@/components/ui/mascot";
 import { SearchInput } from "@/components/ui/search-input";
 import type { AttentionItem } from "@/features/alerts/attention";
 import { clearAssistantStorage } from "@/features/assistant/history";
@@ -632,7 +632,7 @@ export function AppFrame({
 function NotificationsEmpty() {
   return (
     <div className="notifications-empty">
-      <SleepyMascot />
+      <Mascot mood="sleepy" />
       <p className="mt-3 font-black">Tudo em ordem.</p>
       <p className="text-muted mt-1 text-xs">Nenhuma notificação por aqui.</p>
     </div>

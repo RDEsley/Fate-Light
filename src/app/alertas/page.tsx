@@ -3,9 +3,9 @@ import Link from "next/link";
 
 import { AccountShell } from "@/app/_components/account-shell";
 import { Icon } from "@/components/ui/icon";
-import { AllClearArt } from "@/components/ui/all-clear-art";
 import { FocusRecord } from "@/components/ui/focus-record";
 import { FormPanel } from "@/components/ui/form-panel";
+import { Mascot } from "@/components/ui/mascot";
 import { StatusToast } from "@/components/ui/toaster";
 import { getAttentionItems } from "@/features/alerts/attention";
 import { toAlertRows } from "@/features/alerts/board";
@@ -214,7 +214,7 @@ export default async function AlertsPage({
         <>
           {creator}
           <section className="empty-state">
-            <AllClearArt />
+            <Mascot mood="watchful" />
             <strong>Tudo em dia por aqui</strong>
             <p>
               Quando uma cobrança, despesa ou domínio se aproximar do vencimento, ele aparecerá
