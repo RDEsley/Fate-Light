@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { workspaceResetPhrase } from "@/features/account/lifecycle";
+import { isValidTaxId, normalizeTaxId } from "@/features/clients/fiscal";
 import { rejectSubmission, type ActionState } from "@/lib/forms/action-state";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -53,10 +54,11 @@ export async function updateWorkspaceConfiguration(
     return rejectSubmission(formData, "Revise os dados e preferências da empresa.");
   }
 
-  const normalizedTaxId = (parsed.data.taxId ?? "").replace(/\D/g, "");
-  if (normalizedTaxId && ![11, 14].includes(normalizedTaxId.length)) {
-    return rejectSubmission(formData, "Informe um CPF ou CNPJ com 11 ou 14 dígitos.", {
-      taxId: "Informe 11 dígitos para CPF ou 14 para CNPJ.",
+  // Mesma regra dos clientes: só a pontuação sai, e os dígitos verificadores são conferidos.
+  const normalizedTaxId = normalizeTaxId(parsed.data.taxId ?? "");
+  if (normalizedTaxId && !isValidTaxId(normalizedTaxId)) {
+    return rejectSubmission(formData, "Informe um CPF ou CNPJ válido, com 11 ou 14 dígitos.", {
+      taxId: "CPF ou CNPJ inválido. Confira os dígitos (11 para CPF, 14 para CNPJ).",
     });
   }
 

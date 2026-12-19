@@ -11,7 +11,7 @@ import { WorkspaceDangerZone } from "./workspace-danger-zone";
 export const metadata: Metadata = { title: "Configurações da empresa" };
 
 export default async function WorkspaceSettingsPage() {
-  const { supabase } = await requireWorkspaceContext();
+  const { guest, supabase } = await requireWorkspaceContext();
   const { data: workspace, error: workspaceError } = await supabase
     .from("workspaces")
     .select("id, name, currency, timezone")
@@ -34,17 +34,14 @@ export default async function WorkspaceSettingsPage() {
   }
 
   return (
-    <AccountShell
-      description="Identidade, endereço e preferências financeiras do seu workspace."
-      title="Configurações da empresa"
-    >
+    <AccountShell description="Identidade, endereço e preferências financeiras." title="Empresa">
       <div className="settings-layout">
         <aside className="settings-layout__nav">
           <SettingsTabs />
         </aside>
 
         <div className="settings-layout__content">
-          <WorkspaceForm settings={settings} workspace={workspace} />
+          <WorkspaceForm readOnly={guest} settings={settings} workspace={workspace} />
           <WorkspaceDangerZone />
         </div>
       </div>

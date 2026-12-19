@@ -124,11 +124,50 @@ describe("account forms", () => {
       />,
     );
 
-    expect(screen.getByDisplayValue("BRL")).toBeDisabled();
+    // Moeda é fixa: aparece como informação, sem campo que pareça editável.
+    expect(screen.getByText(/reais \(BRL\)/)).toBeVisible();
+    expect(document.querySelector('[name="currency"]')).toBeNull();
+    expect(document.querySelector('[name="countryCode"]')).toHaveValue("BR");
     expect(screen.getByRole("button", { name: /salvar configurações/i })).toBeVisible();
     // A antecedência é do perfil; a action a relê do banco, então nada dela vai no formulário.
     expect(screen.queryByRole("checkbox", { name: /30 dias/i })).not.toBeInTheDocument();
     expect(document.querySelectorAll('input[name="alertOffsets"]')).toHaveLength(0);
+  });
+
+  it("confere o CNPJ antes de enviar e avisa das alterações não salvas", async () => {
+    render(
+      <WorkspaceForm
+        settings={{
+          accounting_basis: "cash",
+          address_city: null,
+          address_district: null,
+          address_line1: null,
+          address_line2: null,
+          address_region: null,
+          country_code: "BR",
+          date_format: "DD/MM/YYYY",
+          default_alert_offsets: [7],
+          legal_name: "Empresa Exemplo LTDA",
+          postal_code: null,
+          tax_id: "11222333000181",
+          trade_name: null,
+        }}
+        workspace={{ currency: "BRL", name: "Empresa Exemplo", timezone: "America/Sao_Paulo" }}
+      />,
+    );
+
+    const taxId = screen.getByLabelText(/cpf ou cnpj/i);
+    expect(taxId).toHaveValue("11.222.333/0001-81");
+    // A barra compara com o que havia na tela um quadro depois de montar.
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    fireEvent.input(taxId, { target: { value: "11.222.333/0001-82" } });
+    expect(await screen.findByRole("region", { name: "Alterações não salvas" })).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: /salvar configurações/i }));
+    expect(screen.getByText(/CPF ou CNPJ inválido/)).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "Descartar" }));
+    expect(screen.getByLabelText(/cpf ou cnpj/i)).toHaveValue("11.222.333/0001-81");
   });
 
   it("permite desligar separadamente as animações da experiência", () => {

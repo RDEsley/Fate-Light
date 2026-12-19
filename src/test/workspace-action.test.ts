@@ -109,6 +109,17 @@ describe("workspace configuration action", () => {
     expect(workspaceMocks.rpc).not.toHaveBeenCalled();
   });
 
+  it("recusa CNPJ com dígito verificador errado ou com letra, em vez de limpar a letra", async () => {
+    for (const taxId of ["12.345.678/0001-96", "12.345.678/0001-95A"]) {
+      const result = await updateWorkspaceConfiguration(
+        initialActionState,
+        workspaceForm({ taxId }),
+      );
+      expect(result).toMatchObject({ fieldErrors: { taxId: expect.any(String) } });
+    }
+    expect(workspaceMocks.rpc).not.toHaveBeenCalled();
+  });
+
   it("exige confirmação reforçada antes de limpar dados operacionais", async () => {
     const invalid = new FormData();
     invalid.set("confirmation", "excluir");

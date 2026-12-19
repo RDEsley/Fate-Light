@@ -43,7 +43,7 @@ export function WorkspaceDangerZone() {
           <ConfirmDialog
             className="button button--danger-outline button--small"
             confirmLabel="Excluir todos os dados"
-            confirmation="Clientes, serviços, cobranças, despesas, domínios e importações deste workspace são apagados em uma única operação. Não há como desfazer."
+            confirmation="Clientes, serviços, cobranças, despesas, domínios e importações da empresa são apagados em uma única operação. Não há como desfazer."
             holdSeconds={3}
             icon="trash"
             label="Excluir dados"

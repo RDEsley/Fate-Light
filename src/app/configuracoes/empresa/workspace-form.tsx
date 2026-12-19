@@ -1,17 +1,21 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { SubmitButton } from "@/app/_components/submit-button";
-import { Field, FormActions, TextField } from "@/components/ui/field";
+import { FormActions, TextField } from "@/components/ui/field";
 import { Form } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
 import { SelectField } from "@/components/ui/select-field";
+import { UnsavedChangesBar } from "@/components/ui/unsaved-changes";
+import { formatTaxId, isValidTaxId, normalizeTaxId } from "@/features/clients/fiscal";
 import { initialActionState, submittedValues } from "@/lib/forms/action-state";
 
 import { updateWorkspaceConfiguration } from "./actions";
 
 type WorkspaceFormProps = {
+  /** Modo visitante: nada é salvo, então não há o que avisar ao sair. */
+  readOnly?: boolean;
   settings: {
     accounting_basis: string;
     address_city: string | null;
@@ -34,8 +38,6 @@ type WorkspaceFormProps = {
   };
 };
 
-const countryOptions = [{ label: "Brasil", value: "BR" }];
-
 const timezoneOptions = [
   { label: "São Paulo", value: "America/Sao_Paulo" },
   { label: "Recife", value: "America/Recife" },
@@ -49,14 +51,36 @@ const accountingBasisOptions = [
   { description: "Registra ao emitir ou vencer", label: "Competência", value: "accrual" },
 ];
 
-export function WorkspaceForm({ settings, workspace }: WorkspaceFormProps) {
+function validateTaxId(formData: FormData): Record<string, string> {
+  const taxId = normalizeTaxId(String(formData.get("taxId") ?? ""));
+  if (!taxId || isValidTaxId(taxId)) return {};
+  return { taxId: "CPF ou CNPJ inválido. Confira os dígitos (11 para CPF, 14 para CNPJ)." };
+}
+
+/** "Descartar" remonta o formulário: todo campo volta ao que está salvo. */
+export function WorkspaceForm(props: WorkspaceFormProps) {
+  const [version, setVersion] = useState(0);
+  return (
+    <SettingsForm key={version} onDiscard={() => setVersion((value) => value + 1)} {...props} />
+  );
+}
+
+function SettingsForm({
+  onDiscard,
+  readOnly = false,
+  settings,
+  workspace,
+}: WorkspaceFormProps & { onDiscard: () => void }) {
   const [state, formAction] = useActionState(updateWorkspaceConfiguration, initialActionState);
   // O React devolve todo campo ao `defaultValue` quando a action termina. Sem reler o que
   // foi enviado, um CNPJ com dígito a menos apagava as outras doze edições da tela.
   const sent = submittedValues(state);
 
   return (
-    <Form action={formAction} className="grid gap-4" state={state}>
+    <Form action={formAction} className="grid gap-4" state={state} validate={validateTaxId}>
+      {/* Valores fixos: a action ainda os exige, mas não há o que escolher. */}
+      <input name="countryCode" type="hidden" value={settings.country_code} />
+      <input name="dateFormat" type="hidden" value="DD/MM/YYYY" />
       <section className="panel-card">
         <div className="section-heading mb-5">
           <span className="section-heading__icon bg-brand-soft text-brand-strong">
@@ -69,16 +93,15 @@ export function WorkspaceForm({ settings, workspace }: WorkspaceFormProps) {
         </div>
         <div className="form-grid sm:grid-cols-2">
           <TextField
-            className="sm:col-span-2"
             defaultValue={sent.text("workspaceName", workspace.name)}
-            label="Nome do workspace"
+            hint="Aparece no topo das páginas e nos relatórios."
+            label="Nome da empresa"
             maxLength={120}
             minLength={2}
             name="workspaceName"
             required
           />
           <TextField
-            className="sm:col-span-2"
             defaultValue={sent.text("legalName", settings.legal_name)}
             label="Razão social"
             maxLength={160}
@@ -93,12 +116,13 @@ export function WorkspaceForm({ settings, workspace }: WorkspaceFormProps) {
             optional
           />
           <TextField
-            defaultValue={sent.text("taxId", settings.tax_id ?? "")}
+            defaultValue={sent.text("taxId", settings.tax_id ? formatTaxId(settings.tax_id) : "")}
             inputMode="numeric"
             label="CPF ou CNPJ"
             maxLength={24}
             name="taxId"
             optional
+            placeholder="00.000.000/0000-00"
           />
         </div>
       </section>
@@ -110,18 +134,17 @@ export function WorkspaceForm({ settings, workspace }: WorkspaceFormProps) {
           </span>
           <div>
             <h2>Endereço</h2>
-            <p>Opcional. Preencha só o que usar.</p>
+            <p>Tudo opcional. Preencha só o que usar.</p>
           </div>
         </div>
-        <div className="form-grid sm:grid-cols-2">
+        <div className="form-grid sm:grid-cols-6">
           <TextField
             autoComplete="street-address"
-            className="sm:col-span-2"
+            className="sm:col-span-4"
             defaultValue={sent.text("addressLine1", settings.address_line1 ?? "")}
             label="Logradouro e número"
             maxLength={160}
             name="addressLine1"
-            optional
           />
           <TextField
             className="sm:col-span-2"
@@ -129,45 +152,37 @@ export function WorkspaceForm({ settings, workspace }: WorkspaceFormProps) {
             label="Complemento"
             maxLength={160}
             name="addressLine2"
-            optional
           />
           <TextField
+            className="sm:col-span-3"
             defaultValue={sent.text("addressDistrict", settings.address_district ?? "")}
             label="Bairro"
             maxLength={100}
             name="addressDistrict"
-            optional
           />
           <TextField
             autoComplete="address-level2"
+            className="sm:col-span-3"
             defaultValue={sent.text("addressCity", settings.address_city ?? "")}
             label="Cidade"
             maxLength={100}
             name="addressCity"
-            optional
           />
           <TextField
             autoComplete="address-level1"
+            className="sm:col-span-3"
             defaultValue={sent.text("addressRegion", settings.address_region ?? "")}
             label="Estado"
             maxLength={100}
             name="addressRegion"
-            optional
           />
           <TextField
             autoComplete="postal-code"
+            className="sm:col-span-3"
             defaultValue={sent.text("postalCode", settings.postal_code ?? "")}
             label="CEP"
             maxLength={20}
             name="postalCode"
-            optional
-          />
-          <SelectField
-            className="sm:col-span-2"
-            defaultValue={sent.text("countryCode", settings.country_code)}
-            label="País"
-            name="countryCode"
-            options={countryOptions}
           />
         </div>
       </section>
@@ -179,37 +194,32 @@ export function WorkspaceForm({ settings, workspace }: WorkspaceFormProps) {
           </span>
           <div>
             <h2>Preferências financeiras</h2>
-            <p>Regras que valem para datas, moeda e relatórios.</p>
+            <p>Regras que valem para toda a empresa.</p>
           </div>
         </div>
         <div className="form-grid sm:grid-cols-2">
-          <Field
-            hint="Bloqueada para preservar a consistência do histórico."
-            htmlFor="workspace-currency"
-            label="Moeda"
-          >
-            <input disabled id="workspace-currency" readOnly value={workspace.currency} />
-          </Field>
           <SelectField
             defaultValue={sent.text("timezone", workspace.timezone)}
             hint="Muda a interpretação de “hoje” e afeta as agendas futuras."
-            label="Timezone financeiro"
+            label="Fuso horário da empresa"
             name="timezone"
             options={timezoneOptions}
           />
-          <Field htmlFor="workspace-date-format" label="Formato de data">
-            <input name="dateFormat" type="hidden" value="DD/MM/YYYY" />
-            <input disabled id="workspace-date-format" readOnly value="DD/MM/AAAA · PT-BR" />
-          </Field>
           <SelectField
             defaultValue={sent.text("accountingBasis", settings.accounting_basis)}
-            label="Regime gerencial padrão"
+            label="Regime gerencial"
             name="accountingBasis"
             options={accountingBasisOptions}
           />
         </div>
+        <p className="helper-note mt-4">
+          <Icon className="size-4 shrink-0" name="info" /> Valores em{" "}
+          {workspace.currency === "BRL" ? "reais (BRL)" : workspace.currency} e datas em DD/MM/AAAA,
+          fixos para manter o histórico consistente.
+        </p>
       </section>
 
+      {readOnly ? null : <UnsavedChangesBar onDiscard={onDiscard} state={state} />}
       <FormActions className="form-actions--page">
         <SubmitButton idleLabel="Salvar configurações" />
       </FormActions>
