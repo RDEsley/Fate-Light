@@ -6,10 +6,10 @@ import { useState } from "react";
 import { cancelDomain, deleteDomain, reactivateDomain, updateDomain } from "@/app/_actions/mvp";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { ClientEntityOption, ClientOption } from "@/components/ui/form-controls";
-import { Icon } from "@/components/ui/icon";
+import { Icon, type IconName } from "@/components/ui/icon";
 import { Money } from "@/components/ui/money";
 import { RecordCell, RecordRow, type RecordTone } from "@/components/ui/record-row";
-import { domainExpiry } from "@/features/domains/domain-status";
+import { domainExpiry, type DomainExpiry } from "@/features/domains/domain-status";
 import { formatCurrency, formatDatePtBr, looksLikeHost } from "@/features/mvp/format";
 import { persistedToCents } from "@/features/mvp/money";
 
@@ -33,6 +33,13 @@ const statusClasses: Record<string, string> = {
   danger: "charge-status--overdue",
   ok: "charge-status--paid",
   warning: "charge-status--pending",
+};
+
+const statusIcons: Record<DomainExpiry["tone"], IconName> = {
+  attention: "calendar",
+  danger: "alert-circle",
+  ok: "check-circle",
+  warning: "calendar",
 };
 
 const rowTones: Record<string, RecordTone> = {
@@ -123,10 +130,12 @@ export function DomainCard({
       }
       status={
         cancelled ? (
-          <span className="charge-status charge-status--cancelled">Cancelado</span>
+          <span className="charge-status charge-status--cancelled">
+            <Icon className="size-3.5" name="x" /> Cancelado
+          </span>
         ) : (
           <span className={`charge-status ${statusClasses[expiry.tone] ?? statusClasses.ok}`}>
-            {expiry.label}
+            <Icon className="size-3.5" name={statusIcons[expiry.tone]} /> {expiry.label}
           </span>
         )
       }

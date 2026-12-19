@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { createDomain } from "@/app/_actions/mvp";
@@ -8,7 +9,7 @@ import { MvpStatusMessage } from "@/app/_components/mvp-status-message";
 import { FocusRecord } from "@/components/ui/focus-record";
 import { FormPanel } from "@/components/ui/form-panel";
 import { ListPagination } from "@/components/ui/list-pagination";
-import { Icon } from "@/components/ui/icon";
+import { Icon, type IconName } from "@/components/ui/icon";
 import { CollapsibleRecordGroup } from "@/components/ui/collapsible-record-group";
 import { ExportMenu } from "@/components/ui/export-menu";
 import { RecordList } from "@/components/ui/record-row";
@@ -194,7 +195,17 @@ export default async function DomainsPage({
 
   return (
     <AccountShell
-      actions={<ExportMenu options={exportOptions("/dominios", listSearch(1))} />}
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <ExportMenu options={exportOptions("/dominios", listSearch(1))} />
+          <Link
+            className="button button--primary"
+            href={"/dominios?action=new-domain#novo-dominio" as Route}
+          >
+            <Icon className="size-4" name="plus" /> Novo domínio
+          </Link>
+        </div>
+      }
       description="Acompanhe expirações e responsáveis antes que um domínio fique indisponível."
       title="Domínios"
     >
@@ -212,12 +223,14 @@ export default async function DomainsPage({
         <SummaryCard
           current={state === "overdue"}
           href={stateHref("overdue")}
+          icon="alert-circle"
           label="Vencidos"
           tone="negative"
           value={String(overdue)}
         />
         <SummaryCard
           href={stateHref("expiring")}
+          icon="calendar"
           label="Vencem hoje"
           tone="warning"
           value={String(dueToday)}
@@ -225,11 +238,18 @@ export default async function DomainsPage({
         <SummaryCard
           current={state === "expiring"}
           href={stateHref("expiring")}
+          icon="history"
           label="Em 30 dias"
           tone="warning"
           value={String(dueWithinMonth)}
         />
-        <SummaryCard label="Custo anual" money tone="brand" value={formatCurrency(totalCost)} />
+        <SummaryCard
+          icon="wallet"
+          label="Custo anual"
+          money
+          tone="brand"
+          value={formatCurrency(totalCost)}
+        />
       </nav>
 
       <form className="panel-card mb-4 grid gap-3 p-3! sm:grid-cols-[1fr_auto]" method="get">
@@ -270,16 +290,19 @@ export default async function DomainsPage({
         <SearchTruncatedNote failed={related.failed} query={query} />
       ) : null}
 
-      <FormPanel
-        className="mb-5"
-        defaultOpen={parameters.action === "new-domain"}
-        id="novo-dominio"
-        description="Acompanhe a expiração e saiba quem paga a renovação"
-        title="Novo domínio"
-        tone="violet"
-      >
-        <DomainForm action={createDomain} clients={clientOptions} entities={entityOptions} />
-      </FormPanel>
+      {/* Só aparece quando pedido (botão do topo ou atalho do painel), como em Despesas. */}
+      {parameters.action === "new-domain" ? (
+        <FormPanel
+          className="mb-5"
+          defaultOpen
+          id="novo-dominio"
+          description="Acompanhe a expiração e saiba quem paga a renovação"
+          title="Novo domínio"
+          tone="violet"
+        >
+          <DomainForm action={createDomain} clients={clientOptions} entities={entityOptions} />
+        </FormPanel>
+      ) : null}
 
       {error ? (
         <p className="panel-card" role="alert">
@@ -330,6 +353,7 @@ export default async function DomainsPage({
 function SummaryCard({
   current = false,
   href,
+  icon,
   label,
   money = false,
   tone,
@@ -337,6 +361,7 @@ function SummaryCard({
 }: {
   current?: boolean;
   href?: string;
+  icon: IconName;
   label: string;
   money?: boolean;
   tone: "brand" | "negative" | "warning";
@@ -344,7 +369,9 @@ function SummaryCard({
 }) {
   const content = (
     <>
-      <span>{label}</span>
+      <span className="inline-flex items-center gap-1.5">
+        <Icon className="size-4" name={icon} /> {label}
+      </span>
       <strong data-financial-value={money ? "" : undefined}>{value}</strong>
     </>
   );
