@@ -1274,6 +1274,7 @@ export default async function ClientDetailsPage({
               {getInitials(client.name)}
             </span>
             <div className="min-w-0">
+              <h2 className="client-hero__title">{client.trade_name ?? client.name}</h2>
               <p className="client-hero__status">{statusInfo.description}</p>
               {client.phone || client.email ? (
                 <p className="client-hero__contacts">

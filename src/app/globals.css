@@ -2629,9 +2629,15 @@ summary::-webkit-details-marker {
   }
 }
 
-/* Seção de lista dentro de aba: sem moldura própria, a lista já é o cartão. */
-.client-tab-section .section-heading {
-  padding-inline: 0.25rem;
+/* Seção de lista dentro de aba: o título ganha uma faixa própria em cartão, e a lista logo
+   abaixo continua sendo o seu cartão, sem um dentro do outro. */
+.client-tab-section > .section-heading,
+#servicos > .section-heading {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: var(--shadow-cartoon);
+  padding: 0.85rem 1rem;
 }
 
 /* Cabeçalho da ficha: situação, números e contato direto, sem rolar. */
@@ -2670,9 +2676,20 @@ summary::-webkit-details-marker {
   font-weight: 900;
 }
 
+.client-hero__title {
+  overflow: hidden;
+  font-size: 1.3rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .client-hero__status {
-  color: var(--foreground);
-  font-size: 0.9rem;
+  margin-top: 0.1rem;
+  color: var(--muted);
+  font-size: 0.85rem;
   font-weight: 700;
 }
 
@@ -3179,6 +3196,9 @@ main section[id] {
 }
 
 .charge-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
   border-radius: 999px;
   padding: 0.25rem 0.75rem;
   font-size: 0.72rem;
@@ -11532,4 +11552,64 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
 
 .nav-subitem--footer {
   min-height: 2.75rem;
+}
+
+/* Total do resumo que leva à lista filtrada: o cartão inteiro é a área de clique. */
+.stat-strip__item {
+  position: relative;
+}
+
+.stat-strip__item dt {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.stat-strip__link::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+}
+
+.stat-strip__item:has(.stat-strip__link):hover {
+  border-color: var(--brand);
+}
+
+.stat-strip__link:focus-visible {
+  outline: none;
+}
+
+.stat-strip__item:has(.stat-strip__link:focus-visible) {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.stat-strip__item[data-tone="negative"]:not([data-zero]) {
+  border-color: color-mix(in srgb, var(--negative) 28%, var(--line));
+  background: color-mix(in srgb, var(--negative-soft) 50%, white);
+}
+
+.stat-strip__item[data-tone="warning"]:not([data-zero]) {
+  border-color: color-mix(in srgb, var(--warning) 28%, var(--line));
+  background: color-mix(in srgb, var(--warning-soft) 45%, white);
+}
+
+.stat-strip__item[data-tone="brand"]:not([data-zero]) {
+  border-color: color-mix(in srgb, var(--brand) 28%, var(--line));
+  background: color-mix(in srgb, var(--brand-soft) 45%, white);
+}
+
+/* Celular: as empresas/marcas da ficha rolam na horizontal em vez de quebrar em várias linhas. */
+@media (max-width: 639px) {
+  .entity-filter__chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .entity-filter__chips > * {
+    flex: none;
+    white-space: nowrap;
+  }
 }

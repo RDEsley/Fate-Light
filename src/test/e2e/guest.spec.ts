@@ -180,10 +180,9 @@ test.describe("modo visitante", () => {
     expect(visible.length).toBeGreaterThan(0);
     expect(visible.every(Boolean)).toBe(true);
 
-    await page
-      .getByRole("button", { name: /esconder valores/i })
-      .first()
-      .click();
+    // Esconder valores mora no menu do perfil.
+    await page.getByRole("button", { name: "Abrir menu do perfil" }).click();
+    await page.getByRole("button", { name: /esconder valores/i }).click();
     const hidden = await page.$$eval(".client-card-health [data-financial-value]", (values) =>
       values.map(
         (value) =>

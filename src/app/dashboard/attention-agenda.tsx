@@ -114,12 +114,18 @@ export function AttentionAgenda({
       data-tone={total ? "warning" : "positive"}
     >
       <AttentionCollapse actions={allLink} head={head}>
-        {total ? null : (
+        {/* Lista vazia também quando há alertas, mas nenhum atrasado ou da semana: antes o bloco
+            abria sem nada dentro. */}
+        {shown.length ? null : (
           <div className="attention-agenda__clear">
             <SleepyMascot />
             <div>
               <strong>Tudo em ordem</strong>
-              <p>Nenhum alerta aberto. Quando algo precisar de você, aparece aqui.</p>
+              <p>
+                {total
+                  ? "Nada atrasado nem vencendo nesta semana. Os demais avisos estão na central."
+                  : "Nenhum alerta aberto. Quando algo precisar de você, aparece aqui."}
+              </p>
             </div>
           </div>
         )}
