@@ -5,6 +5,18 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.71.0] - 2026-12-18
+
+### Added
+
+- Resumo da ficha do cliente como painel: próxima cobrança, serviços ativos e histórico recente.
+
+### Changed
+
+- Topo da ficha com avatar, contatos e recebido em destaque com a proporção já recebida.
+- Abas de seção e rótulo da empresa com mais contraste.
+- Esconder valores no menu do perfil; acessibilidade fora da barra do topo.
+
 ## [0.70.0] - 2026-12-18
 
 ### Added
