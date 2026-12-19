@@ -2,15 +2,13 @@ import type { Metadata } from "next";
 
 import { AccountShell } from "@/app/_components/account-shell";
 import { SettingsTabs } from "@/app/_components/settings-tabs";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Icon } from "@/components/ui/icon";
 import { StatusToast } from "@/components/ui/toaster";
 import { getServerEnvironment } from "@/config/env/server";
 import { maxActiveApiKeys } from "@/features/api-keys/keys";
-import { formatDateTimePtBr } from "@/features/mvp/format";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
-import { revokeApiKey } from "./actions";
+import { ApiKeyList } from "./api-key-list";
 import { CreateApiKeyForm } from "./create-api-key-form";
 
 export const metadata: Metadata = { title: "Chaves de API" };
@@ -45,6 +43,8 @@ export default async function ApiKeysPage({
     .from("api_keys")
     .select("id, name, prefix, created_at, last_used_at, revoked_at")
     .eq("workspace_id", context.workspaceId)
+    // Ativas primeiro (sem data de revogação): muitas revogadas não empurram uma ativa para fora.
+    .order("revoked_at", { ascending: false, nullsFirst: true })
     .order("created_at", { ascending: false })
     .limit(50);
   const rows = keys ?? [];
@@ -53,16 +53,15 @@ export default async function ApiKeysPage({
   const disabledReason = context.guest
     ? "No modo visitante não é possível criar chaves."
     : !configured
-      ? "A API ainda não está configurada neste ambiente (falta o pepper das chaves no servidor)."
+      ? "A API ainda não foi ligada no servidor. Fale com o suporte para ativar."
       : active >= maxActiveApiKeys
         ? `Já há ${maxActiveApiKeys} chaves ativas. Revogue uma que não esteja em uso.`
         : null;
   const feedback = query.status ? statusMessages[query.status] : undefined;
-  const timeZone = context.workspaceTimezone;
 
   return (
     <AccountShell
-      description="Chaves para o agente de relatórios enviar números e o PDF sem usar a tela."
+      description="Deixe outro programa enviar os relatórios dos clientes para cá."
       title="Chaves de API"
     >
       {feedback ? <StatusToast message={feedback.message} tone={feedback.tone} /> : null}
@@ -80,68 +79,39 @@ export default async function ApiKeysPage({
               <div>
                 <h2 id="api-key-create">Nova chave</h2>
                 <p>
-                  Permite importar relatórios e anexar o PDF deste workspace. Envie no cabeçalho
-                  Authorization: Bearer.
+                  Cada programa usa a sua. Ela só permite importar relatórios e anexar o PDF.{" "}
+                  <a
+                    className="text-brand-strong font-bold underline"
+                    href="https://github.com/RDEsley/Fate-Light/blob/main/docs/reports/README.md#api"
+                    rel="noreferrer"
+                    target="_blank"
+                  >
+                    Ver como usar
+                  </a>
                 </p>
               </div>
             </div>
             <CreateApiKeyForm disabledReason={disabledReason} />
           </section>
 
-          <section aria-labelledby="api-key-list" className="panel-card grid gap-3">
-            <h2 className="font-black" id="api-key-list">
-              Chaves do workspace
-            </h2>
-            {error ? (
-              <p className="helper-note" role="status">
-                <Icon className="size-4" name="info" />
-                Não foi possível carregar as chaves agora. Recarregue a página em instantes.
-              </p>
-            ) : rows.length ? (
-              <ul className="api-key-list">
-                {rows.map((key) => (
-                  <li
-                    className="api-key-list__item"
-                    data-revoked={key.revoked_at ? "true" : undefined}
-                    key={key.id}
-                  >
-                    <span className="min-w-0">
-                      <strong>{key.name}</strong> <code>{key.prefix}_…</code>
-                      <span className="api-key-list__meta">
-                        Criada em {formatDateTimePtBr(key.created_at, timeZone)} ·{" "}
-                        {key.last_used_at
-                          ? `último uso em ${formatDateTimePtBr(key.last_used_at, timeZone)}`
-                          : "nunca usada"}
-                        {key.revoked_at
-                          ? ` · revogada em ${formatDateTimePtBr(key.revoked_at, timeZone)}`
-                          : ""}
-                      </span>
-                    </span>
-                    <span className="flex items-center gap-2">
-                      <span className="api-key-list__state">
-                        {key.revoked_at ? "Revogada" : "Ativa"}
-                      </span>
-                      {key.revoked_at ? null : (
-                        <form action={revokeApiKey}>
-                          <input name="keyId" type="hidden" value={key.id} />
-                          <ConfirmDialog
-                            className="button button--secondary button--small"
-                            confirmLabel="Revogar chave"
-                            confirmation="Quem usa esta chave para de conseguir importar na hora. Não há como desfazer: para voltar, crie outra chave."
-                            label="Revogar"
-                            title={`Revogar a chave ${key.name}`}
-                            triggerLabel={`Revogar a chave ${key.name}`}
-                          />
-                        </form>
-                      )}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-muted text-sm">Nenhuma chave criada ainda.</p>
-            )}
-          </section>
+          {error || rows.length ? (
+            <section aria-labelledby="api-key-list" className="panel-card grid gap-3">
+              <div className="section-heading">
+                <span className="section-heading__icon bg-violet-soft text-violet">
+                  <Icon name="shield" />
+                </span>
+                <div>
+                  <h2 id="api-key-list">Suas chaves</h2>
+                  <p>
+                    {error
+                      ? "Não foi possível carregar as chaves agora. Recarregue a página em instantes."
+                      : `Ativas: ${active} de até ${maxActiveApiKeys}.`}
+                  </p>
+                </div>
+              </div>
+              {error ? null : <ApiKeyList keys={rows} timeZone={context.workspaceTimezone} />}
+            </section>
+          ) : null}
         </div>
       </div>
     </AccountShell>

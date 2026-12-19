@@ -84,7 +84,7 @@ const tabs: SettingsTab[] = [
   },
   {
     group: "Avançado",
-    description: "Importação de relatórios pelo agente",
+    description: "Relatórios enviados por programa",
     href: "/configuracoes/api",
     icon: "link",
     label: "Chaves de API",

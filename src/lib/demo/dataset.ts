@@ -1254,9 +1254,35 @@ export function buildDemoDataset(today: string) {
     },
   ];
 
+  // Chaves de exemplo: o resumo zerado não corresponde a chave nenhuma.
+  const apiKey = (
+    index: number,
+    name: string,
+    createdOffset: number,
+    values: Partial<Row<"api_keys">> = {},
+  ): Row<"api_keys"> => ({
+    created_at: instant(createdOffset),
+    created_by: demoUserId,
+    id: id(19, index),
+    key_hash: "0".repeat(64),
+    last_used_at: null,
+    name,
+    prefix: `flk_exemplo${index}`,
+    revoked_at: null,
+    revoked_by: null,
+    scopes: ["reports:write"],
+    workspace_id: demoWorkspaceId,
+    ...values,
+  });
+  const apiKeys = [
+    apiKey(1, "Agente Google Ads", -40, { last_used_at: instant(-1) }),
+    apiKey(2, "Planilha de resultados", -5),
+    apiKey(3, "Teste antigo", -90, { revoked_at: instant(-41), revoked_by: demoUserId }),
+  ];
+
   return {
     activity_events: activityEvents,
-    api_keys: [] as Row<"api_keys">[],
+    api_keys: apiKeys,
     charges,
     client_directory: clientDirectory,
     client_report_documents: [] as Row<"client_report_documents">[],

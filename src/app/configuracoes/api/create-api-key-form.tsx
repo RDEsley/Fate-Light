@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 
 import { SubmitButton } from "@/app/_components/submit-button";
-import { FormActions, TextField } from "@/components/ui/field";
+import { TextField } from "@/components/ui/field";
 import { Form } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
 import { pushToast } from "@/components/ui/toast-store";
@@ -45,8 +45,7 @@ export function CreateApiKeyForm({ disabledReason }: { disabledReason: string | 
             <Icon className="size-4" name="alert" /> Copie a chave “{created.name}” agora
           </p>
           <p className="text-muted text-sm">
-            Ela não aparece de novo. Guarde no cofre de segredos do agente; se perder, revogue e
-            crie outra.
+            Ela não aparece de novo. Guarde em um lugar seguro; se perder, revogue e crie outra.
           </p>
           <div className="api-key-reveal__row">
             <code aria-label="Chave de API criada" className="api-key-reveal__key" tabIndex={0}>
@@ -64,30 +63,28 @@ export function CreateApiKeyForm({ disabledReason }: { disabledReason: string | 
         </div>
       ) : null}
 
-      <Form action={formAction} className="grid gap-3" state={state}>
+      <Form action={formAction} className="api-key-create" state={state}>
         <TextField
           defaultValue={sent.text("name")}
-          hint="Para reconhecer a chave na lista, como “Agente Google Ads”."
           label="Nome da chave"
           maxLength={60}
           minLength={2}
           name="name"
+          placeholder="Ex.: Agente Google Ads"
           required
         />
-        {disabledReason ? (
-          <p className="helper-note" role="status">
-            <Icon className="size-4" name="info" />
-            {disabledReason}
-          </p>
-        ) : null}
-        <FormActions>
-          <SubmitButton
-            disabled={Boolean(disabledReason)}
-            idleLabel="Criar chave"
-            pendingLabel="Criando…"
-          />
-        </FormActions>
+        <SubmitButton
+          disabled={Boolean(disabledReason)}
+          idleLabel="Criar chave"
+          pendingLabel="Criando…"
+        />
       </Form>
+      {disabledReason ? (
+        <p className="helper-note" role="status">
+          <Icon className="size-4" name="info" />
+          {disabledReason}
+        </p>
+      ) : null}
     </div>
   );
 }
