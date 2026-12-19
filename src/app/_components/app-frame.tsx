@@ -7,7 +7,6 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { signOut } from "@/app/(auth)/actions";
 import { leaveGuestMode } from "@/app/(auth)/guest-actions";
-import { AccessibilityMenu } from "@/components/accessibility-menu";
 import { BrandMark } from "@/components/brand-mark";
 import { GuestGuard } from "@/components/guest-guard";
 import { DonationInvite } from "@/features/support/donation-invite";
@@ -389,11 +388,6 @@ export function AppFrame({
           {/* O painel de notificações ancora na borda direita deste grupo, e não no sino,
               para abrir sempre logo abaixo do bloco da conta. */}
           <div className="relative ml-auto flex items-center gap-2">
-            {/* Preferências de visualização juntas num grupo só; tela cheia foi para o perfil. */}
-            <div aria-label="Visualização" className="topbar-tools" role="group">
-              <FinancialPrivacyToggle />
-              <AccessibilityMenu variant="toolbar" />
-            </div>
             <details className="group" data-tour="notifications">
               <summary
                 className="cartoon-card relative grid size-10 cursor-pointer place-items-center"
@@ -522,6 +516,11 @@ export function AppFrame({
                   label="Configurações da empresa"
                 />
                 <ProfileLink href="/apoiar" icon="sparkles" label="Apoiar o Fate Light" />
+                {/* Preferências de visualização: valores em dinheiro e tela cheia. A acessibilidade
+                    está fora da barra por ora; os ajustes do sistema seguem o navegador. */}
+                <div className="border-t pt-1">
+                  <FinancialPrivacyToggle variant="menu" />
+                </div>
                 {/* Tela cheia pouco serve no celular. */}
                 <span className="hidden sm:contents">
                   <FullscreenToggle variant="menu" />
@@ -589,8 +588,8 @@ export function AppFrame({
             hidden={loading}
           >
             <div className="max-w-3xl">
-              <p className="text-brand-strong flex items-center gap-2 text-xs font-black tracking-[0.13em] uppercase">
-                <span className="bg-brand size-2 rounded-full" /> {workspaceName}
+              <p className="page-eyebrow">
+                <span className="page-eyebrow__dot" /> {workspaceName}
               </p>
               <h1 className="mt-2 text-3xl font-black tracking-[-0.04em] sm:text-4xl">{title}</h1>
               <p className="text-muted mt-2 max-w-2xl text-sm leading-6 sm:text-base">

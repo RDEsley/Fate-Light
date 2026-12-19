@@ -2553,10 +2553,9 @@ summary::-webkit-details-marker {
   top: 4.25rem;
   display: flex;
   overflow-x: auto;
-  border: 1px solid var(--line);
+  border: 1.5px solid var(--line-strong);
   border-radius: 1rem;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  backdrop-filter: blur(8px);
+  background: var(--surface);
   box-shadow: var(--shadow-cartoon);
   padding: 0.3rem;
   gap: 0.25rem;
@@ -2565,13 +2564,13 @@ summary::-webkit-details-marker {
 
 .section-tabs__tab {
   display: inline-flex;
+  color: var(--foreground);
   min-height: 2.5rem;
   flex: 1 0 auto;
   align-items: center;
   justify-content: center;
   border-radius: 0.75rem;
   padding: 0 0.9rem;
-  color: var(--muted);
   font-size: 0.84rem;
   font-weight: 800;
   gap: 0.45rem;
@@ -2587,8 +2586,14 @@ summary::-webkit-details-marker {
 }
 
 .section-tabs__tab[aria-selected="true"] {
-  background: var(--brand-soft);
-  color: var(--brand-strong);
+  background: var(--brand-strong);
+  box-shadow: 0 2px 0 rgb(6 95 87 / 0.25);
+  color: var(--brand-contrast);
+}
+
+.section-tabs__tab[aria-selected="true"] .section-tabs__count {
+  background: rgb(255 255 255 / 0.22);
+  color: var(--brand-contrast);
 }
 
 .section-tabs__tab:focus-visible {
@@ -2632,25 +2637,310 @@ summary::-webkit-details-marker {
 /* Cabeçalho da ficha: situação, números e contato direto, sem rolar. */
 .client-hero {
   display: grid;
-  gap: 0.9rem;
+  gap: 1rem;
 }
 
 .client-hero__top {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+}
+
+.client-hero__identity {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 18rem;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.client-hero__avatar {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  flex: none;
+  place-items: center;
+  border: 2px solid color-mix(in srgb, var(--violet) 25%, transparent);
+  border-radius: 1rem;
+  background: var(--violet-soft);
+  color: var(--violet);
+  font-size: 1rem;
+  font-weight: 900;
+}
+
+.client-hero__status {
+  color: var(--foreground);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.client-hero__identity .client-hero__contacts {
+  margin-top: 0.25rem;
+}
+
+.client-hero .client-status-switcher {
+  width: min(100%, 14rem);
+}
+
+/* Dinheiro do cliente: um número principal com a proporção recebida e três apoios. */
+.client-money {
+  display: grid;
   gap: 0.75rem;
 }
 
-.client-kpis.client-kpis--hero {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (min-width: 900px) {
+  .client-money {
+    grid-template-columns: minmax(16rem, 0.9fr) minmax(0, 1.6fr);
+  }
 }
 
-@media (min-width: 760px) {
-  .client-kpis.client-kpis--hero {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+.client-money__main {
+  border: 1px solid color-mix(in srgb, var(--positive) 26%, var(--line));
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--positive-soft) 60%, white);
+  padding: 0.9rem 1.1rem;
+}
+
+.client-money__label {
+  color: var(--positive);
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.client-money__value {
+  margin-top: 0.15rem;
+  color: var(--positive);
+  font-size: 1.85rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.client-money__bar {
+  height: 0.5rem;
+  margin-top: 0.6rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(8 112 68 / 0.14);
+}
+
+.client-money__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--positive);
+}
+
+.client-money__hint {
+  margin-top: 0.4rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.client-money__stats {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+
+.client-money__stats > div {
+  display: grid;
+  align-content: center;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+  padding: 0.75rem 0.9rem;
+}
+
+.client-money__stats dt {
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+  gap: 0.4rem;
+}
+
+.client-money__stats dd {
+  margin-top: 0.2rem;
+  font-size: 1.2rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.client-money__stats > div[data-tone="danger"] {
+  border-color: color-mix(in srgb, var(--negative) 30%, var(--line));
+  background: color-mix(in srgb, var(--negative-soft) 55%, white);
+}
+
+.client-money__stats > div[data-tone="danger"] dt,
+.client-money__stats > div[data-tone="danger"] dd {
+  color: var(--negative);
+}
+
+/* Painel do resumo: próxima cobrança, serviços em andamento e histórico recente. */
+.client-overview-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 900px) {
+  .client-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .overview-card--wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.overview-card {
+  border: 1px solid var(--line);
+  border-radius: 1.1rem;
+  background: var(--surface);
+  box-shadow: var(--shadow-cartoon);
+  padding: 1rem 1.1rem;
+}
+
+.overview-card__title {
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 900;
+  gap: 0.45rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.overview-card__count {
+  border-radius: 999px;
+  background: #eef1ec;
+  padding: 0.05rem 0.45rem;
+  color: var(--foreground);
+  letter-spacing: 0;
+}
+
+.overview-card__value {
+  margin-top: 0.55rem;
+  font-size: 1.6rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.overview-card__line {
+  margin-top: 0.1rem;
+  font-weight: 800;
+}
+
+.overview-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 0.6rem;
+  color: var(--muted);
+  font-size: 0.84rem;
+  font-weight: 700;
+  gap: 0.5rem;
+}
+
+.overview-card__empty {
+  display: flex;
+  align-items: center;
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 700;
+  gap: 0.45rem;
+}
+
+.overview-card__link {
+  display: inline-block;
+  margin-top: 0.6rem;
+  color: var(--brand-strong);
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.overview-list {
+  margin-top: 0.5rem;
+}
+
+.overview-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 0.6rem 0;
+  gap: 0.4rem 0.75rem;
+}
+
+.overview-list li:first-child {
+  border-top: 0;
+}
+
+.overview-list__main {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+
+.overview-list__main strong {
+  overflow: hidden;
+  font-size: 0.92rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.overview-list__main small,
+.overview-list__side {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.overview-list__amount {
+  min-width: 6.5rem;
+  margin-left: auto;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.overview-card .charge-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+/* Rótulo da empresa acima do título da página: um selo, para não sumir no fundo creme. */
+.page-eyebrow {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  border: 1px solid color-mix(in srgb, var(--brand) 28%, transparent);
+  border-radius: 999px;
+  background: var(--surface);
+  padding: 0.25rem 0.7rem;
+  color: var(--brand-strong);
+  font-size: 0.7rem;
+  font-weight: 900;
+  gap: 0.45rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.page-eyebrow__dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--brand);
 }
 
 .client-hero__contacts {
@@ -11198,34 +11488,6 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
 
 .topbar-search:focus-within .topbar-search__key {
   display: none;
-}
-
-.topbar-tools {
-  display: flex;
-  align-items: center;
-  border: 1px solid var(--line);
-  border-radius: 0.9rem;
-  background: var(--surface);
-  box-shadow: var(--shadow-cartoon);
-  padding: 0.2rem;
-  gap: 0.15rem;
-}
-
-.topbar-tools .cartoon-card {
-  width: 2.25rem;
-  height: 2.25rem;
-  border: 0;
-  border-radius: 0.7rem;
-  background: transparent;
-  box-shadow: none;
-  color: var(--muted);
-}
-
-.topbar-tools .cartoon-card:hover,
-.topbar-tools .cartoon-card[aria-pressed="true"],
-.topbar-tools .cartoon-card[aria-expanded="true"] {
-  background: var(--brand-soft);
-  color: var(--brand-strong);
 }
 
 @media (prefers-reduced-motion: reduce) {

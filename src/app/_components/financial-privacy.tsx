@@ -16,7 +16,8 @@ function applyHidden(hidden: boolean) {
  * está marcado com `data-financial-value` some; datas, quantidades e nomes continuam à vista. A
  * escolha fica no dispositivo e vale para todas as abas abertas.
  */
-export function FinancialPrivacyToggle() {
+/** `menu`: item do menu do perfil; `toolbar`: botão quadrado com ícone. */
+export function FinancialPrivacyToggle({ variant = "toolbar" }: { variant?: "menu" | "toolbar" }) {
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
@@ -39,6 +40,20 @@ export function FinancialPrivacyToggle() {
     setHidden(next);
     applyHidden(next);
   };
+
+  if (variant === "menu") {
+    return (
+      <button
+        aria-pressed={hidden}
+        className="hover:bg-brand-soft mt-1 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-bold"
+        onClick={toggle}
+        type="button"
+      >
+        <Icon className="text-muted size-4" name={hidden ? "eye" : "eye-off"} />
+        {hidden ? "Mostrar valores" : "Esconder valores"}
+      </button>
+    );
+  }
 
   return (
     <button
