@@ -3,12 +3,12 @@ import { render, screen } from "@testing-library/react";
 import { AttentionAgenda } from "@/app/dashboard/attention-agenda";
 
 describe("attention agenda sem alertas", () => {
-  it("mostra a prévia de tudo em dia com o broto animado ao abrir o bloco", () => {
+  it("mostra a prévia de tudo em dia com o bichinho do sistema ao abrir o bloco", () => {
     const { container } = render(<AttentionAgenda money={null} rows={[]} summary="" total={0} />);
 
     expect(screen.getByRole("button", { name: /recolher detalhes/i })).toBeInTheDocument();
     expect(screen.getByText("Tudo em dia")).toBeInTheDocument();
-    expect(container.querySelector(".happy-sprout")).toHaveAttribute("aria-hidden", "true");
+    expect(container.querySelector(".sleepy-critter")).toHaveAttribute("aria-hidden", "true");
   });
 
   it("abre com a prévia quando há alertas, mas nenhum atrasado ou da semana", () => {

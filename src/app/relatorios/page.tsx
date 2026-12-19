@@ -4,7 +4,7 @@ import Link from "next/link";
 import { AccountShell } from "@/app/_components/account-shell";
 import { FormPanel } from "@/components/ui/form-panel";
 import { Icon } from "@/components/ui/icon";
-import { HappySprout } from "@/components/ui/mascot";
+import { SleepyMascot } from "@/components/ui/mascot";
 import { RecordCell, RecordList, RecordRow } from "@/components/ui/record-row";
 import { SearchClearField } from "@/components/ui/search-clear-field";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -180,7 +180,7 @@ export default async function ReportsPage({
           </ul>
         ) : (
           <div className="mt-2 flex items-center gap-3">
-            <HappySprout />
+            <SleepyMascot />
             <p className="text-muted text-sm">
               Nenhum relatório a enviar agora. Ligue o lembrete na página de resultados de cada
               cliente.
