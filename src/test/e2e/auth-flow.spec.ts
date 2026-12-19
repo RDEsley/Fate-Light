@@ -109,10 +109,15 @@ async function addClientEntity(page: Page, name: string, type: string) {
 }
 
 /** A ficha do cliente é dividida em abas; formulários e listas só aparecem na aba deles. */
-async function openClientTab(page: Page, name: "Cobranças" | "Resumo" | "Serviços") {
+async function openClientTab(page: Page, name: "Cobranças" | "Serviços") {
   const tab = page.getByRole("tab", { name: new RegExp(`^${name}`) });
   await tab.click();
   await expect(tab).toHaveAttribute("aria-selected", "true");
+}
+
+/** Depois de criar uma cobrança, a ficha volta para o Resumo, onde ficam as pendentes. */
+async function expectSummaryTab(page: Page) {
+  await expect(page.getByRole("tab", { name: /^Resumo/ })).toHaveAttribute("aria-selected", "true");
 }
 
 async function addService(
@@ -133,6 +138,7 @@ async function addService(
   await fillMoney(panel.getByRole("textbox", { name: "Verba de mídia" }), values.media);
   await panel.getByRole("button", { name: "Aplicar serviço" }).click();
   await expect(page.getByText("Serviço aplicado e cobrança criada.")).toBeVisible();
+  await expectSummaryTab(page);
 }
 
 test.describe("authenticated MVP journey", () => {
@@ -192,6 +198,14 @@ test.describe("authenticated MVP journey", () => {
       own: "500",
     });
     await addService(page, { media: "0", name: "Landing Page", own: "0" });
+    // Cortesia em aberto não é dívida: o histórico recente pede confirmação, não pagamento.
+    await expect(
+      page
+        .getByRole("region", { name: "Histórico recente" })
+        .getByRole("listitem")
+        .filter({ hasText: "Landing Page" }),
+    ).toContainText("A confirmar");
+    await openClientTab(page, "Serviços");
     const adsCard = page
       .locator("article")
       .filter({ hasText: "Gestão de Google Ads" })
@@ -230,7 +244,7 @@ test.describe("authenticated MVP journey", () => {
     // A cobrança carrega o contexto da empresa/marca escolhida.
     await expect(paidCharge.first()).toContainText("Padaria do Bairro");
     // Receber fica nas pendentes, no resumo da ficha.
-    await openClientTab(page, "Resumo");
+    await expectSummaryTab(page);
     await settleCharge(page, "Mensalidade Ads");
     // Cobrança manual não avança a agenda do serviço.
     await openClientTab(page, "Serviços");
@@ -282,7 +296,7 @@ test.describe("authenticated MVP journey", () => {
     await fillDate(chargePanel.getByLabel("Vencimento", { exact: true }), dateOffset(0));
     await fillMoney(chargePanel.getByRole("textbox", { name: "Receita própria" }), "80");
     await chargePanel.getByRole("button", { name: "Criar cobrança avulsa" }).click();
-    await openClientTab(page, "Resumo");
+    await expectSummaryTab(page);
     await expect(
       page.locator("#cobrancas-pendentes article").filter({ hasText: "Correção temporária" }),
     ).toBeVisible();
@@ -346,8 +360,9 @@ test.describe("authenticated MVP journey", () => {
     await expect(page.getByText(/recorrência encerrada/i)).toBeVisible();
 
     await clickMainNav(page, "dominios");
-    const domainPanel = page.locator("details").filter({ hasText: "Novo domínio" });
-    await domainPanel.locator(":scope > summary").click();
+    await page.getByRole("link", { name: "Novo domínio" }).click();
+    const domainPanel = page.locator("details#novo-dominio");
+    await expect(domainPanel).toHaveAttribute("open", "");
     await selectClient(domainPanel, "Cliente MVP");
     await domainPanel.getByLabel("Domínio").fill("cliente-mvp.example");
     await fillDate(domainPanel.getByLabel("Data de expiração", { exact: true }), dateOffset(7));
@@ -384,8 +399,8 @@ test.describe("authenticated MVP journey", () => {
     // Pendência operacional já foi quitada; alerta de atraso não deve ser o foco.
     await expect(page.getByRole("heading", { level: 1, name: "Alertas" })).toBeVisible();
     await page.getByRole("link", { name: "Novo alerta" }).click();
-    const alertPanel = page.locator("details").filter({ hasText: "Criar alerta" });
-    await alertPanel.locator(":scope > summary").click();
+    const alertPanel = page.locator("details#criar-alerta");
+    await expect(alertPanel).toHaveAttribute("open", "");
     await alertPanel.getByLabel("O que lembrar").fill("Ligar para o cliente");
     await alertPanel.getByRole("button", { name: "Amanhã" }).click();
     // Cliente e repetição são opcionais e ficam recolhidos.
