@@ -5,6 +5,18 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.80.0] - 2026-12-19
+
+### Added
+
+- Cada linha do Histórico abre a cobrança, a despesa, o domínio ou o serviço correspondente.
+
+### Changed
+
+- Histórico em lista única por dia, com cor pela ação e filtro de tipo em botões.
+- Abas de configurações abrem no celular já na aba atual.
+- Aviso "Tudo em dia" do painel com fundo branco.
+
 ## [0.79.0] - 2026-12-19
 
 ### Added
