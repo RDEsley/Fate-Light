@@ -12,15 +12,12 @@ export function SupportContactPanel() {
         </span>
         <div>
           <h2>Suporte Fate Eight</h2>
-          <p>Fale com a equipe pelo WhatsApp com uma mensagem pronta.</p>
+          <p>Atendimento pelo WhatsApp: {supportContact.phoneDisplay}</p>
         </div>
       </div>
 
       <div className="support-contact">
-        <p className="text-muted text-sm leading-6">
-          Abre o WhatsApp da Fate Eight Tech ({supportContact.phoneDisplay}) com um texto inicial
-          pronto para você só completar o que precisa.
-        </p>
+        <p className="text-muted text-sm">A conversa já abre com esta mensagem:</p>
         <blockquote className="support-contact__preview">
           {supportContact.whatsappMessage}
         </blockquote>

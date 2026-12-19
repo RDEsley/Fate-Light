@@ -55,7 +55,7 @@ export function MotionSettings() {
         />
       </div>
       <p className="helper-note">
-        <Icon className="size-4" name="alert" /> A preferência de movimento reduzido do seu
+        <Icon className="size-4" name="info" /> A preferência de movimento reduzido do seu
         dispositivo sempre tem prioridade.
       </p>
     </section>

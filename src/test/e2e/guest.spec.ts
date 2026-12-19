@@ -67,6 +67,28 @@ test.describe("modo visitante", () => {
     ).toBeVisible();
   });
 
+  test("o perfil mostra uma seção por vez e aceita link direto", async ({ page }) => {
+    await page.goto("/perfil");
+    await expect(page.getByRole("heading", { name: "Dados do perfil" })).toBeVisible();
+    const tabs = page.getByRole("navigation", { name: "Configurações" });
+    for (const [tab, title] of [
+      ["Segurança", "Alterar senha"],
+      ["Suporte", "Suporte Fate Eight"],
+      ["Privacidade", "Privacidade"],
+    ] as const) {
+      await tabs.getByRole("link", { name: new RegExp(tab) }).click();
+      await expect(page.getByRole("heading", { exact: true, name: title })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Dados do perfil" })).toBeHidden();
+      const critical = (await new AxeBuilder({ page }).analyze()).violations.filter(
+        ({ impact }) => impact === "critical",
+      );
+      expect(critical).toEqual([]);
+    }
+    await page.goto("/alertas");
+    await page.locator('#conteudo a[href="/perfil#alertas"]').first().click();
+    await expect(page.getByRole("heading", { name: /Antecedência dos alertas/ })).toBeVisible();
+  });
+
   test("os formulários de Relatórios abrem pelos botões do topo, um de cada vez", async ({
     page,
   }) => {

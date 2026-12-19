@@ -1285,29 +1285,26 @@ summary::-webkit-details-marker {
 
 .profile-overview {
   display: flex;
-  min-height: 4.5rem;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.85rem;
-  border: 1px solid color-mix(in srgb, var(--brand) 18%, var(--line));
-  border-radius: 1rem;
-  background: linear-gradient(
-    110deg,
-    var(--surface),
-    color-mix(in srgb, var(--brand-soft) 42%, white)
-  );
-  padding: 0.75rem 0.9rem;
+  gap: 0.75rem 0.9rem;
+  margin-bottom: 1.1rem;
+}
+
+.profile-overview > span:not(.profile-overview__avatar) {
+  flex: 1 1 10rem;
 }
 
 .profile-overview__avatar {
   display: grid;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: 3.75rem;
+  height: 3.75rem;
   flex: none;
   place-items: center;
   border-radius: 0.85rem;
   background: var(--brand);
   color: white;
-  font-size: 0.78rem;
+  font-size: 1.1rem;
   font-weight: 900;
 }
 
@@ -1319,35 +1316,9 @@ summary::-webkit-details-marker {
 .avatar-form {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-}
-
-.avatar-form__upload {
-  display: flex;
-  flex: 1 1 18rem;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 0.75rem;
-}
-
-.avatar-form__upload > :first-child {
-  flex: 1 1 14rem;
-}
-
-.profile-overview__status {
-  display: inline-flex;
-  min-height: 1.9rem;
-  align-items: center;
-  gap: 0.35rem;
+  align-items: start;
+  gap: 0.4rem;
   margin-left: auto;
-  border-radius: 999px;
-  background: var(--positive-soft);
-  padding-inline: 0.7rem;
-  color: var(--positive);
-  font-size: 0.7rem;
-  font-weight: 900;
 }
 
 .change-password-fields {
@@ -1369,8 +1340,11 @@ summary::-webkit-details-marker {
 
 .change-password-turnstile {
   display: flex;
-  min-height: 4rem;
   align-items: center;
+}
+
+.change-password-turnstile:empty {
+  display: none;
 }
 
 .change-password-actions {
@@ -6103,7 +6077,6 @@ a.stat-strip__item[aria-current="true"] {
 }
 
 .chip--add {
-  border-style: dashed;
   border-color: var(--line-strong);
   background: transparent;
   color: var(--muted);

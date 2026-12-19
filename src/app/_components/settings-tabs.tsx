@@ -3,9 +3,10 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, type MouseEvent } from "react";
 
 import { Icon, type IconName } from "@/components/ui/icon";
+import { pushHash, useLocationHash } from "@/lib/navigation/use-location-hash";
 
 type SettingsTab = {
   description: string;
@@ -47,7 +48,7 @@ const tabs: SettingsTab[] = [
     section: "/perfil",
   },
   {
-    description: "Movimento, contraste e leitura",
+    description: "Animações do sistema",
     href: "/perfil#experiencia",
     icon: "sparkles",
     label: "Experiência",
@@ -97,24 +98,8 @@ function tabHash(tab: SettingsTab) {
 
 export function SettingsTabs() {
   const pathname = usePathname();
-  // `usePathname` descarta o hash, então as três abas de /perfil (perfil, experiência e
-  // privacidade) precisam do hash real da página pra saber qual delas está ativa — sem
-  // isso, todas batem com a mesma rota base e acendem juntas. O estado inicial já nasce
-  // correto (lazy initializer, não em efeito); o clique atualiza na hora porque trocar só
-  // o hash na mesma rota não costuma disparar "hashchange".
-  const [hash, setHash] = useState(() =>
-    typeof window === "undefined" ? "" : window.location.hash,
-  );
-
-  useEffect(() => {
-    const syncHash = () => setHash(window.location.hash);
-    window.addEventListener("hashchange", syncHash);
-    window.addEventListener("popstate", syncHash);
-    return () => {
-      window.removeEventListener("hashchange", syncHash);
-      window.removeEventListener("popstate", syncHash);
-    };
-  }, []);
+  // `usePathname` descarta a âncora, e é ela que separa as seções de /perfil.
+  const hash = useLocationHash();
 
   // No celular as abas rolam de lado: a atual entra à vista, sem mexer na rolagem da página.
   const navRef = useRef<HTMLElement>(null);
@@ -125,6 +110,15 @@ export function SettingsTabs() {
     const offset = current.getBoundingClientRect().left - nav.getBoundingClientRect().left;
     nav.scrollLeft += offset - (nav.clientWidth - current.offsetWidth) / 2;
   }, [hash, pathname]);
+
+  // Entre seções da mesma página só a âncora muda: não há o que buscar no servidor. Clique com
+  // tecla (nova aba) e troca de rota continuam com o navegador.
+  const switchSection = (event: MouseEvent, tab: SettingsTab) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (pathname !== (tab.section ?? tab.href)) return;
+    event.preventDefault();
+    pushHash(tab.href);
+  };
 
   return (
     <nav aria-label="Configurações" className="settings-tabs" ref={navRef}>
@@ -139,7 +133,7 @@ export function SettingsTabs() {
               aria-current={active ? "page" : undefined}
               className="settings-tabs__item"
               href={tab.href}
-              onClick={() => setHash(tabHash(tab))}
+              onClick={(event) => switchSection(event, tab)}
             >
               <span className="settings-tabs__icon">
                 <Icon className="size-4" name={tab.icon} />

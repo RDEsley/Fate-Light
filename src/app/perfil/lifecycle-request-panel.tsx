@@ -60,10 +60,7 @@ export function LifecycleRequestPanel({ requests }: { requests: LifecycleRequest
             </span>
             <span className="action-row__text">
               <strong>Exportar meus dados</strong>
-              <small>
-                Registra o pedido para análise. A geração do arquivo será habilitada em uma fase
-                posterior; nenhum link é criado agora.
-              </small>
+              <small>Registra o pedido para análise. O arquivo ainda não é gerado na hora.</small>
             </span>
             <SubmitButton
               className="button--small"

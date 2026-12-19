@@ -124,11 +124,7 @@ export function AlertPreferences({ offsets }: { offsets: number[] }) {
         <div aria-label="Antecedências" className="chip-group" role="group">
           <OffsetChips onToggle={toggle} options={options} selected={selected} />
           {adding ? null : (
-            <button
-              className="chip chip--add"
-              onClick={() => setAdding(true)}
-              type="button"
-            >
+            <button className="chip chip--add" onClick={() => setAdding(true)} type="button">
               <Icon className="size-3.5" name="plus" /> Personalizado
             </button>
           )}

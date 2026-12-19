@@ -16,6 +16,7 @@ import { AvatarForm } from "./avatar-form";
 import { ChangePasswordForm } from "./change-password-form";
 import { LifecycleRequestPanel } from "./lifecycle-request-panel";
 import { ProfileForm } from "./profile-form";
+import { ProfileSections } from "./profile-sections";
 import { SupportContactPanel } from "./support-contact-panel";
 
 export const metadata: Metadata = { title: "Perfil" };
@@ -82,52 +83,59 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
             />
           ) : null}
 
-          <section className="profile-overview">
-            {avatar?.signedUrl ? (
-              // URL assinada e curta: o otimizador de imagens não a cacheia (ADR-0003).
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                alt="Sua foto de perfil"
-                className="profile-overview__avatar profile-overview__avatar--photo"
-                src={avatar.signedUrl}
-              />
-            ) : (
-              <span className="profile-overview__avatar">{getInitials(profile.full_name)}</span>
-            )}
-            <span className="min-w-0">
-              <strong className="block truncate text-lg">{profile.full_name}</strong>
-              <span className="text-muted block truncate text-sm">{email}</span>
-            </span>
-            <span className="profile-overview__status">
-              <Icon className="size-3.5" name="check" /> Conta ativa
-            </span>
-          </section>
-
-          <section className="panel-card" id="dados">
-            <div className="section-heading mb-4">
-              <span className="section-heading__icon bg-brand-soft text-brand-strong">
-                <Icon name="user" />
-              </span>
-              <div>
-                <h2>Dados do perfil</h2>
-                <p>Identificação e localização usadas em todo o sistema.</p>
-              </div>
-            </div>
-            <AvatarForm hasAvatar={Boolean(avatar?.signedUrl)} />
-            <ProfileForm email={email} profile={profile} />
-          </section>
-
-          <AlertPreferences offsets={settings?.default_alert_offsets ?? fallbackAlertOffsets} />
-
-          <ChangePasswordForm />
-
-          <SupportContactPanel />
-
-          <MotionSettings />
-
-          <div id="privacidade">
-            <LifecycleRequestPanel requests={requests} />
-          </div>
+          <ProfileSections
+            sections={[
+              {
+                content: (
+                  <section className="panel-card">
+                    <div className="section-heading mb-4">
+                      <span className="section-heading__icon bg-brand-soft text-brand-strong">
+                        <Icon name="user" />
+                      </span>
+                      <div>
+                        <h2>Dados do perfil</h2>
+                        <p>Identificação e localização usadas em todo o sistema.</p>
+                      </div>
+                    </div>
+                    <div className="profile-overview">
+                      {avatar?.signedUrl ? (
+                        // URL assinada e curta: o otimizador de imagens não a cacheia (ADR-0003).
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          alt="Sua foto de perfil"
+                          className="profile-overview__avatar profile-overview__avatar--photo"
+                          src={avatar.signedUrl}
+                        />
+                      ) : (
+                        <span className="profile-overview__avatar">
+                          {getInitials(profile.full_name)}
+                        </span>
+                      )}
+                      <span className="min-w-0">
+                        <strong className="block truncate text-lg">{profile.full_name}</strong>
+                        <span className="text-muted block truncate text-sm">{email}</span>
+                      </span>
+                      <AvatarForm hasAvatar={Boolean(avatar?.signedUrl)} />
+                    </div>
+                    <ProfileForm email={email} profile={profile} />
+                  </section>
+                ),
+                id: "dados",
+              },
+              {
+                content: (
+                  <AlertPreferences
+                    offsets={settings?.default_alert_offsets ?? fallbackAlertOffsets}
+                  />
+                ),
+                id: "alertas",
+              },
+              { content: <ChangePasswordForm />, id: "seguranca" },
+              { content: <SupportContactPanel />, id: "suporte" },
+              { content: <MotionSettings />, id: "experiencia" },
+              { content: <LifecycleRequestPanel requests={requests} />, id: "privacidade" },
+            ]}
+          />
         </div>
       </div>
     </AccountShell>

@@ -19,11 +19,11 @@ export function ChangePasswordForm() {
     <section className="panel-card" id="seguranca">
       <div className="section-heading mb-4">
         <span className="section-heading__icon bg-brand-soft text-brand-strong">
-          <Icon name="check" />
+          <Icon name="shield" />
         </span>
         <div>
           <h2>Alterar senha</h2>
-          <p>Confirme a senha atual e defina uma nova com pelo menos 8 caracteres.</p>
+          <p>Confirme a senha atual e escolha a nova.</p>
         </div>
       </div>
 
