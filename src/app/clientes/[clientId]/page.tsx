@@ -28,6 +28,7 @@ import {
 import { type BillingFrequency } from "@/features/mvp/recurrence";
 import { ownRevenue } from "@/features/mvp/schemas";
 import { preloadAttentionItems } from "@/features/alerts/attention";
+import { getInitials } from "@/lib/profile/initials";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
@@ -380,8 +381,141 @@ export default async function ClientDetailsPage({
           ? "resumo"
           : undefined);
 
+  // Painel do resumo: o que entra a seguir, o que está rodando e o que aconteceu por último.
+  const dayDiff = (date: string) =>
+    Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+  const nextCharge =
+    visiblePendingCharges.find((charge) => charge.due_date !== null) ??
+    visiblePendingCharges[0] ??
+    null;
+  const nextChargeDays = nextCharge?.due_date ? dayDiff(nextCharge.due_date) : null;
+  const runningServices = visibleServices.filter((service) => service.status === "active");
+  const recentCharges = historyCharges.slice(0, 5);
+  const collectedShare = earned + pending > 0 ? Math.round((earned / (earned + pending)) * 100) : 0;
+  const chargeState = (charge: { due_date: string | null; status: string }) =>
+    charge.status === "paid"
+      ? { icon: "check-circle" as const, label: "Paga", tone: "paid" }
+      : charge.status === "cancelled"
+        ? { icon: "x" as const, label: "Cancelada", tone: "cancelled" }
+        : charge.due_date !== null && charge.due_date < today
+          ? { icon: "alert-circle" as const, label: "Vencida", tone: "overdue" }
+          : { icon: "calendar" as const, label: "Pendente", tone: "pending" };
+
+  const overviewCards = (
+    <div className="client-overview-grid">
+      <section aria-labelledby="proxima-cobranca" className="overview-card">
+        <h2 className="overview-card__title" id="proxima-cobranca">
+          <Icon className="size-4" name="calendar" /> Próxima cobrança
+        </h2>
+        {nextCharge ? (
+          <>
+            <p className="overview-card__value">
+              <Money value={Number(nextCharge.gross_total ?? 0)} />
+            </p>
+            <p className="overview-card__line">{nextCharge.description}</p>
+            {(() => {
+              const state = chargeState(nextCharge);
+              return (
+                <p className="overview-card__meta">
+                  <span className={`charge-status charge-status--${state.tone}`}>
+                    <Icon className="size-3.5" name={state.icon} /> {state.label}
+                  </span>
+                  {nextCharge.due_date ? (
+                    <span>
+                      {formatDatePtBr(nextCharge.due_date)}
+                      {nextChargeDays === null
+                        ? ""
+                        : nextChargeDays === 0
+                          ? " · hoje"
+                          : nextChargeDays > 0
+                            ? ` · em ${nextChargeDays} ${nextChargeDays === 1 ? "dia" : "dias"}`
+                            : ` · há ${-nextChargeDays} ${nextChargeDays === -1 ? "dia" : "dias"}`}
+                    </span>
+                  ) : (
+                    <span>Sem data prevista</span>
+                  )}
+                </p>
+              );
+            })()}
+          </>
+        ) : (
+          <p className="overview-card__empty">
+            <Icon className="size-4" name="check-circle" /> Nada a receber agora.
+          </p>
+        )}
+      </section>
+
+      <section aria-labelledby="servicos-rodando" className="overview-card">
+        <h2 className="overview-card__title" id="servicos-rodando">
+          <Icon className="size-4" name="briefcase" /> Serviços ativos
+          <span className="overview-card__count">{runningServices.length}</span>
+        </h2>
+        {runningServices.length ? (
+          <ul className="overview-list">
+            {runningServices.slice(0, 4).map((service) => (
+              <li key={service.id}>
+                <span className="overview-list__main">
+                  <strong>{service.name}</strong>
+                  <small>{serviceDuration(service.start_date, service.ended_at)}</small>
+                </span>
+                <span className="overview-list__side">
+                  {service.next_due_date
+                    ? `Vence ${formatDatePtBr(service.next_due_date)}`
+                    : "Sem próximo vencimento"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="overview-card__empty">
+            <Icon className="size-4" name="info" /> Nenhum serviço em andamento.
+          </p>
+        )}
+        {runningServices.length > 4 ? (
+          <Link className="overview-card__link" href={`/clientes/${client.id}?tab=servicos`}>
+            Ver os {runningServices.length} serviços
+          </Link>
+        ) : null}
+      </section>
+
+      <section aria-labelledby="atividade-recente" className="overview-card overview-card--wide">
+        <h2 className="overview-card__title" id="atividade-recente">
+          <Icon className="size-4" name="history" /> Histórico recente
+        </h2>
+        {recentCharges.length ? (
+          <ul className="overview-list">
+            {recentCharges.map((charge) => {
+              const state = chargeState(charge);
+              return (
+                <li key={charge.id}>
+                  <span className="overview-list__main">
+                    <strong>{charge.description}</strong>
+                    <small>
+                      {charge.due_date ? formatDatePtBr(charge.due_date) : "Sem data prevista"}
+                    </small>
+                  </span>
+                  <span className={`charge-status charge-status--${state.tone}`}>
+                    <Icon className="size-3.5" name={state.icon} /> {state.label}
+                  </span>
+                  <span className="overview-list__amount" data-financial-value="">
+                    <Money value={Number(charge.gross_total ?? 0)} />
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="overview-card__empty">
+            <Icon className="size-4" name="receipt" /> Nenhuma cobrança ainda.
+          </p>
+        )}
+      </section>
+    </div>
+  );
+
   const summaryTab = (
     <div className="grid gap-4">
+      {overviewCards}
       {client.notes || client.details ? (
         <section className="panel-card" id="observacoes">
           <div className="section-heading mb-3">
@@ -1135,7 +1269,28 @@ export default async function ClientDetailsPage({
 
       <section className="panel-card client-hero">
         <div className="client-hero__top">
-          <p className="text-muted text-sm">{statusInfo.description}</p>
+          <div className="client-hero__identity">
+            <span aria-hidden="true" className="client-hero__avatar">
+              {getInitials(client.name)}
+            </span>
+            <div className="min-w-0">
+              <p className="client-hero__status">{statusInfo.description}</p>
+              {client.phone || client.email ? (
+                <p className="client-hero__contacts">
+                  {client.phone ? (
+                    <a href={`tel:${client.phone.replace(/[^+\d]/g, "")}`}>
+                      <Icon className="size-4" name="phone" /> {client.phone}
+                    </a>
+                  ) : null}
+                  {client.email ? (
+                    <a href={`mailto:${client.email}`}>
+                      <Icon className="size-4" name="mail" /> {client.email}
+                    </a>
+                  ) : null}
+                </p>
+              ) : null}
+            </div>
+          </div>
           {archived ? (
             <span className={statusInfo.className}>
               <Icon className="size-3.5" name={statusInfo.icon} /> {statusInfo.label}
@@ -1144,44 +1299,49 @@ export default async function ClientDetailsPage({
             <ClientStatusSwitcher clientId={client.id} status={client.commercial_status} />
           )}
         </div>
-        <dl className="client-kpis client-kpis--hero">
-          <div className="client-kpi client-kpi--positive">
-            <dt>Já recebido</dt>
-            <dd>
+        <div className="client-money">
+          <div className="client-money__main">
+            <p className="client-money__label">Já recebido</p>
+            <p className="client-money__value">
               <Money value={earned} />
-            </dd>
+            </p>
+            <div
+              aria-label={`${collectedShare}% do total já recebido`}
+              className="client-money__bar"
+              role="img"
+            >
+              <span style={{ width: `${collectedShare}%` }} />
+            </div>
+            <p className="client-money__hint">
+              {collectedShare}% recebido · <Money value={pending} /> a receber
+            </p>
           </div>
-          <div className="client-kpi">
-            <dt>A receber</dt>
-            <dd>
-              <Money value={pending} />
-            </dd>
-          </div>
-          <div className={overdueAll.length ? "client-kpi client-kpi--danger" : "client-kpi"}>
-            <dt>Vencido{overdueAll.length ? ` · ${overdueAll.length}` : ""}</dt>
-            <dd>
-              <Money value={overdueTotal} />
-            </dd>
-          </div>
-          <div className="client-kpi">
-            <dt>Serviços ativos</dt>
-            <dd>{activeServiceCount}</dd>
-          </div>
-        </dl>
-        {client.phone || client.email ? (
-          <p className="client-hero__contacts">
-            {client.phone ? (
-              <a href={`tel:${client.phone.replace(/[^+\d]/g, "")}`}>
-                <Icon className="size-4" name="phone" /> {client.phone}
-              </a>
-            ) : null}
-            {client.email ? (
-              <a href={`mailto:${client.email}`}>
-                <Icon className="size-4" name="mail" /> {client.email}
-              </a>
-            ) : null}
-          </p>
-        ) : null}
+          <dl className="client-money__stats">
+            <div>
+              <dt>
+                <Icon className="size-4" name="wallet" /> A receber
+              </dt>
+              <dd>
+                <Money value={pending} />
+              </dd>
+            </div>
+            <div data-tone={overdueAll.length ? "danger" : undefined}>
+              <dt>
+                <Icon className="size-4" name={overdueAll.length ? "alert-circle" : "check"} />{" "}
+                {overdueAll.length ? `Vencido · ${overdueAll.length}` : "Nada vencido"}
+              </dt>
+              <dd>
+                <Money value={overdueTotal} />
+              </dd>
+            </div>
+            <div>
+              <dt>
+                <Icon className="size-4" name="briefcase" /> Serviços ativos
+              </dt>
+              <dd>{activeServiceCount}</dd>
+            </div>
+          </dl>
+        </div>
         {entities.length ? (
           <div className="entity-filter" id="empresas">
             <span className="entity-filter__label">
