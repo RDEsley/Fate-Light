@@ -5,6 +5,18 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.76.0] - 2026-12-19
+
+### Changed
+
+- Novo domínio no topo; o formulário abre só quando pedido.
+- Totais e situação dos domínios com ícone ao lado do texto.
+- "Tudo em dia" no painel com um broto animado, encostado no cabeçalho do bloco.
+
+### Fixed
+
+- Cortesia em aberto aparece como "A confirmar" no resumo da ficha do cliente.
+
 ## [0.75.0] - 2026-12-18
 
 ### Changed
