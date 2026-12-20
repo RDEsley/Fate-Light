@@ -5,6 +5,19 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.85.2] - 2026-12-19
+
+### Fixed
+
+- Campo de dinheiro aceita o teclado do celular, substitui o valor selecionado ou colado e lê
+  "1.500" como mil e quinhentos.
+- Paginação de Cobranças, Despesas, Clientes e Histórico não repete nem pula registros empatados.
+- Busca de despesas encontra as categorias padrão pelo nome.
+- Editar um domínio não apaga mais o vínculo com uma empresa arquivada.
+- Reajuste recorrente mantém o dia depois de um mês mais curto.
+- Importação avisa quando a frequência de um serviço não é aceita.
+- Tutorial, ficha do cliente e folha do relatório cabem na tela do celular.
+
 ## [0.85.1] - 2026-12-19
 
 ### Security
