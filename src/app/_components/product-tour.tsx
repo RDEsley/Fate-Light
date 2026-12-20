@@ -87,6 +87,11 @@ export function ProductTour() {
       return;
     }
     const rect = element.getBoundingClientRect();
+    // No celular o menu fica recolhido fora da tela: não há o que destacar, o passo é centralizado.
+    if (rect.right < 0 || rect.left >= window.innerWidth) {
+      setSpotlight(null);
+      return;
+    }
     setSpotlight({
       height: rect.height + padding * 2,
       left: rect.left - padding,

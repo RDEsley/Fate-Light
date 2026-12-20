@@ -149,7 +149,7 @@ export function ClientSummaryCard({
             <Money value={earned} />
           </Metric>
           <Metric
-            ariaLabel={`${countLabel(activeServices, "serviço ativo", "serviços ativos")}. Abrir serviços`}
+            ariaLabel={`Serviços: ${countLabel(activeServices, "ativo", "ativos")}. Abrir serviços`}
             href={`/clientes/${clientId}#servicos`}
             label="Serviços"
           >
@@ -179,7 +179,7 @@ export function ClientSummaryCard({
           <div className="client-card-signals" aria-label="Outros atalhos">
             {entityCount ? (
               <Link
-                aria-label={`${entityCount} empresa(s)/marca(s). Abrir empresas`}
+                aria-label={`${countLabel(entityCount, "empresa/marca", "empresas/marcas")}. Abrir empresas`}
                 className="client-card-signal"
                 href={`/clientes/${clientId}#empresas`}
                 title="Empresas ou marcas cadastradas neste cliente"

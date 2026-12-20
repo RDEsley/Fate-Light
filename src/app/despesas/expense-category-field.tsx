@@ -145,7 +145,7 @@ export function ExpenseCategoryField({
       <div className="client-combobox__control">
         <Icon className="text-muted size-4" name="tag" />
         <input
-          aria-controls={listId}
+          aria-controls={open ? listId : undefined}
           aria-describedby={feedback.error ? errorId : undefined}
           aria-invalid={feedback.error ? true : undefined}
           autoCapitalize="sentences"
@@ -185,7 +185,7 @@ export function ExpenseCategoryField({
           value={text}
         />
         <button
-          aria-controls={listId}
+          aria-controls={open ? listId : undefined}
           aria-expanded={open}
           aria-label="Lista de categorias"
           className="category-field__toggle"

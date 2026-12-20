@@ -231,9 +231,9 @@ export default async function StatementPage({
             <dd className="text-positive" data-financial-value>
               {formatCurrency(totals.incomeCents / 100)}
             </dd>
-            <small>
+            <dd className="statement-hero__count">
               {insights.incomeCount} {insights.incomeCount === 1 ? "recebimento" : "recebimentos"}
-            </small>
+            </dd>
           </div>
           <div>
             <dt>
@@ -242,9 +242,9 @@ export default async function StatementPage({
             <dd className="text-negative" data-financial-value>
               {formatCurrency(totals.expenseCents / 100)}
             </dd>
-            <small>
+            <dd className="statement-hero__count">
               {expenseCount} {expenseCount === 1 ? "pagamento" : "pagamentos"}
-            </small>
+            </dd>
           </div>
         </dl>
       </section>

@@ -263,6 +263,42 @@ test.describe("modo visitante", () => {
       .toBe(true);
   });
 
+  test("a ficha do cliente e a folha do relatório cabem na largura do celular", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 900, width: 360 });
+    const open = async (list: string, prefix: string) => {
+      await page.goto(list);
+      const href = await page.locator(`a[href^="${prefix}0"]`).first().getAttribute("href");
+      return href!.match(/^\/[a-z]+\/[0-9a-f-]{36}/)![0];
+    };
+    const client = await open("/clientes", "/clientes/");
+    const report = await open("/relatorios", "/relatorios/");
+    for (const path of [client, `${report}/imprimir`]) {
+      await page.goto(path);
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+        .toBe(true);
+    }
+  });
+
+  test("o valor aceita teclado de celular e troca o que está selecionado", async ({ page }) => {
+    await page.goto("/despesas?action=new-expense");
+    const amount = page.locator('[data-field="amount"]').first();
+    await expect(amount).toBeVisible();
+    await amount.click();
+    // `insertText` dispara só o evento de entrada, como o teclado virtual do Android.
+    await expect(async () => {
+      await amount.press("Delete");
+      for (const digit of "1500") await page.keyboard.insertText(digit);
+      await expect(amount).toHaveValue(/^R\$\s15,00$/, { timeout: 1_000 });
+    }).toPass();
+
+    await amount.press("ControlOrMeta+a");
+    for (const digit of "2000") await amount.press(digit);
+    await expect(amount).toHaveValue(/^R\$\s20,00$/);
+  });
+
   test("barra envio, confirmação e ação direta, mas deixa buscar e filtrar", async ({ page }) => {
     await page.goto("/cobrancas");
     const charge = "Banner para campanha de inverno";

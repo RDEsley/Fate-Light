@@ -66,6 +66,24 @@ describe("ProductTour", () => {
     expect(window.localStorage.getItem(tourCompleteStorageKey)).toBe("yes");
   });
 
+  it("centraliza o passo quando o item do menu está fora da tela, como no celular", async () => {
+    render(
+      <>
+        <a data-tour="nav-dashboard" href="/dashboard">
+          Visão geral
+        </a>
+        <ProductTour />
+      </>,
+    );
+    const target = screen.getByRole("link", { name: "Visão geral" });
+    target.getBoundingClientRect = () => new DOMRect(-280, 160, 240, 40);
+
+    expect(await screen.findByRole("dialog")).toHaveAttribute("data-centered", "true");
+    await new Promise((resolve) => window.requestAnimationFrame(resolve));
+    expect(document.querySelector(".tour__spotlight")).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toHaveAttribute("data-centered", "true");
+  });
+
   it("não reabre depois de concluído", async () => {
     window.localStorage.setItem(tourCompleteStorageKey, "yes");
     render(<ProductTour />);

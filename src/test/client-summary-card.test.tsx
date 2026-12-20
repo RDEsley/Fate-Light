@@ -43,7 +43,7 @@ describe("ClientSummaryCard", () => {
     expect(stretch).toHaveAttribute("href", `/clientes/${clientId}`);
     expect(stretch).toHaveAttribute("aria-label", "Abrir cliente Padaria do João");
 
-    expect(screen.getByRole("link", { name: /2 serviço/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Serviços: 2 ativos/i })).toHaveAttribute(
       "href",
       `/clientes/${clientId}#servicos`,
     );

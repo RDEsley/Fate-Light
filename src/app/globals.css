@@ -2611,6 +2611,7 @@ summary::-webkit-details-marker {
 .client-hero {
   display: grid;
   gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .client-hero__top {
@@ -6148,10 +6149,11 @@ a.stat-strip__item[aria-current="true"] {
   animation: modal-panel-enter 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* Centralizado por margem: a animação de entrada usa `transform` e anularia um translate. */
 .tour__card[data-centered="true"] {
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  inset: 0;
+  height: fit-content;
+  margin: auto;
 }
 
 .tour__icon {
@@ -10202,6 +10204,7 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
   display: grid;
   justify-items: center;
   gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr);
   min-height: 100vh;
   background: var(--canvas);
   padding: 1.25rem var(--frame-gutter) 3rem;
@@ -10222,6 +10225,7 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
 .report-sheet {
   display: grid;
   gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr);
   width: min(100%, 210mm);
 }
 
@@ -10791,9 +10795,11 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
   white-space: nowrap;
 }
 
-.statement-hero__flows small {
+.statement-hero__flows .statement-hero__count {
+  margin-top: 0;
   color: var(--muted);
   font-size: 0.72rem;
+  font-weight: 400;
 }
 
 .statement-aside-grid {
