@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { MoneyField } from "@/components/ui/money-field";
@@ -36,6 +36,15 @@ describe("money helpers", () => {
     expect(parseMoneyInputToCents("1.234,56")).toBe(123456);
     expect(parseMoneyInputToCents("R$ 1.234,56")).toBe(123456);
     expect(parseMoneyInputToCents("")).toBeNull();
+    // Grupos de três são milhar, como na importação: "1.500" não é um real e cinquenta.
+    expect(parseMoneyInputToCents("1.500")).toBe(150000);
+    expect(parseMoneyInputToCents("R$ 1.234.567")).toBe(123456700);
+    expect(parseMoneyInputToCents("12.34")).toBe(1234);
+  });
+
+  it("mantém o sinal de valores negativos menores que um real", () => {
+    expect(centsToCanonical(-50)).toBe("-0.50");
+    expect(centsToCanonical(-1234)).toBe("-12.34");
   });
 
   it("reidrata valor persistido", () => {
@@ -96,5 +105,54 @@ describe("MoneyField", () => {
     await user.paste("R$ 1.234,56");
     expect(visible).toHaveValue("R$\u00a01.234,56");
     expect(document.querySelector('input[name="amount"]')).toHaveValue("1234.56");
+  });
+
+  it("digita e apaga pelo teclado de celular, que não informa a tecla", () => {
+    render(<MoneyField label="Valor" name="amount" />);
+    const visible = screen.getByRole<HTMLInputElement>("textbox", { name: "Valor" });
+    const hidden = document.querySelector('input[name="amount"]');
+    const edit = (value: string, inputType: string, data: string | null) =>
+      fireEvent.input(visible, { data, inputType, target: { value } });
+
+    for (const digit of "1500") edit(`${visible.value}${digit}`, "insertText", digit);
+    expect(hidden).toHaveValue("15.00");
+
+    edit(visible.value.slice(0, -1), "deleteContentBackward", null);
+    expect(hidden).toHaveValue("1.50");
+    for (let press = 0; press < 3; press += 1) {
+      edit(visible.value.slice(0, -1), "deleteContentBackward", null);
+    }
+    expect(visible).toHaveValue("");
+
+    // Sugestão da área de transferência do teclado chega como um texto só.
+    edit("1.234,56", "insertText", "1.234,56");
+    expect(hidden).toHaveValue("1234.56");
+  });
+
+  it("digitar com o valor selecionado substitui em vez de somar dígitos", async () => {
+    const user = userEvent.setup();
+    render(<MoneyField defaultValue="1500.00" label="Valor" name="amount" />);
+    const visible = screen.getByRole<HTMLInputElement>("textbox", { name: "Valor" });
+    const hidden = document.querySelector('input[name="amount"]');
+
+    await user.tripleClick(visible);
+    await user.keyboard("2000");
+    expect(hidden).toHaveValue("20.00");
+
+    await user.tripleClick(visible);
+    await user.keyboard("{Backspace}");
+    expect(hidden).toHaveValue("");
+  });
+
+  it("colar troca o valor atual em vez de juntar os dois", async () => {
+    const user = userEvent.setup();
+    render(<MoneyField defaultValue="10.00" label="Valor" name="amount" />);
+    const hidden = document.querySelector('input[name="amount"]');
+    await user.click(screen.getByRole("textbox", { name: "Valor" }));
+
+    await user.paste("1.500,00");
+    expect(hidden).toHaveValue("1500.00");
+    await user.paste("sem número");
+    expect(hidden).toHaveValue("1500.00");
   });
 });

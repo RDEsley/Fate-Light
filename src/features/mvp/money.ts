@@ -44,6 +44,11 @@ export function parseMoneyInputToCents(raw: string): number | null {
 
   // Remove símbolo e espaços; mantém o último separador como decimal.
   const withoutCurrency = cleaned.replace(/R\$\s?/gi, "").replace(/\s/g, "");
+  // "1.500" é mil e quinhentos: dinheiro tem duas casas, então grupos de três são milhar. A
+  // importação de planilha lê do mesmo jeito.
+  if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(withoutCurrency)) {
+    return digitsToCents(`${digitsOnly(withoutCurrency)}00`);
+  }
   const lastComma = withoutCurrency.lastIndexOf(",");
   const lastDot = withoutCurrency.lastIndexOf(".");
   const decimalIndex = Math.max(lastComma, lastDot);
@@ -57,11 +62,10 @@ export function parseMoneyInputToCents(raw: string): number | null {
 
 export function centsToCanonical(cents: number | null): string {
   if (cents === null) return "";
-  const whole = Math.trunc(cents / 100);
-  const fraction = Math.abs(cents % 100)
-    .toString()
-    .padStart(2, "0");
-  return `${whole}.${fraction}`;
+  // O sinal sai à parte: entre -0,99 e -0,01 a parte inteira é zero e não o carregaria.
+  const absolute = Math.abs(cents);
+  const fraction = String(absolute % 100).padStart(2, "0");
+  return `${cents < 0 ? "-" : ""}${Math.trunc(absolute / 100)}.${fraction}`;
 }
 
 export function centsToDisplay(cents: number | null, { currency = true } = {}): string {
@@ -94,6 +98,16 @@ export function appendDigit(cents: number | null, digit: string): number | null 
   if (!/^\d$/.test(digit)) return cents;
   const current = cents === null ? "" : String(cents);
   return digitsToCents(`${current}${digit}`);
+}
+
+/**
+ * Valor depois de uma edição feita no próprio texto do campo: teclado de celular (que não informa
+ * a tecla) ou digitação sobre um trecho selecionado. Cada dígito desloca os centavos, como na
+ * digitação tecla a tecla; apagar até não sobrar valor esvazia o campo.
+ */
+export function editedTextToCents(text: string, deleting: boolean): number | null {
+  const cents = digitsToCents(digitsOnly(text));
+  return deleting && cents === 0 ? null : cents;
 }
 
 export function removeLastDigit(cents: number | null): number | null {

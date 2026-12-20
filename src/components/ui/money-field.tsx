@@ -6,6 +6,7 @@ import {
   appendDigit,
   centsToCanonical,
   centsToDisplay,
+  editedTextToCents,
   parseMoneyInputToCents,
   persistedToCents,
   removeLastDigit,
@@ -77,12 +78,24 @@ export function MoneyField({
         id={inputId}
         inputMode="numeric"
         onChange={(event) => {
-          // onChange cobre colagem e autofill; digitação letra-a-letra é filtrada em keyDown.
-          setValue(parseMoneyInputToCents(event.target.value));
+          // Teclado de celular não informa a tecla em keyDown: a digitação chega aqui já dentro do
+          // texto formatado ("R$ 0,01" + "2"), que lido como valor pronto descartaria o dígito.
+          const { data, inputType = "" } = event.nativeEvent as InputEvent;
+          if (inputType.startsWith("delete")) {
+            setValue(editedTextToCents(event.target.value, true));
+          } else if (inputType.startsWith("insert") && data && data.length === 1) {
+            setValue(editedTextToCents(event.target.value, false));
+          } else {
+            // Preenchimento automático e sugestão do teclado trazem o valor inteiro.
+            setValue(parseMoneyInputToCents(data || event.target.value));
+          }
         }}
         onKeyDown={(event) => {
           if (event.ctrlKey || event.metaKey || event.altKey) return;
           const { key } = event;
+          const { selectionEnd, selectionStart } = event.currentTarget;
+          // Com texto selecionado, digitar ou apagar age sobre a seleção, no onChange.
+          if (selectionStart !== selectionEnd && (key === "Backspace" || /^\d$/.test(key))) return;
           if (key === "Backspace") {
             event.preventDefault();
             setValue(removeLastDigit(cents));
@@ -100,6 +113,12 @@ export function MoneyField({
           }
           // Bloqueia letras e símbolos; setas/tab/enter seguem o padrão do browser.
           if (key.length === 1) event.preventDefault();
+        }}
+        onPaste={(event) => {
+          // O colado substitui o valor: somado ao texto atual, viraria outro número.
+          event.preventDefault();
+          const pasted = event.clipboardData.getData("text");
+          if (/\d/.test(pasted)) setValue(parseMoneyInputToCents(pasted));
         }}
         placeholder={placeholder}
         required={required && !optional}
