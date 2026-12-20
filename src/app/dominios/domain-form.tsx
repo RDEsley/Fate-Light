@@ -94,7 +94,16 @@ export function DomainForm({
       pushToast({ message: `Dados do registro preenchidos: ${found}. Confira antes de salvar.` });
     });
   };
-  const hasEntities = Boolean(clientId) && entities.some((entity) => entity.clientId === clientId);
+  // Empresa já arquivada não está na lista: oferecer o seletor apagaria o vínculo ao salvar. Sem o
+  // campo, o servidor mantém a empresa atual.
+  const keepsArchivedEntity =
+    Boolean(domain?.clientEntityId) &&
+    clientId === domain?.clientId &&
+    !entities.some((entity) => entity.id === domain?.clientEntityId);
+  const hasEntities =
+    !keepsArchivedEntity &&
+    Boolean(clientId) &&
+    entities.some((entity) => entity.clientId === clientId);
 
   const applyClient = (client: ClientOption | null) => {
     setClientId(client?.id ?? "");
@@ -176,12 +185,14 @@ export function DomainForm({
           required
           value={responsibility}
         />
-        <EntitySelect
-          className="sm:col-span-2 lg:col-span-4"
-          clientId={clientId || null}
-          defaultValue={sent.text("clientEntityId", domain?.clientEntityId ?? "")}
-          entities={entities}
-        />
+        {keepsArchivedEntity ? null : (
+          <EntitySelect
+            className="sm:col-span-2 lg:col-span-4"
+            clientId={clientId || null}
+            defaultValue={sent.text("clientEntityId", domain?.clientEntityId ?? "")}
+            entities={entities}
+          />
+        )}
       </div>
 
       <FormMore

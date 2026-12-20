@@ -44,6 +44,7 @@ import {
   restoreServiceCycle,
   restoreSingleServiceCharges,
   setClientServiceState,
+  updateDomain,
 } from "@/app/_actions/mvp";
 import { initialActionState } from "@/lib/forms/action-state";
 
@@ -96,6 +97,31 @@ describe("operational lifecycle actions", () => {
     });
     // A situação não é mais gravada direto na tabela: a retomada precisa repor o ciclo junto.
     expect(lifecycleMocks.chain.update).not.toHaveBeenCalled();
+  });
+
+  it("editar o domínio mantém a empresa arquivada quando o formulário não a oferece", async () => {
+    const formData = new FormData();
+    formData.set("id", recordId);
+    formData.set("clientId", clientId);
+    formData.set("cost", "");
+    formData.set("domain", "exemplo.com.br");
+    formData.set("expiresOn", "2027-05-10");
+    formData.set("notes", "");
+    formData.set("paymentResponsibility", "Empresa");
+    formData.set("registrar", "");
+
+    await expect(updateDomain(initialActionState, formData)).rejects.toThrow(
+      "status=domain-updated",
+    );
+    expect(lifecycleMocks.chain.update.mock.calls[0][0]).not.toHaveProperty("client_entity_id");
+    expect(lifecycleMocks.chain.eq).toHaveBeenCalledWith("client_id", clientId);
+
+    // Com o campo na tela, "Geral" continua tirando o vínculo.
+    formData.set("clientEntityId", "");
+    await expect(updateDomain(initialActionState, formData)).rejects.toThrow(
+      "status=domain-updated",
+    );
+    expect(lifecycleMocks.chain.update.mock.calls[1][0]).toMatchObject({ client_entity_id: null });
   });
 
   it("recusa serviço de outro cliente ou que o banco não encontrou", async () => {

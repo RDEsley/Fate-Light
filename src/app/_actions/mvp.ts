@@ -1215,11 +1215,13 @@ export async function updateDomain(_state: ActionState, formData: FormData): Pro
       clientEntityId: foreignEntityMessage,
     });
   }
-  const { data, error } = await supabase
+  // Sem o campo, a empresa atual (já arquivada) fica como está; vale só para o mesmo cliente.
+  const keepsEntity = !formData.has("clientEntityId") && clientId !== null;
+  let request = supabase
     .from("domains")
     .update({
       auto_renew: values.data.autoRenew,
-      client_entity_id: entity.id,
+      ...(keepsEntity ? {} : { client_entity_id: entity.id }),
       client_id: clientId,
       cost: values.data.cost === "" ? null : values.data.cost,
       domain: values.data.domain,
@@ -1229,9 +1231,9 @@ export async function updateDomain(_state: ActionState, formData: FormData): Pro
       registrar: optional(values.data.registrar),
     })
     .eq("id", id.data)
-    .eq("workspace_id", workspaceId)
-    .select("id")
-    .single();
+    .eq("workspace_id", workspaceId);
+  if (keepsEntity) request = request.eq("client_id", clientId);
+  const { data, error } = await request.select("id").single();
   if (error || !data) return rejectSubmission(formData, databaseErrorMessage(error));
   revalidatePath("/dominios");
   revalidatePath("/dashboard");

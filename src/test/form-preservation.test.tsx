@@ -133,3 +133,28 @@ describe("leitura dos valores devolvidos", () => {
     expect(submittedValues(initialActionState).checkbox("ausente", true)).toBe(true);
   });
 });
+
+describe("domínio de empresa arquivada", () => {
+  const field = () => document.querySelector('[name="clientEntityId"]');
+
+  it("não envia o campo quando a empresa atual saiu da lista", () => {
+    const entities = [
+      { clientId: savedDomain.clientId!, id: "outra", name: "Outra marca", typeLabel: "Marca" },
+    ];
+    const show = (clientEntityId: string) =>
+      render(
+        <DomainForm
+          action={alwaysRejects}
+          clients={clients}
+          domain={{ ...savedDomain, clientEntityId }}
+          entities={entities}
+        />,
+      );
+    const { unmount } = show("arquivada");
+    expect(field()).toBeNull();
+    unmount();
+
+    show("outra");
+    expect(field()).toHaveValue("outra");
+  });
+});
