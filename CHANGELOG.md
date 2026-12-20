@@ -5,6 +5,22 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.85.3] - 2026-12-19
+
+### Fixed
+
+- O menu de exportar abre inteiro dentro da tela do celular.
+- A lista e a ficha de clientes não passam mais da largura da tela em aparelhos estreitos.
+- Os campos usam letra de 16px no celular, e o iOS deixa de aproximar a tela ao tocar neles.
+- Confirmar e voltar ficam sempre visíveis nas janelas de receber e pagar.
+- Termos e Privacidade mostram títulos e listas em vez das marcas do Markdown.
+
+### Changed
+
+- No celular, botões do topo e filtros preenchem a linha, nomes longos usam até duas linhas e os
+  números da ficha e dos relatórios ficam em duas colunas.
+- Áreas de toque maiores em links, filtros e ícones de ajuda.
+
 ## [0.85.2] - 2026-12-19
 
 ### Fixed
