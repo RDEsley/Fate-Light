@@ -27,6 +27,27 @@ describe("spreadsheet import normalization", () => {
     expect(result.payload.domains[0].domain).toBe("acme.example");
   });
 
+  it("avisa quando a frequência do serviço não é aceita, em vez de virar única calada", () => {
+    const row = (billing: string) =>
+      normalizeWorkbook(
+        parseCsv(
+          [
+            "Tipo;Cliente;Serviço;Receita própria;Tipo de cobrança;Data inicial",
+            `serviço;Acme;Gestão;500,00;${billing};01/08/2026`,
+          ].join("\r\n"),
+        ),
+      );
+
+    const annual = row("Anual");
+    expect(annual.payload.services[0].billingType).toBe("single");
+    expect(annual.issues).toContainEqual(
+      expect.objectContaining({ field: "Tipo de cobrança", level: "warning", row: 2 }),
+    );
+    for (const known of ["", "única", "mensal"]) {
+      expect(row(known).issues.some(({ field }) => field === "Tipo de cobrança")).toBe(false);
+    }
+  });
+
   it("oferece um modelo que o próprio importador aceita sem erros", async () => {
     const response = downloadTemplate();
     expect(response.headers.get("Content-Disposition")).toContain(

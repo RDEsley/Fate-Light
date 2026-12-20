@@ -202,6 +202,34 @@ function statusValue(input: unknown, kind: "client" | "financial") {
   return "pending";
 }
 
+const monthlyBillingWords = ["mensal", "monthly", "recorrente"];
+const singleBillingWords = ["", "single", "unica", "unico", "uma unica vez", "avulsa", "avulso"];
+
+/**
+ * A planilha só cria serviço mensal ou de cobrança única. Outra frequência ("Anual") entrava como
+ * única sem dizer nada, e o serviço deixava de cobrar os ciclos seguintes.
+ */
+function billingTypeValue(
+  issues: ImportIssue[],
+  sheet: string,
+  sourceRow: number,
+  input: unknown,
+): ImportPayload["services"][number]["billingType"] {
+  const normalized = key(input);
+  if (monthlyBillingWords.includes(normalized)) return "monthly";
+  if (!singleBillingWords.includes(normalized)) {
+    issue(
+      issues,
+      sheet,
+      sourceRow,
+      `Tipo de cobrança "${text(input)}" não é aceito na planilha: importado como cobrança única. Ajuste a frequência na ficha do cliente.`,
+      "Tipo de cobrança",
+      "warning",
+    );
+  }
+  return "single";
+}
+
 const pendingStatusWords = ["", "pending", "pendente", "aberto", "aberta", "em aberto", "a pagar"];
 
 /**
@@ -429,11 +457,12 @@ function parseCanonicalSheet(
       }
       payload.services.push({
         additionalFee,
-        billingType: ["mensal", "monthly", "recorrente"].includes(
-          key(value(row, headers, ["Tipo de cobrança", "Tipo de cobranca", "Billing Type"])),
-        )
-          ? "monthly"
-          : "single",
+        billingType: billingTypeValue(
+          issues,
+          sheet.sheet,
+          sourceRow,
+          value(row, headers, ["Tipo de cobrança", "Tipo de cobranca", "Billing Type"]),
+        ),
         clientName,
         clientEntityName,
         companyRevenue,
