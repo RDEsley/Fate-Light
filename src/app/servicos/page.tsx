@@ -77,7 +77,7 @@ export default async function ServicesPage({
       title="Catálogo de serviços"
     >
       <MvpStatusMessage status={parameters.status} />
-      <form className="panel-card mb-4 grid gap-3 p-3! sm:grid-cols-[1fr_auto]" method="get">
+      <form className="panel-card mb-4 grid grid-cols-[minmax(0,1fr)_auto] gap-3 p-3!" method="get">
         <label className="relative">
           <span className="sr-only">Buscar serviços</span>
           <Icon
@@ -95,7 +95,7 @@ export default async function ServicesPage({
         <button className="button button--primary" type="submit">
           Filtrar
         </button>
-        <nav aria-label="Filtrar serviços" className="client-filter-pills sm:col-span-2">
+        <nav aria-label="Filtrar serviços" className="client-filter-pills col-span-2">
           {stateFilters.map(([value, label]) => {
             const next = new URLSearchParams();
             if (query) next.set("q", query);

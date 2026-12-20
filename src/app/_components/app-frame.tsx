@@ -450,7 +450,7 @@ export function AppFrame({
                               <Icon className="size-4" name="alert" />
                             </span>
                             <span className="min-w-0">
-                              <strong className="block truncate text-sm">{item.title}</strong>
+                              <strong className="line-clamp-2 text-sm">{item.title}</strong>
                               <small className="text-muted mt-1 block truncate">{item.meta}</small>
                             </span>
                           </Link>
@@ -596,7 +596,7 @@ export function AppFrame({
                 {description}
               </p>
             </div>
-            {actions ? <div className="max-w-full shrink-0">{actions}</div> : null}
+            {actions ? <div className="page-actions max-w-full shrink-0">{actions}</div> : null}
           </div>
           <div data-animate="enter">{children}</div>
         </section>
@@ -608,7 +608,7 @@ export function AppFrame({
       >
         {navigation.slice(0, 4).map((item) => (
           <Link
-            className={`${pathname.startsWith(item.href) ? "bg-brand-soft text-brand-strong" : "text-muted"} flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[0.63rem] font-bold`}
+            className={`${pathname.startsWith(item.href) ? "bg-brand-soft text-brand-strong" : "text-muted"} flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[0.7rem] font-bold tracking-tight whitespace-nowrap`}
             href={item.href}
             key={item.href}
           >
@@ -616,7 +616,7 @@ export function AppFrame({
           </Link>
         ))}
         <button
-          className="text-muted flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[0.63rem] font-bold"
+          className="text-muted flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[0.7rem] font-bold tracking-tight whitespace-nowrap"
           onClick={() => setMobileOpen(true)}
           type="button"
         >

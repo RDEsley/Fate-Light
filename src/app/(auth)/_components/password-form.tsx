@@ -94,7 +94,7 @@ export function PasswordForm({
             label="Senha"
             labelAction={
               <Link
-                className="text-brand-strong text-xs font-semibold hover:underline"
+                className="text-brand-strong -my-2 inline-flex min-h-9 items-center text-xs font-semibold hover:underline"
                 href="/esqueci-senha"
               >
                 Esqueci minha senha

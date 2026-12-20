@@ -252,7 +252,7 @@ export default async function DomainsPage({
         />
       </nav>
 
-      <form className="panel-card mb-4 grid gap-3 p-3! sm:grid-cols-[1fr_auto]" method="get">
+      <form className="panel-card mb-4 grid grid-cols-[minmax(0,1fr)_auto] gap-3 p-3!" method="get">
         {pageSize !== defaultPageSize ? <input name="per" type="hidden" value={pageSize} /> : null}
         {/* Buscar não desfaz o filtro escolhido nem o cliente vindo da ficha. */}
         {state !== "all" ? <input name="state" type="hidden" value={state} /> : null}
@@ -274,7 +274,7 @@ export default async function DomainsPage({
         <button className="button button--primary" type="submit">
           Filtrar
         </button>
-        <div className="client-filter-pills sm:col-span-2">
+        <div className="client-filter-pills col-span-2">
           {domainStateFilters.map(([value, label]) => (
             <a
               aria-current={state === value ? "page" : undefined}

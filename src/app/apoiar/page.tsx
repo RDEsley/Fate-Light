@@ -33,7 +33,10 @@ export default async function SupportPage() {
       <div className="mx-auto max-w-xl">
         <div className="flex items-center justify-between gap-4">
           <BrandMark />
-          <Link className="text-brand-strong text-sm font-bold hover:underline" href={back.href}>
+          <Link
+            className="text-brand-strong flex min-h-11 items-center text-sm font-bold whitespace-nowrap hover:underline"
+            href={back.href}
+          >
             {back.label}
           </Link>
         </div>

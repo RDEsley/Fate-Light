@@ -234,8 +234,11 @@ export default async function ReportsPage({
       ) : null}
 
       <section aria-labelledby="report-list" className="mt-4">
-        <form className="panel-card mb-4 grid gap-3 p-3! sm:grid-cols-[1fr_auto]" method="get">
-          <h2 className="text-lg font-black sm:col-span-2" id="report-list">
+        <form
+          className="panel-card mb-4 grid grid-cols-[minmax(0,1fr)_auto] gap-3 p-3!"
+          method="get"
+        >
+          <h2 className="text-lg font-black col-span-2" id="report-list">
             Todos os relatórios
           </h2>
           {statusFilter ? <input name="situacao" type="hidden" value={statusFilter} /> : null}
@@ -255,7 +258,7 @@ export default async function ReportsPage({
           <button className="button button--primary" type="submit">
             Filtrar
           </button>
-          <div className="client-filter-pills sm:col-span-2">
+          <div className="client-filter-pills col-span-2">
             <a aria-current={statusFilter ? undefined : "page"} href={filterHref(null)}>
               Todos ({reportRows?.length ?? 0})
             </a>

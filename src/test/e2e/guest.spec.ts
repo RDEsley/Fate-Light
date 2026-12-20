@@ -263,6 +263,54 @@ test.describe("modo visitante", () => {
       .toBe(true);
   });
 
+  test("nenhuma página principal estoura a menor largura de celular", async ({ page }) => {
+    await page.setViewportSize({ height: 640, width: 320 });
+    await page.goto("/clientes");
+    const client = await page.locator('a[href^="/clientes/0"]').first().getAttribute("href");
+    const paths = [
+      "/dashboard",
+      "/clientes",
+      client!,
+      "/cobrancas",
+      "/despesas",
+      "/dominios",
+      "/alertas",
+      "/extrato",
+      "/relatorios",
+      "/servicos",
+    ];
+    for (const path of paths) {
+      await page.goto(path);
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth), { message: path })
+        .toBeLessThanOrEqual(320);
+    }
+  });
+
+  test("o menu de exportar abre inteiro dentro da tela do celular", async ({ page }) => {
+    await page.setViewportSize({ height: 740, width: 360 });
+    await page.goto("/cobrancas");
+    await page.getByRole("button", { name: "Exportar" }).click();
+    const box = await page.locator(".export-menu__list").boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(360);
+  });
+
+  test("os campos têm letra de 16px no celular para o iOS não aproximar a tela", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 740, width: 360 });
+    await page.goto("/clientes/novo");
+    const sizes = await page
+      .locator("#conteudo")
+      .locator(
+        'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea',
+      )
+      .evaluateAll((fields) => fields.map((field) => parseFloat(getComputedStyle(field).fontSize)));
+    expect(sizes.length).toBeGreaterThan(0);
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(16);
+  });
+
   test("a ficha do cliente e a folha do relatório cabem na largura do celular", async ({
     page,
   }) => {

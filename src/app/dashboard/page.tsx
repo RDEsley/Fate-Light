@@ -277,7 +277,7 @@ export default async function DashboardPage({
           {periods.map((option) => (
             <Link
               aria-current={period === option.value ? "page" : undefined}
-              className={`${period === option.value ? "border-line-strong text-foreground bg-white shadow-sm" : "text-muted hover:text-foreground"} rounded-lg border border-transparent px-3 py-2 text-center text-xs font-black`}
+              className={`${period === option.value ? "border-line-strong text-foreground bg-white shadow-sm" : "text-muted hover:text-foreground"} rounded-lg border border-transparent px-3 py-2 text-center text-xs font-black max-sm:last:col-span-2`}
               href={`/dashboard?period=${option.value}` as Route}
               key={option.value}
             >

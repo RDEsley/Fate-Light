@@ -264,7 +264,7 @@ summary::-webkit-details-marker {
   margin-top: 0.18rem;
   overflow: hidden;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -676,7 +676,7 @@ summary::-webkit-details-marker {
   background: var(--positive-soft);
   padding: 0.15rem 0.65rem;
   color: var(--positive);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -1112,7 +1112,7 @@ summary::-webkit-details-marker {
   gap: 0.15rem 0.4rem;
   margin-top: 0.9rem;
   padding-top: 0.9rem;
-  border-top: 1px dashed var(--line);
+  border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 0.8rem;
 }
@@ -1630,7 +1630,7 @@ summary::-webkit-details-marker {
 .date-calendar__weekday {
   padding-block: 0.3rem;
   color: var(--muted);
-  font-size: 0.62rem;
+  font-size: 0.7rem;
   font-weight: 800;
   text-align: center;
   text-transform: uppercase;
@@ -1716,7 +1716,7 @@ summary::-webkit-details-marker {
 
 .period-picker__summary small {
   color: var(--muted);
-  font-size: 0.62rem;
+  font-size: 0.7rem;
   font-weight: 800;
   text-transform: uppercase;
 }
@@ -1850,7 +1850,7 @@ summary::-webkit-details-marker {
 
 .client-combobox__option small {
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
 }
 
 /* Categoria da despesa (ADR-0034): opção com o "x" de remover ao lado, fora do botão. */
@@ -2329,7 +2329,7 @@ summary::-webkit-details-marker {
   vertical-align: -0.12em;
   margin-inline: 0.1rem;
   padding: 0.1rem 0.5rem;
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   gap: 0.22rem;
 }
 
@@ -2413,6 +2413,7 @@ summary::-webkit-details-marker {
 .client-card-contact a {
   display: flex;
   min-width: 0;
+  min-height: 1.5rem;
   align-items: center;
   color: var(--muted);
   font-size: 0.8rem;
@@ -2503,7 +2504,7 @@ summary::-webkit-details-marker {
 .client-notes__title {
   margin-bottom: 0.35rem;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -2771,6 +2772,7 @@ summary::-webkit-details-marker {
 /* Painel do resumo: próxima cobrança, serviços em andamento e histórico recente. */
 .client-overview-grid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 
@@ -2973,7 +2975,7 @@ main section[id] {
   background: var(--violet-soft);
   padding: 0.15rem 0.55rem;
   color: var(--violet);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 850;
   line-height: 1.5;
   white-space: nowrap;
@@ -3047,7 +3049,7 @@ main section[id] {
   background: #f0f3ef;
   padding-inline: 0.5rem;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 850;
 }
 
@@ -3241,7 +3243,7 @@ main section[id] {
 .settings-tabs__group {
   margin: 0.45rem 0.6rem 0.15rem;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 900;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -4244,7 +4246,7 @@ main section[id] {
 }
 
 .toggle-card__body {
-  border-top: 1px dashed color-mix(in srgb, var(--brand) 24%, var(--line));
+  border-top: 1px solid color-mix(in srgb, var(--brand) 24%, var(--line));
   padding: 0.85rem;
 }
 
@@ -4492,7 +4494,7 @@ summary.action-row__head {
 
 .client-kpi dt {
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -4540,7 +4542,7 @@ summary.action-row__head {
   display: inline-flex;
   align-items: center;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 800;
   gap: 0.4rem;
   letter-spacing: 0.06em;
@@ -4760,7 +4762,7 @@ summary.action-row__head {
   margin-top: -0.45rem;
   padding: 0 0.35rem;
   color: #667781;
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   line-height: 1;
 }
 
@@ -4853,6 +4855,7 @@ summary.action-row__head {
 }
 
 .whatsapp-guide summary {
+  padding-block: 0.4rem;
   cursor: pointer;
   color: var(--brand-strong);
   font-size: 0.85rem;
@@ -4961,7 +4964,7 @@ summary.action-row__head {
   width: fit-content;
   min-height: 2.5rem;
   align-items: center;
-  border: 1.5px dashed var(--line-strong);
+  border: 1.5px solid var(--line-strong);
   border-radius: var(--control-radius);
   padding: 0 0.9rem;
   color: var(--muted);
@@ -4996,7 +4999,7 @@ summary.action-row__head {
   background: #f3f5f1;
   padding: 0.45rem 0.85rem;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 800;
   gap: 0.4rem;
   letter-spacing: 0.07em;
@@ -5227,7 +5230,7 @@ summary.action-row__head {
 
 .record-row__panel {
   display: grid;
-  border-top: 1px dashed var(--line);
+  border-top: 1px solid var(--line);
   background: color-mix(in srgb, var(--canvas) 50%, var(--surface));
   padding: 0.9rem 0.85rem 1rem;
   gap: 0.9rem;
@@ -5281,7 +5284,7 @@ summary.action-row__head {
     background: #f6f8f4;
     padding: 0.5rem 1rem 0.5rem 1.15rem;
     color: var(--muted);
-    font-size: 0.66rem;
+    font-size: 0.7rem;
     font-weight: 800;
     gap: 0 1rem;
     grid-template-columns: var(--record-columns);
@@ -5517,7 +5520,7 @@ summary.action-row__head {
   .onboarding__next {
     display: block;
     margin-top: 2.25rem;
-    border-top: 1px dashed var(--line-strong);
+    border-top: 1px solid var(--line-strong);
     padding-top: 1.5rem;
   }
 }
@@ -5721,7 +5724,7 @@ summary.action-row__head {
   border-radius: 999px;
   background: #eef1ec;
   padding: 0.05rem 0.35rem;
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -5836,7 +5839,7 @@ summary.action-row__head {
 
 .date-shortcuts button {
   min-height: 1.75rem;
-  border: 1px dashed var(--line-strong);
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
   padding: 0 0.65rem;
   color: var(--muted);
@@ -5931,7 +5934,7 @@ summary.action-row__head {
 .stat-strip__item dt {
   overflow: hidden;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.05em;
   text-overflow: ellipsis;
@@ -5951,7 +5954,7 @@ summary.action-row__head {
 .stat-strip__note {
   display: block;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 700;
   text-align: right;
 }
@@ -6171,7 +6174,7 @@ a.stat-strip__item[aria-current="true"] {
 .tour__eyebrow {
   margin-top: 0.85rem;
   color: var(--brand-strong);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 900;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -6366,7 +6369,7 @@ a.stat-strip__item[aria-current="true"] {
   background: #f0f3ef;
   padding-inline: 0.55rem;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 850;
   text-decoration: none;
   transition:
@@ -6703,7 +6706,7 @@ a.stat-strip__item[aria-current="true"] {
 
 .attention-agenda__total small {
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -6795,7 +6798,7 @@ a.stat-strip__item[aria-current="true"] {
 
 .cash-forecast__balance {
   margin-top: 0.2rem;
-  border-top: 1px dashed var(--line);
+  border-top: 1px solid var(--line);
   padding-top: 0.45rem;
 }
 
@@ -8265,7 +8268,7 @@ html[data-mouse-motion="off"] .landing-water-cursor {
   background: var(--brand-soft);
   padding: 0.18rem 0.5rem;
   color: var(--brand-strong);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 800;
 }
 
@@ -8339,7 +8342,7 @@ html[data-mouse-motion="off"] .landing-water-cursor {
 }
 
 .assistant-approval__list li + li {
-  border-top: 1px dashed color-mix(in srgb, #d98a1f 35%, var(--line));
+  border-top: 1px solid color-mix(in srgb, #d98a1f 35%, var(--line));
 }
 
 .assistant-approval__who {
@@ -8611,7 +8614,7 @@ html[data-mouse-motion="off"] .landing-water-cursor {
   margin-top: 0.4rem;
   padding: 0 0.3rem;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
 }
 
 /* Avisos de tela cheia e histórico */
@@ -9416,7 +9419,7 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
   display: grid;
   gap: 0.25rem;
   align-content: center;
-  border: 1.5px dashed var(--line);
+  border: 1.5px solid var(--line);
   border-radius: 0.9rem;
   padding: 0.7rem 0.9rem;
   background: var(--surface-raised);
@@ -9465,7 +9468,7 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
   display: grid;
   gap: 0.3rem;
   margin: 0.35rem 0 0;
-  border-top: 1px dashed var(--line);
+  border-top: 1px solid var(--line);
   padding: 0.5rem 0 0;
   list-style: none;
   color: var(--foreground);
@@ -9669,7 +9672,7 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
 
 .report-chart__cost {
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -10586,7 +10589,7 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
 
 .client-card-metric dt {
   color: var(--muted);
-  font-size: 0.66rem;
+  font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -10857,7 +10860,7 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
   background: #eef1ec;
   padding: 0.05rem 0.45rem;
   color: var(--muted);
-  font-size: 0.66rem;
+  font-size: 0.7rem;
   font-weight: 800;
 }
 
@@ -11474,7 +11477,7 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
   display: flex;
   align-items: center;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 800;
   gap: 0.3rem;
 }
@@ -11821,4 +11824,200 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
 .import-history small {
   color: var(--muted);
   font-size: 0.75rem;
+}
+
+/* ---------- Celular ---------- */
+
+/* Texto de exemplo maior que o campo termina em reticências, não cortado no meio da letra. */
+input:placeholder-shown {
+  text-overflow: ellipsis;
+}
+
+/* O iOS aproxima a tela ao focar um campo com letra menor que 16px, e ela não volta sozinha.
+   O seletor do campo leva a especificidade junto e vence as classes dos componentes. */
+@media (max-width: 639px), (pointer: coarse) {
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
+    font-size: 1rem;
+  }
+}
+
+/* Cartão dentro de grade encolhe com a tela; o mínimo automático o empurrava para fora. */
+.panel-card,
+.overview-card {
+  min-width: 0;
+}
+
+/* E-mail e site longos quebram em vez de alargar a ficha. */
+.client-hero__identity > div {
+  min-width: 0;
+}
+
+.client-hero__contacts a {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.client-hero__contacts svg {
+  flex: none;
+}
+
+/* Área de toque maior sem mexer no desenho do ícone. */
+.field-hint__trigger {
+  position: relative;
+}
+
+.field-hint__trigger::before {
+  position: absolute;
+  border-radius: 50%;
+  content: "";
+  inset: -0.5rem;
+}
+
+@media (max-width: 639px), (pointer: coarse) {
+  .client-card-contact {
+    gap: 0;
+  }
+
+  .client-card-contact a,
+  .client-card-contact__more,
+  .client-hero__contacts a,
+  .client-detail-link {
+    min-height: 2.25rem;
+  }
+
+  .client-hero__contacts {
+    row-gap: 0;
+  }
+
+  .client-filter-pills a {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .client-filter-pills a,
+  .filter-pills button,
+  .statement-filter-link,
+  .client-card-signal,
+  .client-card-head .client-status,
+  .date-shortcuts button,
+  button.record-list__group {
+    min-height: 2.25rem;
+  }
+
+  .auth-shell__back,
+  .auth-shell__workspace-foot a {
+    display: inline-flex;
+    min-height: 2.25rem;
+    align-items: center;
+  }
+}
+
+@media (max-width: 639px) {
+  /* Ações do topo: cada linha fica preenchida, sem botão sobrando de um lado. */
+  .page-actions {
+    position: relative;
+    width: 100%;
+  }
+
+  .page-actions > div > *,
+  .page-toolbar__actions > * {
+    flex: 1 1 8.5rem;
+  }
+
+  .page-actions .button,
+  .page-toolbar__actions .button {
+    width: 100%;
+    padding-inline: 0.7rem;
+  }
+
+  /* Preso ao próprio botão, o menu saía pela esquerda da tela; aqui ele ocupa a linha. */
+  .page-actions .export-menu {
+    position: static;
+  }
+
+  .page-actions .export-menu__list {
+    left: 0;
+    width: auto;
+  }
+
+  /* Busca na linha inteira; período e "Filtrar" dividem a seguinte. */
+  .list-filters__top {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .list-filters__top:has(> .list-period-bar) > label {
+    grid-column: 1 / -1;
+  }
+
+  .client-hero__identity {
+    align-items: flex-start;
+  }
+
+  .client-hero__title,
+  .attention-agenda__text strong {
+    white-space: normal;
+  }
+
+  .client-money__stats,
+  .report-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .client-money__stats > :last-child:nth-child(odd),
+  .report-cards > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .report-card {
+    padding: 0.75rem;
+  }
+
+  .report-card__value {
+    font-size: 1.1rem;
+  }
+}
+
+/* Cabeçalhos estreitos ficam só com o nome; no menu lateral a assinatura quebra em duas linhas. */
+@media (max-width: 479px) {
+  .brand-mark__copy small {
+    display: none;
+  }
+
+  aside .brand-mark__copy small {
+    display: block;
+    white-space: normal;
+  }
+}
+
+/* A folha do relatório usa margem de papel; na tela do celular ela comia um terço da largura. */
+@media screen and (max-width: 639px) {
+  .report-page {
+    min-height: 0;
+    padding: 1.25rem 1rem;
+  }
+}
+
+/* O formulário da janela rola; confirmar e voltar continuam à vista. */
+.modal-panel__actions {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  background: var(--surface-raised);
+}
+
+/* O ícone do tipo puxava a linha de base e deixava o rótulo desalinhado. */
+.record-cell:has(.alert-kind) {
+  align-items: center;
+}
+
+/* Nome do registro em até duas linhas quando a lista está empilhada. */
+@container (max-width: 45.99rem) {
+  .record-row__toggle {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
 }

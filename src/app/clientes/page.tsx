@@ -211,7 +211,7 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
           <Icon className="size-4" name="plus" /> Novo cliente
         </Link>
       </div>
-      <form className="panel-card mb-5 grid gap-3 p-3! sm:grid-cols-[1fr_auto]" method="get">
+      <form className="panel-card mb-5 grid grid-cols-[minmax(0,1fr)_auto] gap-3 p-3!" method="get">
         {query.per !== defaultPageSize ? (
           <input name="per" type="hidden" value={query.per} />
         ) : null}
@@ -232,7 +232,7 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
           Filtrar
         </button>
         {query.view !== "all" ? <input name="view" type="hidden" value={query.view} /> : null}
-        <div className="client-filter-pills sm:col-span-2">
+        <div className="client-filter-pills col-span-2">
           {stateFilters.map(([value, label]) => (
             <Link
               aria-current={query.state === value ? "page" : undefined}
@@ -282,7 +282,7 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
           Não foi possível carregar os clientes.
         </p>
       ) : clients?.length ? (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2 xl:grid-cols-3">
           {clients.map((client) => {
             // Toda coluna de view chega anulável para o gerador de tipos; na prática
             // id e nome vêm de colunas NOT NULL da tabela base.

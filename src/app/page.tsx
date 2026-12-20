@@ -116,15 +116,24 @@ export default function Home() {
           </aside>
         </section>
 
-        <footer className="text-muted flex shrink-0 flex-wrap justify-center gap-4 border-t py-3 text-xs">
+        <footer className="text-muted flex shrink-0 flex-wrap items-center justify-center gap-x-4 border-t py-3 text-xs">
           <span>© 2026 Fate Eight Tech</span>
-          <Link className="hover:text-brand-strong hover:underline" href="/termos">
+          <Link
+            className="hover:text-brand-strong inline-flex min-h-9 items-center hover:underline"
+            href="/termos"
+          >
             Termos de Uso
           </Link>
-          <Link className="hover:text-brand-strong hover:underline" href="/privacidade">
+          <Link
+            className="hover:text-brand-strong inline-flex min-h-9 items-center hover:underline"
+            href="/privacidade"
+          >
             Política de Privacidade
           </Link>
-          <Link className="hover:text-brand-strong hover:underline" href="/apoiar">
+          <Link
+            className="hover:text-brand-strong inline-flex min-h-9 items-center hover:underline"
+            href="/apoiar"
+          >
             Apoiar o projeto
           </Link>
         </footer>
