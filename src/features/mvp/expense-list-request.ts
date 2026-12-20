@@ -1,6 +1,7 @@
 import type { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import type { ListPeriod } from "@/features/search/list-period";
 import { appendIdInFilter, textSearchParts } from "@/features/search/list-query";
+import { expenseCategories, foldExpenseCategory } from "@/features/mvp/expense-categories";
 import type { ExpenseScope } from "@/features/mvp/expense-scope";
 
 type WorkspaceContext = Awaited<ReturnType<typeof requireWorkspaceContext>>;
@@ -55,6 +56,12 @@ export function expenseSearchFilter(
 ) {
   if (!query) return null;
   const parts = textSearchParts(["description", "category", "notes", "reimbursed_by"], query);
+  // A categoria padrão é guardada como código ("hosting"); a busca é pelo nome que a tela mostra.
+  const typed = foldExpenseCategory(query.trim());
+  const codes = expenseCategories
+    .filter(([, label]) => foldExpenseCategory(label).includes(typed))
+    .map(([code]) => code);
+  if (typed && codes.length) parts.push(`category.in.(${codes.join(",")})`);
   appendIdInFilter(parts, "client_id", related.clientIds);
   appendIdInFilter(parts, "client_entity_id", related.entityIds);
   return parts.join(",");
@@ -78,7 +85,9 @@ export function expenseListRequest(
     .order(status === "paid" ? "paid_at" : "due_date", {
       ascending: status !== "paid",
       nullsFirst: false,
-    });
+    })
+    // Desempate para a paginação não repetir nem pular despesas do mesmo dia.
+    .order("id");
   if (status) request = request.eq("status", status);
   if (filters.scope !== "all") request = request.eq("expense_scope", filters.scope);
   if (filters.clientId) request = request.eq("client_id", filters.clientId);

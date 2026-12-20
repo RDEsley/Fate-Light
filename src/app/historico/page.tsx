@@ -86,6 +86,7 @@ export default async function HistoryPage({
     })
     .eq("workspace_id", context.workspaceId)
     .order("occurred_at", { ascending: false })
+    .order("id")
     .range(firstRow, firstRow + pageSize - 1);
   const related = await relatedRequest;
   if (query) {

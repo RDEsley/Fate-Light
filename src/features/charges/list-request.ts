@@ -87,7 +87,10 @@ export function chargeListRequest(
     .order(status === "pending" ? "due_date" : status === "paid" ? "paid_at" : "cancelled_at", {
       ascending: status === "pending",
       nullsFirst: false,
-    });
+    })
+    // Muitas cobranças vencem no mesmo dia: sem desempate, uma podia repetir numa página e
+    // outra não aparecer em nenhuma.
+    .order("id");
   if (filters.clientId) request = request.eq("client_id", filters.clientId);
   if (filters.entityId) request = request.eq("client_entity_id", filters.entityId);
   if (window === "overdue") request = request.lt("due_date", filters.today);

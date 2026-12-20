@@ -46,9 +46,7 @@ export async function loadChargesForExport(request: NextRequest) {
   };
   // `id` no fim da ordenação: as páginas de 1.000 não repetem nem pulam linhas.
   const load = (status: ChargeStatus, window: ChargeDueWindow | null = null) =>
-    fetchAllRows((from, to) =>
-      chargeListRequest(context, filters, status, window).order("id").range(from, to),
-    );
+    fetchAllRows((from, to) => chargeListRequest(context, filters, status, window).range(from, to));
 
   // "Todas" segue a ordem da tela: pendentes pelo vencimento, depois as resolvidas da mais
   // recente para a mais antiga.

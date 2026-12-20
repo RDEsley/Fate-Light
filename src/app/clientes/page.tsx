@@ -77,6 +77,7 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
     .order("lifetime_revenue", { ascending: false })
     .order("first_service_start", { nullsFirst: false })
     .order("name")
+    .order("id")
     .range(firstRow, firstRow + pageSize - 1);
   request = showingArchived
     ? request.not("archived_at", "is", null)

@@ -48,9 +48,7 @@ export async function loadExpensesForExport(request: NextRequest) {
   };
   // `id` no fim da ordenação: as páginas de 1.000 não repetem nem pulam linhas.
   const load = (status: "paid" | "pending" | null) =>
-    fetchAllRows((from, to) =>
-      expenseListRequest(context, filters, status).order("id").range(from, to),
-    );
+    fetchAllRows((from, to) => expenseListRequest(context, filters, status).range(from, to));
 
   // "Todas" sem janela segue a ordem da tela: a pagar pelo vencimento, depois as pagas da mais
   // recente para a mais antiga.
