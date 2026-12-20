@@ -143,6 +143,17 @@ describe("registrar o reajuste feito", () => {
     vi.useRealTimers();
   });
 
+  it("mantém o dia da revisão depois de passar por um mês mais curto", async () => {
+    vi.useFakeTimers({ now: new Date("2027-03-05T12:00:00Z"), toFake: ["Date"] });
+    const { updates } = context({ adjustment_interval_months: 1, adjustment_repeats: true });
+
+    await expect(completeServiceAdjustment(form("2027-01-31"))).rejects.toThrow(
+      /status=adjustment-advanced/,
+    );
+    expect(updates).toEqual([{ next_adjustment_date: "2027-03-31" }]);
+    vi.useRealTimers();
+  });
+
   it("no lembrete único, encerra o lembrete e limpa o novo valor", async () => {
     const { updates } = context({ adjustment_interval_months: 1, adjustment_repeats: false });
 

@@ -286,9 +286,11 @@ export async function editClientService(
 
 /** Próxima revisão de um reajuste recorrente: o primeiro intervalo que cai depois de hoje. */
 function nextAdjustmentAfter(dueOn: string, intervalMonths: number, today: string) {
-  let next = addBillingPeriod(dueOn, "monthly", intervalMonths);
-  while (next <= today) next = addBillingPeriod(next, "monthly", intervalMonths);
-  return next;
+  // Conta sempre a partir da data original: somar mês a mês faria 31/01 virar 28/02 e ficar no 28.
+  for (let step = 1; ; step += 1) {
+    const next = addBillingPeriod(dueOn, "monthly", intervalMonths * step);
+    if (next > today) return next;
+  }
 }
 
 /**
