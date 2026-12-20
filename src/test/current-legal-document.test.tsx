@@ -42,4 +42,26 @@ describe("CurrentLegalDocument", () => {
     expect(screen.getByRole("heading", { name: "Termos de Uso" })).toBeInTheDocument();
     expect(screen.getByText(/conteúdo jurídico publicado/i)).toBeInTheDocument();
   });
+
+  it("mostra títulos e listas em vez das marcas do Markdown", async () => {
+    query.maybeSingle.mockResolvedValue({
+      data: {
+        content_markdown:
+          "# Termos de Uso do Fate Light\n\n## 1. Contato\nEscreva para `contato@exemplo.com`:\n- dúvidas;\n- suporte.",
+        effective_at: "2026-08-28T00:00:00.000Z",
+        version: "2026.08",
+      },
+      error: null,
+    });
+    const { container } = render(await CurrentLegalDocument({ type: "terms_of_use" }));
+
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 2, name: "1. Contato" })).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "dúvidas;",
+      "suporte.",
+    ]);
+    expect(container.querySelector("code")).toHaveTextContent("contato@exemplo.com");
+    expect(container.textContent).not.toMatch(/[#`]/);
+  });
 });

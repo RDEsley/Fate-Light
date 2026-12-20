@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { BrandMark } from "@/components/brand-mark";
+import { LegalMarkdown } from "@/features/legal/legal-markdown";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export type LegalDocumentType = "privacy_policy" | "terms_of_use";
@@ -24,7 +25,10 @@ export async function CurrentLegalDocument({ type }: { type: LegalDocumentType }
       <div className="mx-auto max-w-3xl">
         <div className="flex items-center justify-between gap-4">
           <BrandMark />
-          <Link className="text-brand-strong text-sm font-bold hover:underline" href="/">
+          <Link
+            className="text-brand-strong flex min-h-11 items-center text-sm font-bold whitespace-nowrap hover:underline"
+            href="/"
+          >
             Voltar ao início
           </Link>
         </div>
@@ -42,9 +46,7 @@ export async function CurrentLegalDocument({ type }: { type: LegalDocumentType }
               .
             </p>
           ) : null}
-          <pre className="text-foreground mt-7 overflow-x-auto font-sans text-sm leading-7 whitespace-pre-wrap">
-            {data.content_markdown}
-          </pre>
+          <LegalMarkdown source={data.content_markdown} />
         </article>
       </div>
     </main>
