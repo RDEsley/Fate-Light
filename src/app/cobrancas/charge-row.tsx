@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import Link from "next/link";
 
 import { deleteOperationalRecord, deletePaidFinancialRecord } from "@/app/_actions/mvp";
@@ -307,6 +308,11 @@ export function ChargeRow({
             <Icon className="size-4" name="receipt" /> Ver em Cobranças
           </Link>
         )}
+        {charge.status === "paid" && gross > 0 ? (
+          <Link className="service-action" href={`/cobrancas/${charge.id}/recibo` as Route}>
+            <Icon className="size-4" name="file" /> Recibo
+          </Link>
+        ) : null}
         {charge.status === "pending" ? (
           <EditChargeButton
             charge={{
@@ -332,6 +338,7 @@ export function ChargeRow({
             chargeId={charge.id}
             description={charge.description}
             fromService={Boolean(charge.clientServiceId)}
+            returnTo={returnTo}
           />
         ) : null}
         {charge.status === "paid" ? (
@@ -342,7 +349,7 @@ export function ChargeRow({
             <ConfirmDialog
               className="service-action service-action--danger"
               confirmLabel="Excluir cobrança paga"
-              confirmation="A receita sai do dashboard e do histórico. Notas fiscais anexadas são removidas. Esta ação é irreversível."
+              confirmation="A receita sai da visão geral e do histórico. Notas fiscais anexadas são removidas. Esta ação é irreversível."
               holdSeconds={3}
               icon="trash"
               label="Excluir paga"
@@ -359,6 +366,7 @@ export function ChargeRow({
             />
             <input name="id" type="hidden" value={charge.id} />
             <input name="recordType" type="hidden" value="charge" />
+            <input name="returnTo" type="hidden" value={returnTo} />
             <ConfirmDialog
               choice={
                 installment

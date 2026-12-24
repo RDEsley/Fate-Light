@@ -4,12 +4,12 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 
 import { Icon } from "@/components/ui/icon";
+import { PrintButton } from "@/components/ui/print-button";
 import { periodLabel } from "@/features/reports/periods";
 import { loadReportPage } from "@/features/reports/report-page-data";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
 import { ReportSheet } from "../../_components/report-sheet";
-import { PrintButton } from "./print-button";
 
 export const metadata: Metadata = { robots: { index: false }, title: "Relatório para impressão" };
 

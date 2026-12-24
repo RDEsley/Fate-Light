@@ -216,6 +216,37 @@ test.describe("modo visitante", () => {
     ).toBe("PK");
   });
 
+  test("exporta o extrato com o período e o tipo escolhidos", async ({ page }) => {
+    await page.goto("/extrato?period=90d&type=in");
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Exportar" }).click();
+    await page.getByRole("menuitem", { name: /CSV/ }).click();
+    const download = await downloadPromise;
+    expect(download.url()).toMatch(/\/extrato\/exportar\.csv\?period=90d&type=in$/);
+    const lines = readFileSync(await download.path(), "utf8").split("\r\n");
+    expect(lines.length).toBeGreaterThan(1);
+    expect(lines.slice(1).every((line) => line.includes('"Entrada"'))).toBe(true);
+  });
+
+  test("abre o recibo de uma cobrança paga, sem violação de acessibilidade", async ({ page }) => {
+    await page.goto("/cobrancas?state=paid");
+    await page.locator(".record-row button[aria-expanded]").first().click();
+    await page.getByRole("link", { name: "Recibo" }).click();
+    await expect(page).toHaveURL(/\/cobrancas\/[0-9a-f-]{36}\/recibo$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Recibo de pagamento" }),
+    ).toBeVisible();
+    await expect(page.getByText("não substitui a nota fiscal")).toBeVisible();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+
+  test("lista sem resultado explica o motivo e limpa os filtros", async ({ page }) => {
+    await page.goto("/cobrancas?from=2020-01-01&to=2020-01-31");
+    await expect(page.getByText("Nenhuma cobrança com esses filtros")).toBeVisible();
+    await page.getByRole("link", { name: "Limpar filtros" }).click();
+    await expect(page).toHaveURL(/\/cobrancas$/);
+  });
+
   test("o valor dentro de um selo herda a cor do selo, visível ou escondido", async ({ page }) => {
     await page.goto("/clientes");
     // Um seletor genérico de "span" dentro dos selos já transformou o <Money> em outro selo,
@@ -257,7 +288,7 @@ test.describe("modo visitante", () => {
   test("as ações do topo de Alertas não estouram a largura do celular", async ({ page }) => {
     await page.setViewportSize({ height: 900, width: 360 });
     await page.goto("/alertas");
-    await expect(page.getByRole("link", { name: "Config. alertas" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Configurar alertas" })).toBeVisible();
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
       .toBe(true);
