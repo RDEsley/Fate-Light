@@ -5,6 +5,30 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+### Added
+
+- Recibo de cobrança paga, pronto para imprimir ou salvar em PDF.
+- Exportação do Extrato em Excel e CSV, com o período, o tipo e a busca da tela.
+- "Limpar filtros" nas listas que ficam sem resultado, com o motivo explicado.
+
+### Changed
+
+- "Novo cliente" fica no topo de Clientes, como nas outras telas.
+- Nomes, plurais, ícones e estados vazios seguem o mesmo padrão em todo o sistema.
+- O menu do celular destaca "Mais" quando a página aberta está dentro dele.
+
+### Fixed
+
+- Editar, cancelar, renovar ou excluir em Cobranças, Despesas e Domínios mantém os filtros e a página.
+- Valor com desconto exibido em Serviços arredonda os centavos como a cobrança gerada.
+- Entrar no sistema a partir de um link do Extrato volta para o Extrato.
+- O tutorial abre só na Visão geral e não cobre mais uma janela aberta.
+- No celular, a aba ativa da ficha do cliente fica sempre à vista.
+
+### Security
+
+- O assistente interrompe a leitura de pedidos acima do tamanho permitido.
+
 ## [0.85.3] - 2026-12-19
 
 ### Fixed
