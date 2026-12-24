@@ -5,7 +5,9 @@ import nextTypeScript from "eslint-config-next/typescript";
 export default defineConfig([
   ...nextCoreWebVitals,
   ...nextTypeScript,
+  // Só há workflows em .github; qualquer script ali é de ferramenta local, fora do repositório.
   globalIgnores([
+    ".github/**",
     ".next/**",
     ".npm-cache/**",
     "coverage/**",
