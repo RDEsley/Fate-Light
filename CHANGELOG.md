@@ -5,6 +5,8 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.86.0] - 2026-12-23
+
 ### Added
 
 - Recibo de cobrança paga, pronto para imprimir ou salvar em PDF.
