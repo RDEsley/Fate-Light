@@ -1,4 +1,5 @@
 import type { IconName } from "@/components/ui/icon";
+import { countLabel } from "@/lib/text/count-label";
 
 /** Tipos de registro da planilha, na ordem em que fazem sentido para quem confere. */
 export const importKinds = [
@@ -9,10 +10,6 @@ export const importKinds = [
   { icon: "wallet", key: "expenses", label: "Despesas", singular: "despesa" },
   { icon: "globe", key: "domains", label: "Domínios", singular: "domínio" },
 ] as const satisfies readonly { icon: IconName; key: string; label: string; singular: string }[];
-
-export function countLabel(count: number, singular: string, plural: string) {
-  return `${count.toLocaleString("pt-BR")} ${count === 1 ? singular : plural}`;
-}
 
 /** "2 clientes", "1 cobrança": só os tipos que entraram, com nome em português. */
 export function importSummary(counts: unknown) {

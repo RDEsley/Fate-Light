@@ -7,7 +7,8 @@ import { useRef, useState } from "react";
 import { blockedForGuest } from "@/components/guest-guard";
 import { Icon } from "@/components/ui/icon";
 import { pushToast } from "@/components/ui/toast-store";
-import { countLabel, importKinds, importSummary } from "@/features/import/summary";
+import { importKinds, importSummary } from "@/features/import/summary";
+import { countLabel } from "@/lib/text/count-label";
 import type { ImportActionState } from "@/features/import/types";
 
 import { confirmSpreadsheet, previewSpreadsheet } from "./actions";

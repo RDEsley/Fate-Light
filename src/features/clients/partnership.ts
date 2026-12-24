@@ -4,6 +4,7 @@ import {
   isoDateInTimeZone,
   isoDateOfInstant,
 } from "@/features/mvp/format";
+import { countLabel } from "@/lib/text/count-label";
 
 export type Partnership = {
   /** Frase pronta para o card: "Parceria há 2 anos e 3 meses". */
@@ -11,10 +12,6 @@ export type Partnership = {
   /** Dica do card: quando começou e por quê. */
   title: string;
 };
-
-function plural(count: number, singular: string, pluralForm: string) {
-  return `${count} ${count === 1 ? singular : pluralForm}`;
-}
 
 function civilParts(date: string) {
   const [year = 0, month = 0, day = 0] = date.split("-").map(Number);
@@ -51,14 +48,14 @@ export function partnershipFrom(
     const rest = months % 12;
     const duration =
       years === 0
-        ? plural(months, "mês", "meses")
+        ? countLabel(months, "mês", "meses")
         : rest === 0
-          ? plural(years, "ano", "anos")
-          : `${plural(years, "ano", "anos")} e ${plural(rest, "mês", "meses")}`;
+          ? countLabel(years, "ano", "anos")
+          : `${countLabel(years, "ano", "anos")} e ${countLabel(rest, "mês", "meses")}`;
     return { text: `Parceria há ${duration}`, title };
   }
 
   const days = Math.max(0, daysBetween(since, today));
   if (days === 0) return { text: "Parceria começou hoje", title };
-  return { text: `Parceria há ${plural(days, "dia", "dias")}`, title };
+  return { text: `Parceria há ${countLabel(days, "dia", "dias")}`, title };
 }

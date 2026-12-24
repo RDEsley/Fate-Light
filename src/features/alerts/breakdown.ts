@@ -1,4 +1,5 @@
 import type { AttentionItem } from "./attention";
+import { countLabel } from "@/lib/text/count-label";
 
 export type AttentionBreakdown = { late: number; other: number; upcoming: number };
 
@@ -36,16 +37,12 @@ export function attentionBreakdown(snapshot: AttentionSnapshot, today: string) {
   return { late, other, upcoming: Math.max(0, snapshot.total - late - other) };
 }
 
-function plural(count: number, singular: string, pluralForm: string) {
-  return `${count} ${count === 1 ? singular : pluralForm}`;
-}
-
 /** "2 atrasados, 3 a vencer e 1 outro aviso", sem as partes zeradas. */
 export function describeAttentionBreakdown({ late, other, upcoming }: AttentionBreakdown) {
   const parts = [
-    late ? plural(late, "atrasado", "atrasados") : null,
+    late ? countLabel(late, "atrasado", "atrasados") : null,
     upcoming ? `${upcoming} a vencer` : null,
-    other ? plural(other, "outro aviso", "outros avisos") : null,
+    other ? countLabel(other, "outro aviso", "outros avisos") : null,
   ].filter((part): part is string => Boolean(part));
   if (parts.length <= 1) return parts.join("");
   return `${parts.slice(0, -1).join(", ")} e ${parts.at(-1)}`;

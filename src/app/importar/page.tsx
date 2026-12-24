@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 
 import { AccountShell } from "@/app/_components/account-shell";
 import { Icon } from "@/components/ui/icon";
-import { countLabel, importSummary } from "@/features/import/summary";
+import { importSummary } from "@/features/import/summary";
+import { countLabel } from "@/lib/text/count-label";
 import { formatDateTimePtBr } from "@/features/mvp/format";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
