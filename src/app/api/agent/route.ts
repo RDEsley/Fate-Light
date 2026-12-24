@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 
 import { getServerEnvironment } from "@/config/env/server";
 import { streamAssistant } from "@/features/assistant/agent";
+import { AGENT_MAX_BODY_BYTES } from "@/features/assistant/config";
 import { agentErrorMessages, classifyAgentError } from "@/features/assistant/errors";
 import { quotaExhaustedMessage, quotaUnavailableMessage } from "@/features/assistant/limits";
 import { isSameOrigin, parseAssistantRequest } from "@/features/assistant/request";
@@ -17,6 +18,7 @@ import {
   type AssistantActor,
 } from "@/features/assistant/server";
 import { createAssistantTools } from "@/features/assistant/tools";
+import { readBodyWithLimit } from "@/lib/http/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -63,10 +65,13 @@ export async function POST(request: Request) {
   if (!resolved) return fail(503, "unavailable", unavailableMessage);
 
   const { reader, writer } = assistantGateways(actor);
-  const parsed = await parseAssistantRequest(
-    await request.text(),
-    createAssistantTools(reader, writer),
-  );
+  const body = await readBodyWithLimit(request, AGENT_MAX_BODY_BYTES);
+  const parsed =
+    body &&
+    (await parseAssistantRequest(
+      new TextDecoder().decode(body),
+      createAssistantTools(reader, writer),
+    ));
   if (!parsed) return fail(400, "invalid_request", "Não entendi esse pedido. Tente reescrever.");
 
   const quota = await consumeAssistantQuota(actor, parsed.kind, request.headers);

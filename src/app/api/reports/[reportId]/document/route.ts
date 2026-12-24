@@ -6,9 +6,9 @@ import {
   apiError,
   apiJson,
   authenticateApiRequest,
-  readBodyWithLimit,
   rpcErrorResponse,
 } from "@/features/api-keys/http";
+import { readBodyWithLimit } from "@/lib/http/read-body";
 import { maxFiscalDocumentBytes } from "@/features/documents/fiscal-document";
 
 export const dynamic = "force-dynamic";

@@ -4,9 +4,9 @@ import {
   apiError,
   apiJson,
   authenticateApiRequest,
-  readBodyWithLimit,
   rpcErrorResponse,
 } from "@/features/api-keys/http";
+import { readBodyWithLimit } from "@/lib/http/read-body";
 import { maxReportFileBytes, parseReportValue, toImportPayload } from "@/features/reports/schema";
 
 export const dynamic = "force-dynamic";
