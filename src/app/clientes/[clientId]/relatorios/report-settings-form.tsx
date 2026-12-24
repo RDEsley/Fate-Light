@@ -77,7 +77,7 @@ export function ReportSettingsForm({
   return (
     <Form action={formAction} className="grid gap-5" state={state}>
       <input name="clientId" type="hidden" value={clientId} />
-      <FormSection title="Relatório">
+      <FormSection heading="h2" title="Relatório">
         <div className="form-grid sm:grid-cols-2">
           <TextField
             defaultValue={sent.text("reportKey", values.reportKey)}
@@ -138,7 +138,7 @@ export function ReportSettingsForm({
         </div>
       </FormSection>
 
-      <FormSection title="Lembrete de envio">
+      <FormSection heading="h2" title="Lembrete de envio">
         <ChoiceChips
           defaultValue={frequency}
           label="Frequência"

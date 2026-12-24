@@ -12,6 +12,7 @@ import type { Partnership } from "@/features/clients/partnership";
 import { readClientLinks, type ClientLink } from "@/features/clients/schemas";
 import { clientStatusInfo } from "@/features/clients/status";
 import { formatCurrency } from "@/features/mvp/format";
+import { countLabel } from "@/lib/text/count-label";
 
 export type ClientSummaryCardProps = {
   activeServices: number;
@@ -170,7 +171,7 @@ export function ClientSummaryCard({
               title="A parceria começa no primeiro pagamento recebido deste cliente"
             >
               <dt>Cliente há</dt>
-              <dd className="text-muted">Sem pagamento</dd>
+              <dd className="text-muted">Novo</dd>
             </div>
           )}
         </dl>
@@ -193,7 +194,7 @@ export function ClientSummaryCard({
                 aria-label={`${countLabel(expiringDomains, "domínio a vencer", "domínios a vencer")}. Abrir domínios`}
                 className="client-card-signal is-warning"
                 href={`/dominios?clientId=${clientId}&state=expiring`}
-                title={`${expiringDomains} domínio(s) vencendo em até 30 dias`}
+                title={`${countLabel(expiringDomains, "domínio vencendo", "domínios vencendo")} em até 30 dias`}
               >
                 <Icon name="globe" />{" "}
                 {countLabel(expiringDomains, "domínio a vencer", "domínios a vencer")}
@@ -231,7 +232,9 @@ export function ClientSummaryCard({
                       className={`size-3.5 transition-transform ${showAllContacts ? "rotate-180" : ""}`}
                       name="chevron-down"
                     />
-                    {showAllContacts ? "Mostrar menos" : `Mais ${hiddenCount} contato(s) e link(s)`}
+                    {showAllContacts
+                      ? "Mostrar menos"
+                      : `Mais ${countLabel(hiddenCount, "contato ou link", "contatos e links")}`}
                   </button>
                 ) : null}
                 {notes ? (
@@ -346,9 +349,4 @@ function buildContacts(
     }),
   );
   return contacts;
-}
-
-/** Número com o nome do que ele conta: só o número no selo não dizia o que era. */
-function countLabel(count: number, singular: string, plural: string) {
-  return `${count} ${count === 1 ? singular : plural}`;
 }

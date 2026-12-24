@@ -8,7 +8,6 @@ import { createHmac, randomBytes } from "node:crypto";
  */
 
 export const apiKeyScopes = ["reports:write"] as const;
-export type ApiKeyScope = (typeof apiKeyScopes)[number];
 
 /** Chaves ativas por workspace: o bastante para um agente e uma troca sem pressa. */
 export const maxActiveApiKeys = 5;

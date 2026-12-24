@@ -26,7 +26,7 @@ const highlights: { description: string; icon: IconName; title: string; wide?: b
     icon: "dashboard",
     title: "Operação em um só lugar",
     description:
-      "Dashboard, clientes, cobranças e histórico no mesmo workspace — com isolamento e rastreio.",
+      "Visão geral, clientes, cobranças e histórico no mesmo workspace, com isolamento e rastreio.",
     wide: true,
   },
 ];
@@ -58,7 +58,7 @@ export default function Home() {
           </div>
         </header>
 
-        <section className="grid min-h-0 flex-1 items-center gap-8 py-4 lg:grid-cols-[1.05fr_.95fr] lg:gap-10">
+        <section className="grid min-h-0 flex-1 items-center gap-8 pt-9 pb-4 lg:grid-cols-[1.05fr_.95fr] lg:gap-10 lg:pt-4">
           <div className="relative z-10">
             <span aria-hidden="true" className="landing-feather landing-feather--one" />
             <span aria-hidden="true" className="landing-feather landing-feather--two" />

@@ -12,6 +12,7 @@ import { SelectField } from "@/components/ui/select-field";
 import { useErrorToast } from "@/components/ui/use-error-toast";
 import { clientEntityTypeOptions, consolidationPhrase } from "@/features/clients/entity-schemas";
 import { formatCurrency } from "@/features/mvp/format";
+import { countLabel } from "@/lib/text/count-label";
 
 import { consolidateClient, previewConsolidateClient } from "./entity-actions";
 import { initialConsolidationState } from "./consolidation-state";
@@ -147,7 +148,7 @@ export function ConsolidateClientPanel({
             <ConfirmDialog
               className="button button--danger"
               confirmLabel="Consolidar cliente"
-              confirmation={`${preview.counts.services} serviço(s), ${preview.counts.charges} cobrança(s), ${preview.counts.expenses} despesa(s) e ${preview.counts.domains} domínio(s) passam para ${preview.target.name}. O cliente de origem é arquivado; seus contatos e eventos históricos permanecem preservados. Não há como desfazer.`}
+              confirmation={`${countLabel(preview.counts.services, "serviço", "serviços")}, ${countLabel(preview.counts.charges, "cobrança", "cobranças")}, ${countLabel(preview.counts.expenses, "despesa", "despesas")} e ${countLabel(preview.counts.domains, "domínio", "domínios")} passam para ${preview.target.name}. O cliente de origem é arquivado; seus contatos e eventos históricos permanecem preservados. Não há como desfazer.`}
               holdSeconds={3}
               icon="archive"
               label="Consolidar cliente"

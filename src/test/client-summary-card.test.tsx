@@ -142,7 +142,7 @@ describe("ClientSummaryCard", () => {
       />,
     );
     expect(screen.queryByText("Em dia com os pagamentos")).toBeNull();
-    expect(screen.getByText("Sem pagamento")).toBeInTheDocument();
+    expect(screen.getByText("Novo")).toBeInTheDocument();
   });
 
   it("rotula os números do card", () => {

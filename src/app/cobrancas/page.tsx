@@ -8,6 +8,7 @@ import { SearchTruncatedNote } from "@/app/_components/search-truncated-note";
 import { MvpStatusMessage } from "@/app/_components/mvp-status-message";
 import { DueSummaryStrip } from "@/components/ui/due-summary-strip";
 import { FormPanel } from "@/components/ui/form-panel";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
 import { ListPagination } from "@/components/ui/list-pagination";
 import { RecordList } from "@/components/ui/record-row";
@@ -291,6 +292,9 @@ export default async function ChargesPage({
   // Pendentes primeiro; pagas e canceladas vão para um bloco que dá para recolher.
   const open = charges.filter((charge) => state !== "all" || charge.status === "pending");
   const done = state === "all" ? charges.filter((charge) => charge.status !== "pending") : [];
+  const filtered = Boolean(
+    query || state !== "all" || period || filteredClientId || filteredEntityId,
+  );
 
   return (
     <AccountShell
@@ -448,17 +452,21 @@ export default async function ChargesPage({
           ) : null}
         </RecordList>
       ) : (
-        <section className="empty-state">
-          <span className="empty-state__icon">
-            <Icon name="receipt" />
-          </span>
-          <strong>Nenhuma cobrança por aqui</strong>
-          <p>
-            {query || state !== "all"
-              ? "Nenhuma cobrança corresponde ao filtro atual."
-              : "Aplique um serviço na ficha de um cliente ou crie uma cobrança avulsa por lá."}
-          </p>
-        </section>
+        <EmptyState
+          action={
+            filtered ? (
+              <Link className="button button--secondary button--small" href="/cobrancas">
+                Limpar filtros
+              </Link>
+            ) : null
+          }
+          icon="receipt"
+          title={filtered ? "Nenhuma cobrança com esses filtros" : "Nenhuma cobrança por aqui"}
+        >
+          {filtered
+            ? "Tente outra busca, outra situação ou outro período."
+            : "Aplique um serviço na ficha de um cliente ou crie uma cobrança avulsa."}
+        </EmptyState>
       )}
       <ListPagination
         hrefFor={(targetPage, targetSize) =>

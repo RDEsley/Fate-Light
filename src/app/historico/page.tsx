@@ -7,6 +7,7 @@ import { SearchTruncatedNote } from "@/app/_components/search-truncated-note";
 import { SettingsTabs } from "@/app/_components/settings-tabs";
 import { ClientCombobox } from "@/components/ui/form-controls";
 import { ListPagination } from "@/components/ui/list-pagination";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { SearchClearField } from "@/components/ui/search-clear-field";
 import { activityHref, activityTone, groupActivityByDay } from "@/features/mvp/activity";
@@ -266,17 +267,21 @@ export default async function HistoryPage({
               ))}
             </ol>
           ) : (
-            <section className="empty-state">
-              <span className="empty-state__icon">
-                <Icon name="history" />
-              </span>
-              <strong>Nenhuma atividade encontrada</strong>
-              <p>
-                {filtered
-                  ? "Tente outra busca, outro cliente ou volte para Tudo."
-                  : "O que você cadastrar, cobrar e pagar aparece aqui."}
-              </p>
-            </section>
+            <EmptyState
+              action={
+                filtered ? (
+                  <Link className="button button--secondary button--small" href="/historico">
+                    Limpar filtros
+                  </Link>
+                ) : null
+              }
+              icon="history"
+              title={filtered ? "Nenhuma atividade com esses filtros" : "Nenhuma atividade ainda"}
+            >
+              {filtered
+                ? "Tente outra busca, outro cliente ou outro tipo."
+                : "O que você cadastrar, cobrar e pagar aparece aqui."}
+            </EmptyState>
           )}
           <ListPagination
             hrefFor={historyHref}

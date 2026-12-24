@@ -10,6 +10,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FocusRecord } from "@/components/ui/focus-record";
 import { FormPanel } from "@/components/ui/form-panel";
 import { SectionTabs } from "@/components/ui/section-tabs";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
 import { OpenPanelLink } from "@/components/ui/open-panel-link";
 import { RecordList } from "@/components/ui/record-row";
@@ -30,6 +31,7 @@ import { ownRevenue } from "@/features/mvp/schemas";
 import { preloadAttentionItems } from "@/features/alerts/attention";
 import { getInitials } from "@/lib/profile/initials";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
+import { countLabel } from "@/lib/text/count-label";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 import { deleteManualAlert, resolveManualAlert } from "@/app/alertas/actions";
@@ -640,13 +642,9 @@ export default async function ClientDetailsPage({
         </section>
       ) : null}
       {visiblePendingCharges.length ? null : (
-        <div className="empty-state">
-          <span className="empty-state__icon">
-            <Icon name="check-circle" />
-          </span>
-          <strong>Nada pendente</strong>
-          <p>Este cliente está em dia. As próximas cobranças aparecem aqui.</p>
-        </div>
+        <EmptyState icon="check-circle" title="Nada pendente">
+          Este cliente está em dia. As próximas cobranças aparecem aqui.
+        </EmptyState>
       )}
       {clientAlerts?.length ? (
         <section className="panel-card" id="lembretes">
@@ -656,7 +654,7 @@ export default async function ClientDetailsPage({
             </span>
             <div>
               <h2>Lembretes deste cliente</h2>
-              <p>Resolva ou exclua aqui mesmo. Para editar ou adiar, abra o lembrete na central.</p>
+              <p>Resolva, edite ou exclua aqui mesmo. Para adiar, abra o lembrete na central.</p>
             </div>
             {archived ? null : (
               <Link
@@ -824,19 +822,15 @@ export default async function ClientDetailsPage({
           ))}
         </div>
       ) : (
-        <div className="empty-state mt-4">
-          <span className="empty-state__icon">
-            <Icon name="briefcase" />
-          </span>
-          <strong>
-            {focusedEntityId ? "Nenhum serviço nesta empresa/marca" : "Nenhum serviço ainda"}
-          </strong>
-          <p>
-            {focusedEntityId
-              ? "Os serviços vinculados a ela aparecem aqui."
-              : "Adicione o primeiro para começar a gerar cobranças."}
-          </p>
-        </div>
+        <EmptyState
+          className="mt-4"
+          icon="briefcase"
+          title={focusedEntityId ? "Nenhum serviço nesta empresa/marca" : "Nenhum serviço ainda"}
+        >
+          {focusedEntityId
+            ? "Os serviços vinculados a ela aparecem aqui."
+            : "Adicione o primeiro para começar a gerar cobranças."}
+        </EmptyState>
       )}
     </section>
   );
@@ -960,13 +954,9 @@ export default async function ClientDetailsPage({
         </section>
       ) : null}
       {historyCharges.length ? null : (
-        <div className="empty-state">
-          <span className="empty-state__icon">
-            <Icon name="receipt" />
-          </span>
-          <strong>Nenhuma cobrança ainda</strong>
-          <p>As cobranças dos serviços e as avulsas aparecem aqui.</p>
-        </div>
+        <EmptyState icon="receipt" title="Nenhuma cobrança ainda">
+          As cobranças dos serviços e as avulsas aparecem aqui.
+        </EmptyState>
       )}
     </div>
   );
@@ -1396,7 +1386,8 @@ export default async function ClientDetailsPage({
               className="helper-note"
               href={`/despesas?clientId=${client.id}&entity=${focusedEntityId}`}
             >
-              <Icon className="size-4" name="wallet" /> {focusedExpenses.length} despesa(s) ·{" "}
+              <Icon className="size-4" name="wallet" />{" "}
+              {countLabel(focusedExpenses.length, "despesa", "despesas")} ·{" "}
               <Money
                 value={focusedExpenses.reduce((total, item) => total + Number(item.amount), 0)}
               />
@@ -1405,7 +1396,8 @@ export default async function ClientDetailsPage({
               className="helper-note"
               href={`/dominios?clientId=${client.id}&entity=${focusedEntityId}`}
             >
-              <Icon className="size-4" name="globe" /> {focusedDomains.length} domínio(s)
+              <Icon className="size-4" name="globe" />{" "}
+              {countLabel(focusedDomains.length, "domínio", "domínios")}
             </Link>
           </div>
         ) : null}

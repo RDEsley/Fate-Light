@@ -6,6 +6,7 @@ import { SleepyMascot } from "@/components/ui/mascot";
 import { alertSources, type AlertRow, type AlertSource } from "@/features/alerts/board";
 import { agendaRows, type AgendaMoney } from "@/features/dashboard/agenda-money";
 import { formatCurrency, formatDatePtBr } from "@/features/mvp/format";
+import { countLabel } from "@/lib/text/count-label";
 
 import { AttentionCollapse } from "./attention-collapse";
 
@@ -136,10 +137,6 @@ export function AttentionAgenda({
   );
 }
 
-function plural(count: number, singular: string, pluralForm: string) {
-  return `${count} ${count === 1 ? singular : pluralForm}`;
-}
-
 /**
  * Quanto está atrasado, quanto entra e quanto sai nos próximos sete dias: a contagem de
  * alertas dizia quantos itens havia, mas não quanto dinheiro estava em jogo.
@@ -159,7 +156,7 @@ function AgendaTotals({ money }: { money: AgendaMoney }) {
     {
       cents: overdueReceivable.cents,
       helper: overdueReceivable.clients
-        ? plural(overdueReceivable.clients, "cliente devendo", "clientes devendo")
+        ? countLabel(overdueReceivable.clients, "cliente devendo", "clientes devendo")
         : "Ninguém em atraso",
       helperIsMoney: false,
       href: "/cobrancas?state=overdue",
@@ -169,7 +166,7 @@ function AgendaTotals({ money }: { money: AgendaMoney }) {
     {
       cents: weekReceivable.cents,
       helper: weekReceivable.count
-        ? plural(weekReceivable.count, "cobrança", "cobranças")
+        ? countLabel(weekReceivable.count, "cobrança", "cobranças")
         : "Nada vence na semana",
       helperIsMoney: false,
       href: "/cobrancas?state=next7",
@@ -181,7 +178,7 @@ function AgendaTotals({ money }: { money: AgendaMoney }) {
       helper: weekPayable.overdueCents
         ? `Mais ${formatCurrency(weekPayable.overdueCents / 100)} já vencido`
         : weekPayable.count
-          ? plural(weekPayable.count, "despesa", "despesas")
+          ? countLabel(weekPayable.count, "despesa", "despesas")
           : "Nada vence na semana",
       helperIsMoney: weekPayable.overdueCents > 0,
       href: "/despesas?due=next7",

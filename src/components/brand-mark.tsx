@@ -60,7 +60,7 @@ export function BrandMark({ compact = false }: { compact?: boolean }) {
     // Versão completa: o nome vem do texto visível (a regra de acessibilidade exige que o rótulo
     // contenha o que se vê). Só a versão compacta, sem texto, precisa de aria-label.
     <Link
-      aria-label={compact ? "Fate Light — ir para o dashboard" : undefined}
+      aria-label={compact ? "Fate Light — ir para a visão geral" : undefined}
       className="brand-mark"
       href="/dashboard"
     >

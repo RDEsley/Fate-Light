@@ -26,7 +26,7 @@ export default function ErrorPage({
           Não foi possível carregar esta tela
         </h1>
         <p className="text-muted mt-3">
-          Tente novamente. Se o problema continuar, volte ao dashboard.
+          Tente novamente. Se o problema continuar, volte à visão geral.
         </p>
         {error.digest ? (
           <p className="text-muted mt-2 text-sm">
@@ -34,15 +34,11 @@ export default function ErrorPage({
           </p>
         ) : null}
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <button
-            className="bg-brand text-brand-contrast rounded-xl px-5 py-3 font-semibold"
-            onClick={reset}
-            type="button"
-          >
+          <button className="button button--primary" onClick={reset} type="button">
             Tentar novamente
           </button>
-          <Link className="border-line rounded-xl border px-5 py-3 font-semibold" href="/dashboard">
-            Voltar ao dashboard
+          <Link className="button button--secondary" href="/dashboard">
+            Ir para a visão geral
           </Link>
         </div>
       </section>

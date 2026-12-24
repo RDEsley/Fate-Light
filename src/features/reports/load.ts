@@ -97,5 +97,3 @@ export async function loadClientReportContext(context: Context, clientId: string
     unavailable: Boolean(settings.error || metrics.error || reports.error),
   };
 }
-
-export type ClientReportContext = Awaited<ReturnType<typeof loadClientReportContext>>;

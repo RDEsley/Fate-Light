@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { AccountShell } from "@/app/_components/account-shell";
 import { SearchTruncatedNote } from "@/app/_components/search-truncated-note";
 import { ListPagination } from "@/components/ui/list-pagination";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
 import { SearchClearField } from "@/components/ui/search-clear-field";
 import { partnershipFrom } from "@/features/clients/partnership";
@@ -177,6 +178,7 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
   const { data: clients, error, count } = await request;
   if (query.page > 1 && isPageBeyondEnd(error)) redirect(clientListHref(query, 1));
   const total = count ?? 0;
+  const filtered = Boolean(query.q) || query.state !== "all" || query.view !== "all";
   // A view do diretório não traz a pessoa de contato: ela vem da tabela, só para a página.
   const listedIds = (clients ?? []).flatMap((client) => (client.id ? [client.id] : []));
   const { data: contactRows } = listedIds.length
@@ -192,38 +194,28 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
 
   return (
     <AccountShell
+      actions={
+        <Link className="button button--primary" href="/clientes/novo">
+          <Icon className="size-4" name="plus" /> Novo cliente
+        </Link>
+      }
       description="Encontre, cadastre e mantenha os clientes usados na operação diária."
       title="Clientes"
     >
       <ClientStatusMessage status={parameters.status} />
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-muted flex items-center gap-2 text-sm">
-          <span className="bg-brand-soft text-brand-strong grid size-8 place-items-center rounded-lg">
-            <Icon className="size-4" name="users" />
-          </span>
-          <strong className="text-foreground">{total}</strong>{" "}
-          {total === 1 ? "cliente" : "clientes"}
-        </p>
-        <Link
-          className="bg-brand text-brand-contrast border-brand-strong flex min-h-11 items-center gap-2 rounded-xl border-2 px-5 py-2.5 font-black shadow-[2px_2px_0_rgba(37,50,58,.14)]"
-          href="/clientes/novo"
-        >
-          <Icon className="size-4" name="plus" /> Novo cliente
-        </Link>
-      </div>
       <form className="panel-card mb-5 grid grid-cols-[minmax(0,1fr)_auto] gap-3 p-3!" method="get">
         {query.per !== defaultPageSize ? (
           <input name="per" type="hidden" value={query.per} />
         ) : null}
-        <label className="relative text-sm font-semibold">
-          <span className="sr-only">Buscar por nome</span>
+        <label className="relative">
+          <span className="sr-only">Buscar clientes</span>
           <Icon
             className="text-muted pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
             name="search"
           />
           <SearchClearField
             aria-label="Buscar cliente"
-            className="min-h-11 w-full rounded-xl pr-4 pl-9"
+            className="min-h-11 w-full rounded-xl pr-4 pl-9 text-sm"
             defaultValue={query.q}
             placeholder="Nome, empresa, e-mail, telefone..."
           />
@@ -314,16 +306,33 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
           })}
         </div>
       ) : (
-        <section className="border-line bg-surface rounded-2xl border p-8 text-center">
-          <h2 className="text-xl font-semibold">Nenhum cliente encontrado</h2>
-          <p className="text-muted mt-2">
-            {showingArchived
-              ? "Nenhum cliente arquivado por aqui."
-              : showingOverdue
-                ? "Nenhum cliente com cobrança vencida."
-                : "Ajuste a busca ou crie o primeiro cliente."}
-          </p>
-        </section>
+        <EmptyState
+          action={
+            filtered ? (
+              <Link className="button button--secondary button--small" href="/clientes">
+                Limpar filtros
+              </Link>
+            ) : (
+              <Link className="button button--primary button--small" href="/clientes/novo">
+                Cadastrar o primeiro
+              </Link>
+            )
+          }
+          icon="users"
+          title={
+            showingArchived && !query.q
+              ? "Nenhum cliente arquivado"
+              : showingOverdue && !query.q
+                ? "Nenhum cliente em atraso"
+                : filtered
+                  ? "Nenhum cliente com esses filtros"
+                  : "Nenhum cliente ainda"
+          }
+        >
+          {filtered
+            ? "Tente outra busca ou outra situação."
+            : "É do cliente que nascem os serviços e as cobranças."}
+        </EmptyState>
       )}
       <ListPagination
         hrefFor={(page, size) => clientListHref(query, page, size)}

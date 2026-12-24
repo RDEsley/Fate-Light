@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Icon } from "@/components/ui/icon";
 import { formatPercent } from "@/features/mvp/format";
 import { billingFrequencyLabel } from "@/features/mvp/recurrence";
+import { countLabel } from "@/lib/text/count-label";
 
 import { deleteCatalogService, toggleCatalogService, updateCatalogService } from "./actions";
 import { ServiceCatalogForm, type CatalogServiceValues } from "./service-catalog-form";
@@ -50,9 +51,12 @@ export function CatalogServiceCard({
     <article className="service-card">
       <div className="service-card__body">
         <div className="flex items-start justify-between gap-3">
-          <span className="bg-violet-soft text-violet grid size-9 place-items-center rounded-lg">
-            <Icon className="size-4" name="briefcase" />
-          </span>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="bg-violet-soft text-violet grid size-9 shrink-0 place-items-center rounded-lg">
+              <Icon className="size-4" name="briefcase" />
+            </span>
+            <h2 className="service-card__title min-w-0 break-words">{service.name}</h2>
+          </div>
           {/* Ativo é o normal: o selo só aparece quando o serviço está fora de uso. */}
           {service.active ? null : (
             <span className="service-state service-state--ended">
@@ -61,8 +65,7 @@ export function CatalogServiceCard({
             </span>
           )}
         </div>
-        <h2 className="service-card__title mt-3">{service.name}</h2>
-        <p className="text-muted mt-1 line-clamp-2 min-h-10 text-sm">
+        <p className="text-muted mt-2 line-clamp-2 min-h-10 text-sm">
           {service.description ?? "Sem descrição"}
         </p>
         <div className="mt-3 flex items-end justify-between gap-3">
@@ -105,11 +108,12 @@ export function CatalogServiceCard({
               <ConfirmDialog
                 className="service-action service-action--danger"
                 confirmLabel="Desvincular e excluir"
-                confirmation={`${usage} cliente(s) usam este serviço. Eles continuam com o serviço ativo e o valor combinado; apenas o item do catálogo é removido.`}
+                confirmation={`Em uso por ${countLabel(usage, "cliente", "clientes")}. Quem já usa continua com o serviço ativo e o valor combinado; apenas o item do catálogo é removido.`}
                 icon="trash"
                 label="Excluir"
                 title={`Excluir ${service.name} do catálogo`}
                 tone="default"
+                triggerIcon="trash"
               />
             </>
           ) : (
@@ -120,6 +124,7 @@ export function CatalogServiceCard({
               icon="trash"
               label="Excluir"
               title={`Excluir ${service.name}`}
+              triggerIcon="trash"
             />
           )}
         </form>

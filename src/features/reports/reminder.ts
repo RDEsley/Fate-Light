@@ -1,4 +1,4 @@
-import { addDays, formatDatePtBr } from "@/features/mvp/format";
+import { addDays } from "@/features/mvp/format";
 
 import {
   addCycles,
@@ -236,9 +236,4 @@ export function describeReminder(settings: ReportReminderSettings, billing: Bill
   }
   const day = billing.billingDay ? ` (dia ${billing.billingDay})` : "";
   return `Todo mês, ${lead === "no dia" ? "no dia do vencimento" : `${lead} do vencimento`}${day}, ${about}.`;
-}
-
-/** "Enviar até 09/12/2026". */
-export function sendByLabel(reminder: Pick<DueReportReminder, "sendOn">) {
-  return `Enviar até ${formatDatePtBr(reminder.sendOn)}`;
 }

@@ -70,11 +70,6 @@ export function isoDateOfInstant(instant: string, timeZone: string) {
   return Number.isNaN(date.getTime()) ? instant : isoDateInTimeZone(timeZone, date);
 }
 
-/** Hoje no fuso do navegador; só para código que roda no cliente. */
-export function localIsoToday() {
-  return isoDateInTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
-}
-
 export function monthBounds(reference = new Date()) {
   const year = reference.getUTCFullYear();
   const month = reference.getUTCMonth();

@@ -25,7 +25,7 @@ const messages: Record<string, string> = {
   "payment-date-corrected":
     "Data do pagamento corrigida. Os totais do período já consideram o novo dia.",
   "paid-deleted":
-    "Registro pago excluído. A receita ou o custo saiu do dashboard e as notas fiscais anexadas foram removidas.",
+    "Registro pago excluído. A receita ou o custo saiu da visão geral e as notas fiscais anexadas foram removidas.",
   "paid-deleted-storage-pending":
     "Registro excluído, mas um anexo privado ficou pendente de limpeza. Os totais já estão corretos.",
   "expense-next-scheduled":

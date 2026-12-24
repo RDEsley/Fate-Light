@@ -10,7 +10,6 @@ import { isAlignedPeriodStart, parseIsoDay, periodFor, reportPeriodKinds } from 
  * `docs/reports/`. A versão 2 acrescenta o ciclo de cobrança (`kind: "cycle"`); a 1 continua
  * aceita, sem ciclo. Mudança incompatível cria uma versão nova e mantém as anteriores.
  */
-export const reportSchemaVersion = 2;
 export const supportedReportSchemaVersions = [1, 2] as const;
 
 /** Arquivo maior que isso não é relatório de até três páginas. */

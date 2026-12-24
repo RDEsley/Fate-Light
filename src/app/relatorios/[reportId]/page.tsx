@@ -222,7 +222,7 @@ export default async function ReportPage({
             </p>
           )}
           <h3 className="mt-5 mb-3 font-black">Onde estão os resultados</h3>
-          <ResultSources breakdowns={view.breakdowns} template={data.template} />
+          <ResultSources breakdowns={view.breakdowns} heading="h4" template={data.template} />
         </section>
         <aside aria-labelledby="report-suggestions" className="panel-card">
           <h2 className="font-black" id="report-suggestions">

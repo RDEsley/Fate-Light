@@ -995,6 +995,9 @@ summary::-webkit-details-marker {
 }
 
 .auth-shell__workspace-foot a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
   color: inherit;
 }
 
@@ -1004,6 +1007,9 @@ summary::-webkit-details-marker {
 }
 
 .auth-shell__back {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
   color: var(--muted);
   font-size: 0.875rem;
   font-weight: 500;
@@ -1103,6 +1109,11 @@ summary::-webkit-details-marker {
   text-align: center;
 }
 
+a.auth-shell__switch {
+  margin-top: 0.4rem;
+  padding: 0.75rem;
+}
+
 /* Entrada do modo visitante: existe, mas não disputa atenção com "Criar conta". */
 .auth-shell__guest {
   display: flex;
@@ -1119,7 +1130,7 @@ summary::-webkit-details-marker {
 
 .auth-shell__guest button {
   display: inline-flex;
-  min-height: 2rem;
+  min-height: 2.75rem;
   align-items: center;
   gap: 0.35rem;
   padding: 0 0.5rem;
@@ -1149,10 +1160,10 @@ summary::-webkit-details-marker {
 .auth-password-field__toggle {
   position: absolute;
   top: 50%;
-  right: 0.35rem;
+  right: 0.15rem;
   display: grid;
-  width: 2.15rem;
-  height: 2.15rem;
+  width: 2.5rem;
+  height: 2.5rem;
   place-items: center;
   border: 0;
   border-radius: 0.55rem;
@@ -2589,6 +2600,11 @@ summary::-webkit-details-marker {
 
 .section-tabs__panel:focus {
   outline: none;
+}
+
+/* A âncora para embaixo do topo e da faixa de abas, que também é fixa. */
+.section-tabs__panel [id] {
+  scroll-margin-top: 8.25rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4059,7 +4075,7 @@ main section[id] {
   gap: 0.9rem;
 }
 
-.form-section__head h3 {
+.form-section__head :is(h2, h3) {
   display: flex;
   align-items: center;
   color: var(--muted);
@@ -4070,7 +4086,7 @@ main section[id] {
   text-transform: uppercase;
 }
 
-.form-section__head h3::after {
+.form-section__head :is(h2, h3)::after {
   height: 1px;
   flex: 1;
   background: var(--line);
@@ -4105,27 +4121,6 @@ main section[id] {
     flex-direction: column-reverse;
     align-items: stretch;
   }
-}
-
-/* Régua com rótulo entre o formulário principal e os cadastros que salvam à parte. */
-.page-divider {
-  display: flex;
-  align-items: center;
-  margin: 1.75rem 0 1rem;
-  color: var(--muted);
-  font-size: 0.7rem;
-  font-weight: 800;
-  gap: 0.75rem;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-
-.page-divider::before,
-.page-divider::after {
-  height: 1px;
-  flex: 1;
-  background: var(--line);
-  content: "";
 }
 
 .check-field {
@@ -4458,72 +4453,6 @@ summary.action-row__head {
   .page-toolbar__actions > * {
     flex: 1;
   }
-}
-
-.client-overview {
-  display: grid;
-  margin-top: 1.1rem;
-  gap: 1rem;
-}
-
-.client-overview .client-detail-grid {
-  margin-top: 0;
-}
-
-@media (min-width: 900px) {
-  .client-overview {
-    align-items: center;
-    gap: 1.5rem;
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-}
-
-.client-kpis {
-  display: grid;
-  gap: 0.6rem;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.client-kpi {
-  min-width: 9.5rem;
-  border: 1px solid var(--line);
-  border-radius: 0.85rem;
-  background: #f7f9f5;
-  padding: 0.65rem 0.85rem;
-}
-
-.client-kpi dt {
-  color: var(--muted);
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.client-kpi dd {
-  margin-top: 0.15rem;
-  font-size: 1.15rem;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-}
-
-.client-kpi--positive {
-  border-color: color-mix(in srgb, var(--positive) 24%, var(--line));
-  background: color-mix(in srgb, var(--positive-soft) 55%, white);
-}
-
-.client-kpi--positive dd {
-  color: var(--positive);
-}
-
-.client-kpi--danger {
-  border-color: color-mix(in srgb, var(--negative) 24%, var(--line));
-  background: color-mix(in srgb, var(--negative-soft) 55%, white);
-}
-
-.client-kpi--danger dd {
-  color: var(--negative);
 }
 
 /* Recorte da ficha por empresa/marca: uma linha de filtros no lugar de uma seção. */
@@ -4914,6 +4843,10 @@ summary.action-row__head {
   color: var(--muted);
   font-size: 0.82rem;
   line-height: 1.45;
+}
+
+.empty-state__action {
+  margin-top: 0.6rem;
 }
 
 /* Lista que cresce sob demanda (links, empresas/marcas): uma linha por item, com a
@@ -10313,6 +10246,66 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
   font-size: 0.7rem;
 }
 
+/* Recibo de cobrança paga: meia folha na tela, uma página na impressão. */
+.receipt {
+  width: min(100%, 210mm);
+  min-height: 148mm;
+}
+
+.receipt__muted {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.receipt__headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+}
+
+.receipt__amount {
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+}
+
+.receipt__statement {
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+
+.receipt__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2.5rem;
+}
+
+.receipt__facts dt {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.receipt__facts dd {
+  font-weight: 800;
+}
+
+.receipt__signature {
+  align-self: center;
+  width: min(100%, 20rem);
+  border-top: 1px solid var(--foreground);
+  margin-top: auto;
+  padding-top: 0.4rem;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.receipt .report-sheet__footer {
+  margin-top: 1rem;
+}
+
 .report-steps {
   display: grid;
   gap: 0.4rem;
@@ -10365,6 +10358,12 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
 
   .report-page:last-child {
     break-after: auto;
+  }
+
+  .receipt {
+    width: 210mm;
+    height: auto;
+    min-height: 148mm;
   }
 
   .report-chart {
@@ -11673,17 +11672,27 @@ html[data-system-motion="off"] .sleepy-critter__z:first-child {
   background: color-mix(in srgb, var(--brand-soft) 45%, white);
 }
 
-/* Celular: as empresas/marcas da ficha rolam na horizontal em vez de quebrar em várias linhas. */
+/* Celular: as empresas/marcas da ficha rolam na horizontal em vez de quebrar em várias linhas.
+   A faixa ocupa a linha toda, e a borda esmaecida mostra que há mais para o lado. */
 @media (max-width: 639px) {
   .entity-filter__chips {
+    flex: 1 0 100%;
     flex-wrap: nowrap;
     overflow-x: auto;
+    padding-right: 1.5rem;
+    mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
     scrollbar-width: none;
   }
 
   .entity-filter__chips > * {
     flex: none;
     white-space: nowrap;
+  }
+
+  .entity-filter__chips a {
+    display: inline-flex;
+    min-height: 2.25rem;
+    align-items: center;
   }
 }
 

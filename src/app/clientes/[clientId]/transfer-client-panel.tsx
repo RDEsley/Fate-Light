@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui/icon";
 import { useErrorToast } from "@/components/ui/use-error-toast";
 import { transferPhrase } from "@/features/clients/entity-schemas";
 import { formatCurrency } from "@/features/mvp/format";
+import { countLabel } from "@/lib/text/count-label";
 
 import { previewTransferClientData, transferClientData } from "./transfer-actions";
 import { initialTransferState } from "./transfer-state";
@@ -122,7 +123,7 @@ export function TransferClientPanel({
             <ConfirmDialog
               className="button button--danger"
               confirmLabel="Transferir dados"
-              confirmation={`${preview.counts.entities} empresa(s)/marca(s), ${preview.counts.services} serviço(s), ${preview.counts.charges} cobrança(s), ${preview.counts.expenses} despesa(s), ${preview.counts.domains} domínio(s) e ${preview.counts.contacts} contato(s) passam para ${preview.target.name}. A origem fica arquivada se ficar vazia. Não há como desfazer.`}
+              confirmation={`${countLabel(preview.counts.entities, "empresa/marca", "empresas/marcas")}, ${countLabel(preview.counts.services, "serviço", "serviços")}, ${countLabel(preview.counts.charges, "cobrança", "cobranças")}, ${countLabel(preview.counts.expenses, "despesa", "despesas")}, ${countLabel(preview.counts.domains, "domínio", "domínios")} e ${countLabel(preview.counts.contacts, "contato", "contatos")} passam para ${preview.target.name}. A origem fica arquivada se ficar vazia. Não há como desfazer.`}
               holdSeconds={3}
               icon="archive"
               label="Transferir dados"

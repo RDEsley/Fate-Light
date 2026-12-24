@@ -5,13 +5,23 @@ type Item = { label: string; value: number };
 
 const percent = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0, style: "percent" });
 
-function ShareList({ items, title }: { items: Item[]; title: string }) {
+type HeadingTag = "h3" | "h4";
+
+function ShareList({
+  Heading,
+  items,
+  title,
+}: {
+  Heading: HeadingTag;
+  items: Item[];
+  title: string;
+}) {
   const total = items.reduce((sum, item) => sum + item.value, 0);
   if (!items.length || total <= 0) return null;
   const sorted = [...items].sort((a, b) => b.value - a.value).slice(0, 6);
   return (
     <section className="report-share">
-      <h4 className="report-share__title">{title}</h4>
+      <Heading className="report-share__title">{title}</Heading>
       <ul>
         {sorted.map((item) => {
           const share = item.value / total;
@@ -19,7 +29,10 @@ function ShareList({ items, title }: { items: Item[]; title: string }) {
             <li key={item.label}>
               <span className="report-share__label">{item.label}</span>
               <span aria-hidden="true" className="report-share__track">
-                <span className="report-share__bar" style={{ width: `${Math.max(2, share * 100)}%` }} />
+                <span
+                  className="report-share__bar"
+                  style={{ width: `${Math.max(2, share * 100)}%` }}
+                />
               </span>
               <span className="report-share__value">
                 {formatMetric("conversions", item.value)} · {percent.format(share)}
@@ -38,9 +51,12 @@ function ShareList({ items, title }: { items: Item[]; title: string }) {
  */
 export function ResultSources({
   breakdowns,
+  heading = "h3",
   template,
 }: {
   breakdowns: StoredBreakdowns | null;
+  /** Um nível abaixo do título da seção em que a divisão aparece. */
+  heading?: HeadingTag;
   template: ReportTemplate;
 }) {
   if (!breakdowns) return null;
@@ -68,7 +84,7 @@ export function ResultSources({
   return (
     <div className="report-shares">
       {groups.map((group) => (
-        <ShareList items={group.items} key={group.title} title={group.title} />
+        <ShareList Heading={heading} items={group.items} key={group.title} title={group.title} />
       ))}
     </div>
   );

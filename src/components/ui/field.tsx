@@ -270,18 +270,21 @@ export function FormSection({
   children,
   className,
   description,
+  heading: Heading = "h3",
   title,
 }: {
   children: ReactNode;
   className?: string;
   description?: string;
+  /** Um nível abaixo do título que antecede o formulário na página. */
+  heading?: "h2" | "h3";
   title: string;
 }) {
   const titleId = useId();
   return (
     <div aria-labelledby={titleId} className={classNames("form-section", className)} role="group">
       <div className="form-section__head">
-        <h3 id={titleId}>{title}</h3>
+        <Heading id={titleId}>{title}</Heading>
         {description ? <p>{description}</p> : null}
       </div>
       {children}

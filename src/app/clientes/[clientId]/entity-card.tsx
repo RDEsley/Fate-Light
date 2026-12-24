@@ -7,6 +7,7 @@ import { Money } from "@/components/ui/money";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Icon } from "@/components/ui/icon";
 import { clientEntityTypeLabel } from "@/features/clients/entity-schemas";
+import { countLabel } from "@/lib/text/count-label";
 
 import { archiveClientEntity, restoreClientEntity } from "./entity-actions";
 import { ClientEntityForm, type ClientEntityValues } from "./entity-form";
@@ -57,14 +58,17 @@ export function ClientEntityCard({
       </div>
       {entity.legalName ? <p className="text-muted text-xs">{entity.legalName}</p> : null}
       <div className="entity-card__signals" aria-label="Resumo desta empresa/marca">
-        <span title={`${entity.activeServices} serviço(s) ativo(s)`}>
+        <span title={countLabel(entity.activeServices, "serviço ativo", "serviços ativos")}>
           <Icon name="briefcase" /> {entity.activeServices}
         </span>
-        <span title={`${entity.activeDomains} domínio(s) ativo(s)`}>
+        <span title={countLabel(entity.activeDomains, "domínio ativo", "domínios ativos")}>
           <Icon name="globe" /> {entity.activeDomains}
         </span>
         {entity.pendingCharges ? (
-          <span className="is-warning" title={`${entity.pendingCharges} cobrança(s) pendente(s)`}>
+          <span
+            className="is-warning"
+            title={countLabel(entity.pendingCharges, "cobrança pendente", "cobranças pendentes")}
+          >
             <Icon name="receipt" /> {entity.pendingCharges}
           </span>
         ) : null}

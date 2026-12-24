@@ -49,6 +49,9 @@ const navigation: (NavItem & { children?: NavItem[] })[] = [
 
 const importNavigation: NavItem = { href: "/importar", icon: "upload", label: "Importar dados" };
 
+/** As quatro primeiras ficam na barra do celular; o resto abre em "Mais". */
+const mobileTabs = navigation.slice(0, 4);
+
 function isActivePath(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -366,7 +369,13 @@ export function AppFrame({
 
           {/* Busca e assistente lado a lado: os dois são "encontrar ou perguntar algo". */}
           <div className="topbar-find">
-            <form action="/clientes" className="topbar-search" method="get" role="search">
+            <form
+              action="/clientes"
+              aria-label="Buscar clientes"
+              className="topbar-search"
+              method="get"
+              role="search"
+            >
               <Icon className="topbar-search__icon" name="search" />
               <SearchInput
                 aria-keyshortcuts="/"
@@ -606,7 +615,7 @@ export function AppFrame({
         aria-label="Navegação móvel"
         className="fixed inset-x-3 bottom-3 z-30 grid grid-cols-5 rounded-2xl border-2 border-slate-700/15 bg-white/95 p-1.5 shadow-xl backdrop-blur lg:hidden"
       >
-        {navigation.slice(0, 4).map((item) => (
+        {mobileTabs.map((item) => (
           <Link
             className={`${pathname.startsWith(item.href) ? "bg-brand-soft text-brand-strong" : "text-muted"} flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[0.7rem] font-bold tracking-tight whitespace-nowrap`}
             href={item.href}
@@ -615,15 +624,18 @@ export function AppFrame({
             <Icon className="size-4" name={item.icon} /> {item.label}
           </Link>
         ))}
+        {/* Nas telas que só o menu completo alcança, "Mais" mostra onde a pessoa está. */}
         <button
-          className="text-muted flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[0.7rem] font-bold tracking-tight whitespace-nowrap"
+          className={`${mobileTabs.some((item) => isActivePath(pathname, item.href)) ? "text-muted" : "bg-brand-soft text-brand-strong"} flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[0.7rem] font-bold tracking-tight whitespace-nowrap`}
           onClick={() => setMobileOpen(true)}
           type="button"
         >
           <Icon className="size-4" name="menu" /> Mais
         </button>
       </nav>
-      {loading ? null : <ProductTour />}
+      {/* Os passos falam "deste painel": em outra tela o tutorial cobria o que foi aberto por
+          um link direto, até uma janela já em uso. */}
+      {!loading && pathname === "/dashboard" ? <ProductTour /> : null}
     </main>
   );
 }

@@ -17,12 +17,15 @@ export default function NotFound() {
         <p className="text-muted mt-2 text-sm leading-6">
           O endereço pode ter mudado ou o conteúdo não está disponível para sua conta.
         </p>
-        <Link
-          className="bg-brand text-brand-contrast mt-6 inline-flex min-h-11 items-center rounded-xl px-5 font-black"
-          href="/"
-        >
-          Voltar ao início
-        </Link>
+        {/* Quem não entrou é levado ao login pelo próprio painel. */}
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Link className="button button--primary" href="/dashboard">
+            Ir para a visão geral
+          </Link>
+          <Link className="button button--secondary" href="/">
+            Página inicial
+          </Link>
+        </div>
       </section>
     </main>
   );

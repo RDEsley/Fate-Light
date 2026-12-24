@@ -30,7 +30,7 @@ import { CashForecastPanel } from "./cash-forecast";
 import { PeriodRangePicker } from "./period-range-picker";
 import { TrendChart } from "./trend-chart";
 
-export const metadata: Metadata = { title: "Dashboard" };
+export const metadata: Metadata = { title: "Visão geral" };
 
 const periods = [
   { label: "Todo o período", value: "all" },

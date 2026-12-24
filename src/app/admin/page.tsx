@@ -78,7 +78,13 @@ export default async function AdminPage({
             <h2 className="admin-toolbar__title" id="admin-users">
               Usuários <span>{visible.length}</span>
             </h2>
-            <form action="/admin" className="admin-toolbar__search" method="get" role="search">
+            <form
+              action="/admin"
+              aria-label="Buscar contas"
+              className="admin-toolbar__search"
+              method="get"
+              role="search"
+            >
               {filter !== "all" ? <input name="estado" type="hidden" value={filter} /> : null}
               <Icon className="text-muted size-4 shrink-0" name="search" />
               <SearchClearField

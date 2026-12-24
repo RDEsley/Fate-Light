@@ -177,7 +177,7 @@ export default async function AlertsPage({
         <div className="flex flex-wrap gap-2">
           {calendarRows.length ? <CalendarExport rows={calendarRows} /> : null}
           <Link className="button button--secondary" href="/perfil#alertas">
-            <Icon className="size-4" name="settings" /> Config. alertas
+            <Icon className="size-4" name="settings" /> Configurar alertas
           </Link>
           <Link
             className="button button--primary"

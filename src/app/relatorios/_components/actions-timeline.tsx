@@ -25,7 +25,7 @@ export function ActionsTimeline({ entries }: { entries: TimelineEntry[] }) {
     <ol className="report-timeline">
       {filled.map((entry) => (
         <li className="report-timeline__period" key={`${entry.kind}-${entry.start}`}>
-          <h4 className="report-timeline__title">{periodLabel(entry)}</h4>
+          <h3 className="report-timeline__title">{periodLabel(entry)}</h3>
           <ul className="report-actions">
             {entry.actions.map((action, index) => (
               <li className="report-action" key={`${action.front}-${index}`}>

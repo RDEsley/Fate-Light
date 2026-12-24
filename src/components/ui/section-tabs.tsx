@@ -124,6 +124,15 @@ export function SectionTabs({
     };
   }, [initialTab, tabIds, tabOf]);
 
+  // Aba aberta por âncora ou lembrada: no celular ela podia ficar cortada fora da faixa. Rola só
+  // a faixa; `scrollIntoView` moveria também a página.
+  useEffect(() => {
+    const tab = tabRefs.current.get(active);
+    const list = tab?.parentElement;
+    if (!tab || !list || list.scrollWidth <= list.clientWidth) return;
+    list.scrollLeft = tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2;
+  }, [active]);
+
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     const index = tabs.findIndex((tab) => tab.id === active);
     const step =

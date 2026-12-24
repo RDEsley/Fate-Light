@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { AccountShell } from "@/app/_components/account-shell";
 import { FormPanel } from "@/components/ui/form-panel";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
 import { SleepyMascot } from "@/components/ui/mascot";
 import { RecordCell, RecordList, RecordRow } from "@/components/ui/record-row";
@@ -242,7 +243,7 @@ export default async function ReportsPage({
             Todos os relatórios
           </h2>
           {statusFilter ? <input name="situacao" type="hidden" value={statusFilter} /> : null}
-          <label className="relative text-sm font-semibold">
+          <label className="relative">
             <span className="sr-only">Buscar relatórios por cliente</span>
             <Icon
               className="text-muted pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
@@ -347,21 +348,25 @@ export default async function ReportsPage({
             })}
           </RecordList>
         ) : (
-          <div className="empty-state">
-            <span className="empty-state__icon">
-              <Icon name="file" />
-            </span>
-            <strong>
-              {statusFilter || search
-                ? "Nenhum relatório com esse filtro"
-                : "Nenhum relatório ainda"}
-            </strong>
-            <p>
-              {statusFilter || search
-                ? "Tente outro cliente ou outra situação."
-                : "Importe o arquivo do mês e depois crie o relatório, pelos botões do topo."}
-            </p>
-          </div>
+          <EmptyState
+            action={
+              statusFilter || search ? (
+                <Link className="button button--secondary button--small" href="/relatorios">
+                  Limpar filtros
+                </Link>
+              ) : null
+            }
+            icon="file"
+            title={
+              statusFilter || search
+                ? "Nenhum relatório com esses filtros"
+                : "Nenhum relatório ainda"
+            }
+          >
+            {statusFilter || search
+              ? "Tente outro cliente ou outra situação."
+              : "Importe o arquivo do mês e depois crie o relatório, pelos botões do topo."}
+          </EmptyState>
         )}
       </section>
     </AccountShell>

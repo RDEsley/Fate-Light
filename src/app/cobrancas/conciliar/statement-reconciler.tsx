@@ -16,6 +16,7 @@ import {
   type StatementMatch,
 } from "@/features/reconciliation/match";
 import { decodeStatement, maxStatementBytes, parseOfx } from "@/features/reconciliation/ofx";
+import { countLabel } from "@/lib/text/count-label";
 
 import { SubmitButton } from "../../_components/submit-button";
 import { settleStatementMatches } from "./actions";
@@ -182,8 +183,9 @@ export function StatementReconciler({
             <div>
               <h2 id={`${inputId}-result`}>Entradas de {reading.fileName}</h2>
               <p role="status">
-                {counts.matched} encontrada(s), {counts.review} para conferir, {counts["no-match"]}{" "}
-                sem cobrança e {counts["already-paid"]} já registrada(s).
+                {countLabel(counts.matched, "encontrada", "encontradas")}, {counts.review} para
+                conferir, {counts["no-match"]} sem cobrança e{" "}
+                {countLabel(counts["already-paid"], "já registrada", "já registradas")}.
               </p>
             </div>
           </div>
@@ -192,10 +194,10 @@ export function StatementReconciler({
               <Icon className="size-4" name="info" />
               <span>
                 {reading.outOfRange
-                  ? `${reading.outOfRange} entrada(s) fora do período aceito ficaram de fora. `
+                  ? `Fora do período aceito: ${countLabel(reading.outOfRange, "entrada", "entradas")}. `
                   : ""}
                 {reading.unreadable
-                  ? `${reading.unreadable} linha(s) do arquivo não puderam ser lidas com segurança e foram ignoradas.`
+                  ? `Sem leitura segura no arquivo, por isso ignoradas: ${countLabel(reading.unreadable, "linha", "linhas")}.`
                   : ""}
               </span>
             </p>
@@ -305,7 +307,7 @@ export function StatementReconciler({
                 : chosenTwice.size
                   ? "A mesma cobrança foi escolhida para duas entradas. Desmarque uma delas."
                   : selected.length
-                    ? `${selected.length} baixa(s), somando ${centsToDisplay(totalCents)}.`
+                    ? `${countLabel(selected.length, "baixa", "baixas")}, somando ${centsToDisplay(totalCents)}.`
                     : "Marque as entradas que devem dar baixa."}
             </p>
             <SubmitButton

@@ -41,6 +41,18 @@ describe("section tabs", () => {
     );
   });
 
+  it("traz a aba aberta por âncora para dentro da faixa no celular", () => {
+    render(<SectionTabs label="Seções" tabs={tabs} />);
+    const list = screen.getByRole("tablist");
+    const tab = screen.getByRole("tab", { name: /cobranças/i });
+    Object.defineProperties(list, { clientWidth: { value: 300 }, scrollWidth: { value: 700 } });
+    Object.defineProperties(tab, { offsetLeft: { value: 500 }, offsetWidth: { value: 120 } });
+
+    act(() => revealSection("historico-cobrancas"));
+
+    expect(list.scrollLeft).toBe(410);
+  });
+
   it("volta para a última aba usada quando a página não pede outra", () => {
     const first = render(<SectionTabs label="Seções" tabs={tabs} />);
     fireEvent.click(screen.getByRole("tab", { name: /cobranças/i }));
