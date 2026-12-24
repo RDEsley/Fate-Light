@@ -62,6 +62,20 @@ for (const file of listedFiles) {
   }
 }
 
+// Código escondido pelo .vercelignore some do deploy sem erro no build: a rota só responde 404.
+const undeployedSources = execFileSync(
+  "git",
+  ["ls-files", "--cached", "--ignored", "--exclude-from=.vercelignore", "-z", "--", "src"],
+  { cwd: repositoryRoot, encoding: "utf8" },
+)
+  .split("\0")
+  .filter(Boolean);
+
+if (undeployedSources.length > 0) {
+  console.error(`Código excluído do deploy pelo .vercelignore: ${undeployedSources.join(", ")}`);
+  process.exit(1);
+}
+
 if (forbiddenFiles.length > 0 || filesWithSecrets.length > 0) {
   if (forbiddenFiles.length > 0) {
     console.error(`Arquivos proibidos detectados: ${forbiddenFiles.join(", ")}`);

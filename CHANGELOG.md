@@ -24,6 +24,7 @@ projeto. O versionamento segue SemVer.
 - Editar, cancelar, renovar ou excluir em Cobranças, Despesas e Domínios mantém os filtros e a página.
 - Valor com desconto exibido em Serviços arredonda os centavos como a cobrança gerada.
 - Entrar no sistema a partir de um link do Extrato volta para o Extrato.
+- As exportações em Excel de Cobranças, Despesas e Domínios voltam a funcionar no site publicado.
 - O tutorial abre só na Visão geral e não cobre mais uma janela aberta.
 - No celular, a aba ativa da ficha do cliente fica sempre à vista.
 

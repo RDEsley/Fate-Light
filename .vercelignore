@@ -24,3 +24,5 @@ exports/
 *.xlsb
 *.ods
 /*.csv
+# Rotas que geram planilha: são código, apesar do nome da pasta.
+!/src/app/*/exportar.xlsx/
