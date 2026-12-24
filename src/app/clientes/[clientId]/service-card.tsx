@@ -14,7 +14,12 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { addDays, formatDatePtBr, formatPercent } from "@/features/mvp/format";
 import { billingFrequencyLabel } from "@/features/mvp/recurrence";
-import { currentServiceOwnRevenue, promotionalStatusLabel } from "@/features/mvp/service-pricing";
+import {
+  currentServiceOwnRevenue,
+  discountedPrice,
+  promotionalStatusLabel,
+} from "@/features/mvp/service-pricing";
+import { countLabel } from "@/lib/text/count-label";
 
 import {
   ServiceApplicationForm,
@@ -252,7 +257,8 @@ export function ServiceCard({
             ) : null}
           </div>
         ) : null}
-        {service.promotionalPrice !== null && pricing.promoActive ? (
+        {/* Com adicional, a nota do valor explica a soma: a promoção ganha a própria faixa. */}
+        {pricing.promoActive && additionalRevenue > 0 ? (
           <p className="service-note service-note--promo mt-3">{promoLabel}</p>
         ) : null}
         {/* Promoção já usada vira histórico discreto. Se o valor normal também é R$ 0, ela não
@@ -261,10 +267,11 @@ export function ServiceCard({
           <p className="service-note mt-2">
             Promoção encerrada:{" "}
             {service.promotionalPrice === 0 ? (
-              `${service.promotionalCycles} ciclo(s) gratuito(s)`
+              countLabel(service.promotionalCycles ?? 0, "ciclo gratuito", "ciclos gratuitos")
             ) : (
               <>
-                {service.promotionalCycles} ciclo(s) por <Money value={service.promotionalPrice} />
+                {countLabel(service.promotionalCycles ?? 0, "ciclo", "ciclos")} por{" "}
+                <Money value={service.promotionalPrice} />
               </>
             )}
           </p>
@@ -305,14 +312,7 @@ export function ServiceCard({
         {service.nextAdjustmentDate ? (
           <AdjustmentNote
             clientId={clientId}
-            currentPrice={Math.max(
-              0,
-              service.discountType === "percentage"
-                ? service.listPrice * (1 - service.discountValue / 100)
-                : service.discountType === "fixed"
-                  ? service.listPrice - service.discountValue
-                  : service.listPrice,
-            )}
+            currentPrice={discountedPrice(service)}
             service={{ ...service, nextAdjustmentDate: service.nextAdjustmentDate }}
             today={today}
           />
@@ -356,6 +356,7 @@ export function ServiceCard({
               label="Encerrar"
               title={`Encerrar ${service.name}`}
               tone="default"
+              triggerIcon="archive"
             />
           </form>
         ) : null}
@@ -375,16 +376,20 @@ export function ServiceCard({
                 icon="trash"
                 label="Excluir"
                 title={`Excluir ${service.name}`}
+                triggerIcon="trash"
               >
                 <div className="destructive-impact">
                   <p>
-                    <strong>{service.paidCharges}</strong> cobrança(s) já paga(s), somando{" "}
+                    <strong>
+                      {countLabel(service.paidCharges, "cobrança já paga", "cobranças já pagas")}
+                    </strong>
+                    , somando{" "}
                     <strong>
                       <Money value={service.paidRevenue} />
                     </strong>{" "}
-                    de receita, saem do histórico
+                    de receita. Tudo sai do histórico
                     {service.pendingCharges > 0
-                      ? ` junto com ${service.pendingCharges} pendente(s)`
+                      ? `, junto com ${countLabel(service.pendingCharges, "pendente", "pendentes")}`
                       : ""}
                     .
                   </p>
@@ -402,6 +407,7 @@ export function ServiceCard({
               icon="trash"
               label="Excluir"
               title={`Excluir ${service.name}`}
+              triggerIcon="trash"
             />
           )}
         </form>

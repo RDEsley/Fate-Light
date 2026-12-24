@@ -26,7 +26,7 @@ export type ExcessCommission = {
 export type CommissionDaysProblem = "covered-out-of-range" | "missing-month-days" | "month-days";
 
 /** Divide inteiros não negativos arredondando meio centavo para cima. */
-function divideRounded(numerator: bigint, denominator: bigint): number {
+export function divideRounded(numerator: bigint, denominator: bigint): number {
   return Number((numerator * 2n + denominator) / (denominator * 2n));
 }
 

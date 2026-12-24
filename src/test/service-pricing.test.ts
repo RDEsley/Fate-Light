@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  applyPercent,
   currentServiceOwnRevenue,
+  discountedPrice,
   promotionalStatusLabel,
 } from "@/features/mvp/service-pricing";
 
@@ -13,6 +15,25 @@ const base = {
   promotionalCyclesUsed: 0,
   promotionalPrice: null as number | null,
 };
+
+describe("percentual em centavos inteiros", () => {
+  it("arredonda meio centavo para cima, como o banco", () => {
+    // 100,10 − 5% = 95,095.
+    expect(
+      discountedPrice({ discountType: "percentage", discountValue: 5, listPrice: 100.1 }),
+    ).toBe(95.1);
+    expect(applyPercent(100.1, 5)).toBe(105.11);
+    expect(applyPercent(1.15, 2.5)).toBe(1.18);
+  });
+
+  it("não fica negativo nem perde centavos no teto do numeric", () => {
+    expect(discountedPrice({ discountType: "fixed", discountValue: 80, listPrice: 50 })).toBe(0);
+    expect(discountedPrice({ discountType: "percentage", discountValue: 100, listPrice: 50 })).toBe(
+      0,
+    );
+    expect(applyPercent(9_999_999_999.99, -50)).toBe(5_000_000_000);
+  });
+});
 
 describe("currentServiceOwnRevenue", () => {
   it("sem promoção usa o valor cheio", () => {
@@ -44,7 +65,7 @@ describe("currentServiceOwnRevenue", () => {
     });
     expect(result).toMatchObject({ amount: 250, promoActive: true, promoRemaining: 2 });
     expect(promotionalStatusLabel({ ...result, promotionalCyclesUsed: 1 })).toBe(
-      "Promoção ativa · 2 cobrança(s) promocional(is) restante(s)",
+      "Promoção ativa · restam 2 cobranças",
     );
   });
 

@@ -21,6 +21,7 @@ import {
   billingFrequencies,
   type BillingFrequency,
 } from "@/features/mvp/recurrence";
+import { applyPercent, discountedPrice } from "@/features/mvp/service-pricing";
 import { initialActionState, submittedValues } from "@/lib/forms/action-state";
 
 import { SubmitButton } from "../../_components/submit-button";
@@ -237,14 +238,7 @@ export function ServiceApplicationForm({
   const single = billingType === "single";
   const installmentCount = single ? Math.max(1, Number(installments) || 1) : 1;
   const price = centsToNumber(listPriceCents);
-  const finalPrice = Math.max(
-    0,
-    discountType === "percentage"
-      ? price * (1 - discountValue / 100)
-      : discountType === "fixed"
-        ? price - discountValue
-        : price,
-  );
+  const finalPrice = discountedPrice({ discountType, discountValue, listPrice: price });
   const cycles = Number(promotionalCycles) || 0;
   const promoValue = centsToNumber(promotionalPriceCents);
   const promoActive = !single && promotion && promotionalPriceCents !== null && cycles > 0;
@@ -948,7 +942,7 @@ function AdjustmentPlanFields({
     basis === "value"
       ? target
       : currentPrice > 0 && rate.trim() !== ""
-        ? currentPrice * (1 + (Number(rate) || 0) / 100)
+        ? applyPercent(currentPrice, Number(rate) || 0)
         : null;
   const monthsLabel = `${months} ${months === 1 ? "mês" : "meses"}`;
   const date = adjustmentDate({ editing, months, savedDate, startDate, today });
