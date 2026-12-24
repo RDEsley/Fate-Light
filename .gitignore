@@ -81,6 +81,8 @@ exports/
 !src/app/despesas/exportar.xlsx/
 !src/app/dominios/exportar.csv/
 !src/app/dominios/exportar.xlsx/
+!src/app/extrato/exportar.csv/
+!src/app/extrato/exportar.xlsx/
 
 # Local connector configuration
 .mcp.json

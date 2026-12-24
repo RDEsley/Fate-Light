@@ -3,25 +3,27 @@ import Link from "next/link";
 
 import { AccountShell } from "@/app/_components/account-shell";
 import { PeriodRangePicker } from "@/app/dashboard/period-range-picker";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ExportMenu } from "@/components/ui/export-menu";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { SearchInput } from "@/components/ui/search-input";
+import { exportOptions } from "@/features/export/options";
+import { statementKindLabels } from "@/features/export/statement-export";
 import {
   addDays,
-  dashboardPeriodBounds,
   dayLabel,
   formatCurrency,
   formatDatePtBr,
-  isoDateInTimeZone,
   monthBounds,
-  parseCustomRange,
-  type DashboardPeriod,
 } from "@/features/mvp/format";
-import { periodInstants } from "@/features/search/list-period";
 import {
-  buildStatementEntries,
+  loadStatementEntries,
+  readStatementParameters,
+  statementPeriods,
+} from "@/features/statement/load-statement";
+import {
   filterStatementEntries,
   groupStatementByDay,
-  parseStatementFilter,
   previousPeriod,
   statementInsights,
   statementKindFilters,
@@ -31,28 +33,14 @@ import {
   type StatementShare,
 } from "@/features/statement/statement";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
-import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 export const metadata: Metadata = { title: "Extrato" };
 
-const periods = [
-  { label: "Todo o período", value: "all" },
-  { label: "7 dias", value: "7d" },
-  { label: "30 dias", value: "30d" },
-  { label: "90 dias", value: "90d" },
-  { label: "Este mês", value: "month" },
-] as const;
-
-const chargeColumns =
-  "id, client_id, description, company_revenue, additional_fee, additional_fee_is_revenue, media_budget, paid_at, payment_method, clients(name)";
-const expenseColumns =
-  "id, description, category, amount, paid_at, payment_method, expense_scope, paid_by_company, company_paid_amount, outside_source, outside_payer, clients(name)";
-
 const kindStyle: Record<StatementKind, { icon: IconName; label: string; sign: string }> = {
-  expense: { icon: "trend-down", label: "Saída", sign: "−" },
-  income: { icon: "trend-up", label: "Entrada", sign: "+" },
-  outside: { icon: "user", label: "Pago por fora", sign: "" },
-  passthrough: { icon: "swap", label: "Passou pela conta", sign: "" },
+  expense: { icon: "trend-down", label: statementKindLabels.expense, sign: "−" },
+  income: { icon: "trend-up", label: statementKindLabels.income, sign: "+" },
+  outside: { icon: "user", label: statementKindLabels.outside, sign: "" },
+  passthrough: { icon: "swap", label: statementKindLabels.passthrough, sign: "" },
 };
 
 /**
@@ -72,44 +60,10 @@ export default async function StatementPage({
   }>;
 }) {
   const [parameters, context] = await Promise.all([searchParams, requireWorkspaceContext()]);
-  const customRange =
-    parameters.period === "custom" ? parseCustomRange(parameters.from, parameters.to) : null;
-  const period: DashboardPeriod = customRange
-    ? "custom"
-    : periods.some(({ value }) => value === parameters.period)
-      ? (parameters.period as DashboardPeriod)
-      : "month";
-  const today = isoDateInTimeZone(context.workspaceTimezone);
-  const { end, start } = dashboardPeriodBounds(period, today, customRange);
-  const filter = parseStatementFilter(parameters.type);
-  const query = (parameters.busca ?? "").slice(0, 80);
-  const timeZone = context.workspaceTimezone;
-
-  const load = (range: { end: string; start: string | null }) => {
-    const instants = periodInstants(range, timeZone);
-    return Promise.all([
-      fetchAllRows((from, to) => {
-        let request = context.supabase
-          .from("charges")
-          .select(chargeColumns)
-          .eq("workspace_id", context.workspaceId)
-          .eq("status", "paid");
-        if (instants.gte) request = request.gte("paid_at", instants.gte);
-        if (instants.lt) request = request.lt("paid_at", instants.lt);
-        return request.order("id").range(from, to);
-      }),
-      fetchAllRows((from, to) => {
-        let request = context.supabase
-          .from("expenses")
-          .select(expenseColumns)
-          .eq("workspace_id", context.workspaceId)
-          .eq("status", "paid");
-        if (instants.gte) request = request.gte("paid_at", instants.gte);
-        if (instants.lt) request = request.lt("paid_at", instants.lt);
-        return request.order("id").range(from, to);
-      }),
-    ]);
-  };
+  const { end, filter, period, query, range, start, today } = readStatementParameters(
+    parameters,
+    context.workspaceTimezone,
+  );
 
   // "Este mês" compara com o mês anterior inteiro; os outros, com o mesmo número de dias antes.
   const previousRange =
@@ -118,16 +72,11 @@ export default async function StatementPage({
       : period === "month"
         ? monthBounds(new Date(`${addDays(start, -1)}T00:00:00.000Z`))
         : previousPeriod(start, end);
-  const [[charges, expenses], previous] = await Promise.all([
-    load({ end, start: period === "all" ? null : start }),
-    previousRange ? load(previousRange) : Promise.resolve(null),
+  const [{ entries, error: hasError }, previous] = await Promise.all([
+    loadStatementEntries(context, range),
+    previousRange ? loadStatementEntries(context, previousRange) : Promise.resolve(null),
   ]);
-  const hasError = Boolean(charges.error || expenses.error);
-  const entries = buildStatementEntries(charges.data, expenses.data, timeZone);
-  const previousEntries =
-    previous && !previous[0].error && !previous[1].error
-      ? buildStatementEntries(previous[0].data, previous[1].data, timeZone)
-      : null;
+  const previousEntries = previous && !previous.error ? previous.entries : null;
   const totals = statementTotals(entries);
   const insights = statementInsights(entries, previousEntries);
   const visible = filterStatementEntries(entries, filter, query);
@@ -142,14 +91,21 @@ export default async function StatementPage({
     });
     return `/extrato?${search.toString()}` as Route;
   };
+  const exportSearch = periodHref({
+    ...(filter === "all" ? {} : { type: filter }),
+    ...(query ? { busca: query } : {}),
+  }).slice("/extrato".length);
   const periodLabel = `${period === "all" ? "Desde o primeiro registro" : formatDatePtBr(start)} — ${formatDatePtBr(end)}`;
 
   return (
     <AccountShell
       actions={
-        <Link className="button button--secondary" href="/cobrancas/conciliar">
-          <Icon className="size-4" name="swap" /> Conciliar com o banco
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link className="button button--secondary" href="/cobrancas/conciliar">
+            <Icon className="size-4" name="swap" /> Conciliar com o banco
+          </Link>
+          <ExportMenu options={exportOptions("/extrato", exportSearch)} />
+        </div>
       }
       description="Tudo o que entrou e saiu da empresa no período, de onde veio e para onde foi."
       title="Extrato"
@@ -166,7 +122,7 @@ export default async function StatementPage({
           aria-label="Período do extrato"
           className="period-presets grid grid-cols-2 gap-1 rounded-xl bg-[#eef1ed] p-1 sm:flex sm:flex-wrap"
         >
-          {periods.map((option) => (
+          {statementPeriods.map((option) => (
             <Link
               aria-current={period === option.value ? "page" : undefined}
               className={`${period === option.value ? "border-line-strong text-foreground bg-white shadow-sm" : "text-muted hover:text-foreground"} rounded-lg border border-transparent px-3 py-2 text-center text-xs font-black max-sm:last:col-span-2`}
@@ -277,7 +233,13 @@ export default async function StatementPage({
         <section aria-labelledby="statement-list-title" className="panel-card statement-list">
           <div className="statement-list__head">
             <h2 id="statement-list-title">Lançamentos</h2>
-            <form action="/extrato" className="statement-filters" method="get" role="search">
+            <form
+              action="/extrato"
+              aria-label="Buscar no extrato"
+              className="statement-filters"
+              method="get"
+              role="search"
+            >
               {period === "custom" ? (
                 <>
                   <input name="from" type="hidden" value={start} />
@@ -341,19 +303,21 @@ export default async function StatementPage({
               ))}
             </ol>
           ) : (
-            <div className="empty-state">
-              <span className="empty-state__icon">
-                <Icon name={entries.length ? "search" : "table"} />
-              </span>
-              <strong>
-                {entries.length ? "Nenhum lançamento com esse filtro" : "Nada neste período"}
-              </strong>
-              <p>
-                {entries.length
-                  ? "Tente outra busca ou volte para Tudo."
-                  : "Nada entrou nem saiu. Escolha outro período acima."}
-              </p>
-            </div>
+            <EmptyState
+              action={
+                entries.length ? (
+                  <Link className="button button--secondary button--small" href={periodHref({})}>
+                    Limpar filtros
+                  </Link>
+                ) : null
+              }
+              icon={entries.length ? "search" : "table"}
+              title={entries.length ? "Nenhum lançamento com esses filtros" : "Nada neste período"}
+            >
+              {entries.length
+                ? "Tente outra busca ou veja todos os lançamentos do período."
+                : "Nada entrou nem saiu. Escolha outro período acima."}
+            </EmptyState>
           )}
         </section>
 
