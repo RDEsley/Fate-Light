@@ -38,12 +38,14 @@ import {
   cancelDomain,
   createExpense,
   deleteClientService,
+  deleteDomain,
   deleteOperationalRecord,
   reactivateDomain,
   renewDomain,
   restoreServiceCycle,
   restoreSingleServiceCharges,
   setClientServiceState,
+  stopExpenseRecurrence,
   updateDomain,
 } from "@/app/_actions/mvp";
 import { initialActionState } from "@/lib/forms/action-state";
@@ -427,6 +429,56 @@ describe("operational lifecycle actions", () => {
       }),
     );
     expect(lifecycleMocks.chain.insert).not.toHaveBeenCalled();
+  });
+
+  it("cancelar, excluir e parar de repetir voltam para a lista com os filtros", async () => {
+    const formData = new FormData();
+    formData.set("id", recordId);
+    formData.set("code", "client_withdrew");
+    formData.set("reason", "Cliente desistiu");
+    formData.set("returnTo", "/cobrancas?state=overdue&page=2");
+    lifecycleMocks.rpc.mockResolvedValue({
+      data: { client_id: clientId, scheduled: false, status: "cancelled" },
+      error: null,
+    });
+    await expect(cancelCharge(formData)).rejects.toThrow(
+      `REDIRECT:/cobrancas?state=overdue&page=2&focus=${recordId}&status=cancelled`,
+    );
+
+    const deletion = new FormData();
+    deletion.set("clientId", "");
+    deletion.set("id", recordId);
+    deletion.set("recordType", "expense");
+    deletion.set("returnTo", "/despesas?q=hospedagem&scope=company");
+    lifecycleMocks.rpc.mockResolvedValue({ data: "deleted", error: null });
+    await expect(deleteOperationalRecord(deletion)).rejects.toThrow(
+      "REDIRECT:/despesas?q=hospedagem&scope=company&status=deleted",
+    );
+
+    lifecycleMocks.rpc.mockResolvedValue({ data: { status: "stopped" }, error: null });
+    await expect(stopExpenseRecurrence(deletion)).rejects.toThrow(
+      `REDIRECT:/despesas?q=hospedagem&scope=company&focus=${recordId}&status=expense-recurrence-stopped`,
+    );
+  });
+
+  it("ações de domínio voltam para a lista filtrada e ignoram destino externo", async () => {
+    const formData = new FormData();
+    formData.set("id", recordId);
+    formData.set("returnTo", "/dominios?state=expiring");
+    await expect(cancelDomain(formData)).rejects.toThrow(
+      `REDIRECT:/dominios?state=expiring&focus=${recordId}&undo=domain.${recordId}&status=domain-cancelled`,
+    );
+    await expect(reactivateDomain(formData)).rejects.toThrow(
+      `REDIRECT:/dominios?state=expiring&focus=${recordId}&status=domain-reactivated`,
+    );
+    await expect(deleteDomain(formData)).rejects.toThrow(
+      "REDIRECT:/dominios?state=expiring&status=domain-deleted",
+    );
+
+    formData.set("returnTo", "https://evil.example/dominios");
+    await expect(deleteDomain(formData)).rejects.toThrow(
+      "REDIRECT:/dominios?status=domain-deleted",
+    );
   });
 
   it("usa a RPC protegida para excluir somente registros elegíveis", async () => {

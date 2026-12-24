@@ -223,6 +223,7 @@ export function ExpenseRow({
               paidByCompany,
               reimbursedBy: expense.reimbursedBy,
             }}
+            returnTo={returnTo}
           />
         )}
         {companyScope ? null : (
@@ -249,6 +250,7 @@ export function ExpenseRow({
         {seriesRunning ? (
           <form action={stopExpenseRecurrence}>
             <input name="id" type="hidden" value={expense.id} />
+            <input name="returnTo" type="hidden" value={returnTo} />
             <ConfirmDialog
               className="service-action"
               confirmLabel="Parar recorrência"
@@ -269,7 +271,7 @@ export function ExpenseRow({
             <ConfirmDialog
               className="service-action service-action--danger"
               confirmLabel="Excluir despesa paga"
-              confirmation="O valor sai do dashboard e do histórico. Notas fiscais anexadas são removidas. Esta ação é irreversível."
+              confirmation="O valor sai da visão geral e do histórico. Notas fiscais anexadas são removidas. Esta ação é irreversível."
               holdSeconds={3}
               icon="trash"
               label="Excluir paga"
@@ -282,6 +284,7 @@ export function ExpenseRow({
             <input name="clientId" type="hidden" value="" />
             <input name="id" type="hidden" value={expense.id} />
             <input name="recordType" type="hidden" value="expense" />
+            <input name="returnTo" type="hidden" value={returnTo} />
             <ConfirmDialog
               className="service-action service-action--danger"
               confirmLabel="Excluir despesa"

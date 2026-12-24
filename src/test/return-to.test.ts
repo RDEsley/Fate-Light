@@ -24,6 +24,11 @@ describe("volta para onde o usuário estava", () => {
       "/cobrancas?state=overdue&q=site&page=2",
       "/despesas?from=2026-12-01&to=2026-12-31&scope=company",
       "/clientes/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "/dominios?q=exemplo.com.br&state=expiring",
+      // URLSearchParams não codifica o asterisco.
+      `/cobrancas?${new URLSearchParams({ q: "plano * básico" })}`,
+      // A maior busca que a tela aceita, só com caracteres de três bytes.
+      `/cobrancas?${new URLSearchParams({ q: "€".repeat(80), state: "overdue" })}`,
     ]) {
       expect(financialReturnToSchema.safeParse(ok).success).toBe(true);
     }

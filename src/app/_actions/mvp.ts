@@ -45,12 +45,12 @@ function statusRedirect(path: string, status: string): never {
 }
 
 /** Na própria lista, a linha afetada volta aberta e em destaque; na ficha, volta à ficha. */
-function focusIn(returnTo: string, list: "/cobrancas" | "/despesas", id: string) {
+function focusIn(returnTo: string, list: "/cobrancas" | "/despesas" | "/dominios", id: string) {
   return pathOnly(returnTo) === list ? withSearch(returnTo, { focus: id }) : returnTo;
 }
 
-/** Destino pós-mutação: /cobrancas, /despesas ou /clientes/{uuid}. */
-function resolveFinancialReturnTo(raw: FormDataEntryValue | null, fallback: string): string {
+/** Destino pós-mutação: a lista de origem com seus filtros ou a ficha do cliente. */
+function resolveReturnTo(raw: FormDataEntryValue | null, fallback: string): string {
   const parsed = financialReturnToSchema.safeParse(String(raw ?? "").trim());
   return parsed.success ? parsed.data : fallback;
 }
@@ -313,7 +313,7 @@ export async function deleteOperationalRecord(formData: FormData) {
   });
   if (!values.success) statusRedirect("/dashboard", "error");
   const { supabase } = await requireWorkspaceContext();
-  const path =
+  const fallback =
     values.data.recordType === "service"
       ? `/clientes/${values.data.clientId}`
       : values.data.recordType === "charge"
@@ -323,6 +323,7 @@ export async function deleteOperationalRecord(formData: FormData) {
         : values.data.recordType === "expense"
           ? "/despesas"
           : "/dominios";
+  const path = resolveReturnTo(formData.get("returnTo"), fallback);
   if (values.data.recordType === "charge" && formData.get("scope") === "installments") {
     await deletePendingInstallments(supabase, values.data.id, values.data.clientId, path);
   }
@@ -345,7 +346,7 @@ export async function deleteOperationalRecord(formData: FormData) {
   } else if (values.data.recordType === "service") {
     revalidateFinancialSurfaces({ clientId: values.data.clientId, includeCharges: true });
   } else {
-    revalidatePath(path);
+    revalidatePath(pathOnly(path));
     revalidatePath("/dashboard");
   }
   statusRedirect(path, "deleted");
@@ -365,7 +366,7 @@ export async function deletePaidFinancialRecord(formData: FormData) {
     values.success && values.data.recordType === "expense" ? "/despesas" : "/cobrancas";
   if (!values.success) statusRedirect(fallback, "delete-error");
 
-  const returnTo = resolveFinancialReturnTo(
+  const returnTo = resolveReturnTo(
     values.data.returnTo && values.data.returnTo !== "" ? values.data.returnTo : null,
     fallback,
   );
@@ -445,10 +446,7 @@ export async function createCharge(_state: ActionState, formData: FormData): Pro
     const { fieldErrors, message } = formErrors(values.error, chargeLabels);
     return rejectSubmission(formData, message, fieldErrors);
   }
-  const returnTo = resolveFinancialReturnTo(
-    formData.get("returnTo"),
-    `/clientes/${values.data.clientId}`,
-  );
+  const returnTo = resolveReturnTo(formData.get("returnTo"), `/clientes/${values.data.clientId}`);
   const { supabase, workspaceId, workspaceTimezone } = await requireWorkspaceContext();
   // "Já paga" usa o vencimento como data do pagamento: no futuro, o painel contaria dinheiro
   // que ainda não entrou. O banco repete a regra.
@@ -521,7 +519,7 @@ export async function updateCharge(_state: ActionState, formData: FormData): Pro
     const { fieldErrors, message } = formErrors(values.error, chargeLabels);
     return rejectSubmission(formData, message, fieldErrors);
   }
-  const returnTo = resolveFinancialReturnTo(formData.get("returnTo"), "/cobrancas");
+  const returnTo = resolveReturnTo(formData.get("returnTo"), "/cobrancas");
   const { supabase, workspaceId } = await requireWorkspaceContext();
   // A empresa/marca só muda quando o formulário a oferece (cliente com empresas ativas). Sem
   // o campo, o vínculo atual fica como está — inclusive com empresa já arquivada.
@@ -579,7 +577,7 @@ export async function markChargePaid(formData: FormData) {
     description: formData.get("extraDescription") ?? "",
     isRevenue: formData.get("extraNature") ?? "",
   });
-  const returnTo = resolveFinancialReturnTo(formData.get("returnTo"), "/cobrancas");
+  const returnTo = resolveReturnTo(formData.get("returnTo"), "/cobrancas");
   if (!values.success) statusRedirect(returnTo, "invalid");
   if (!extra.success) statusRedirect(returnTo, "extra-invalid");
   const { supabase, userId, workspaceId, workspaceTimezone } = await requireWorkspaceContext();
@@ -724,7 +722,7 @@ export async function correctChargePaymentDate(formData: FormData) {
     id: formData.get("id"),
     paidOn: formData.get("paidOn"),
   });
-  const returnTo = resolveFinancialReturnTo(formData.get("returnTo"), "/cobrancas");
+  const returnTo = resolveReturnTo(formData.get("returnTo"), "/cobrancas");
   if (!values.success) statusRedirect(returnTo, "invalid");
   const { supabase, workspaceTimezone } = await requireWorkspaceContext();
   if (!acceptedPaidOn(values.data.paidOn, workspaceTimezone)) {
@@ -745,7 +743,7 @@ export async function recordChargeDelayReason(formData: FormData) {
     id: formData.get("id"),
     reason: formData.get("reason"),
   });
-  const returnTo = resolveFinancialReturnTo(formData.get("returnTo"), "/cobrancas");
+  const returnTo = resolveReturnTo(formData.get("returnTo"), "/cobrancas");
   if (!values.success) statusRedirect(returnTo, "invalid");
   const { supabase, workspaceId } = await requireWorkspaceContext();
   const { data, error } = await supabase
@@ -778,7 +776,8 @@ export async function cancelCharge(formData: FormData) {
     // Sem o campo (cobrança avulsa), o padrão vale; com ele, a caixa desmarcada não é enviada.
     scheduleNext: formData.has("scheduleNextField") ? formData.get("scheduleNext") === "on" : true,
   });
-  if (!values.success) statusRedirect("/cobrancas", "cancel-invalid");
+  const returnTo = resolveReturnTo(formData.get("returnTo"), "/cobrancas");
+  if (!values.success) statusRedirect(returnTo, "cancel-invalid");
   const { supabase } = await requireWorkspaceContext();
   const { data, error } = await supabase.rpc("cancel_charge", {
     p_charge_id: values.data.id,
@@ -787,17 +786,15 @@ export async function cancelCharge(formData: FormData) {
     p_schedule_next: values.data.scheduleNext,
   });
   const status = rpcField(data, "status");
-  if (error || !status) statusRedirect("/cobrancas", "error");
-  if (status === "not_pending") statusRedirect(`/cobrancas?focus=${values.data.id}`, "error");
+  if (error || !status) statusRedirect(returnTo, "error");
+  const focused = focusIn(returnTo, "/cobrancas", values.data.id);
+  if (status === "not_pending") statusRedirect(focused, "error");
   revalidateFinancialSurfaces({
     clientId: rpcField(data, "client_id") || null,
     includeCharges: true,
   });
   const scheduled = Boolean((data as { scheduled?: unknown }).scheduled);
-  statusRedirect(
-    `/cobrancas?focus=${values.data.id}`,
-    scheduled ? "cancelled-next-scheduled" : "cancelled",
-  );
+  statusRedirect(focused, scheduled ? "cancelled-next-scheduled" : "cancelled");
 }
 
 type ActionSupabase = Awaited<ReturnType<typeof requireWorkspaceContext>>["supabase"];
@@ -1010,7 +1007,8 @@ export async function updateExpense(_state: ActionState, formData: FormData): Pr
   }
   await rememberExpenseCategory(supabase, workspaceId, category);
   revalidateFinancialSurfaces({ clientId: data.client_id, includeExpenses: true });
-  statusRedirect(`/despesas?focus=${data.id}`, "expense-updated");
+  const returnTo = resolveReturnTo(formData.get("returnTo"), "/despesas");
+  statusRedirect(focusIn(returnTo, "/despesas", data.id), "expense-updated");
 }
 
 /** Mesma correção da cobrança paga (ADR-0031), para a despesa paga num dia errado. */
@@ -1019,7 +1017,7 @@ export async function correctExpensePaymentDate(formData: FormData) {
     id: formData.get("id"),
     paidOn: formData.get("paidOn"),
   });
-  const returnTo = resolveFinancialReturnTo(formData.get("returnTo"), "/despesas");
+  const returnTo = resolveReturnTo(formData.get("returnTo"), "/despesas");
   if (!values.success) statusRedirect(returnTo, "invalid");
   const { supabase, workspaceTimezone } = await requireWorkspaceContext();
   if (!acceptedPaidOn(values.data.paidOn, workspaceTimezone)) {
@@ -1037,7 +1035,7 @@ export async function correctExpensePaymentDate(formData: FormData) {
 /** Liga ou desliga "saiu da conta da empresa" numa despesa pessoal ou de repasse, paga ou não. */
 export async function setExpensePaidByCompany(formData: FormData) {
   const id = identifierSchema.safeParse(formData.get("id"));
-  const returnTo = resolveFinancialReturnTo(formData.get("returnTo"), "/despesas");
+  const returnTo = resolveReturnTo(formData.get("returnTo"), "/despesas");
   if (!id.success) statusRedirect(returnTo, "error");
   const value = formData.get("value") === "on";
   const { supabase, workspaceId } = await requireWorkspaceContext();
@@ -1054,7 +1052,7 @@ export async function setExpensePaidByCompany(formData: FormData) {
 export async function markExpensePaid(formData: FormData) {
   const id = identifierSchema.safeParse(formData.get("id"));
   // A baixa também sai da central de alertas; o retorno volta para onde o clique nasceu.
-  const returnTo = resolveFinancialReturnTo(formData.get("returnTo"), "/despesas");
+  const returnTo = resolveReturnTo(formData.get("returnTo"), "/despesas");
   const paidOnInput = paidOnSchema.safeParse(formData.get("paidOn") ?? "");
   const methodInput = expensePaymentMethodSchema.safeParse(formData.get("paymentMethod") ?? "");
   if (!id.success || !paidOnInput.success || !methodInput.success) {
@@ -1134,22 +1132,23 @@ export async function markExpensePaid(formData: FormData) {
 }
 
 export async function stopExpenseRecurrence(formData: FormData) {
+  const returnTo = resolveReturnTo(formData.get("returnTo"), "/despesas");
   const id = identifierSchema.safeParse(formData.get("id"));
-  if (!id.success) statusRedirect("/despesas", "error");
+  if (!id.success) statusRedirect(returnTo, "error");
   const { supabase } = await requireWorkspaceContext();
   const { data, error } = await supabase.rpc("stop_expense_recurrence", {
     p_expense_id: id.data,
   });
-  if (error || !data || typeof data !== "object") statusRedirect("/despesas", "error");
+  if (error || !data || typeof data !== "object") statusRedirect(returnTo, "error");
   const status =
     typeof (data as { status?: unknown }).status === "string"
       ? (data as { status: string }).status
       : "";
-  if (status === "not_found") statusRedirect("/despesas", "error");
-  if (status === "not_recurring") statusRedirect("/despesas", "expense-not-recurring");
-  if (status !== "stopped") statusRedirect("/despesas", "error");
+  if (status === "not_found") statusRedirect(returnTo, "error");
+  if (status === "not_recurring") statusRedirect(returnTo, "expense-not-recurring");
+  if (status !== "stopped") statusRedirect(returnTo, "error");
   revalidateFinancialSurfaces({ includeExpenses: true });
-  statusRedirect(`/despesas?focus=${id.data}`, "expense-recurrence-stopped");
+  statusRedirect(focusIn(returnTo, "/despesas", id.data), "expense-recurrence-stopped");
 }
 
 export async function createDomain(_state: ActionState, formData: FormData): Promise<ActionState> {
@@ -1237,26 +1236,29 @@ export async function updateDomain(_state: ActionState, formData: FormData): Pro
   if (error || !data) return rejectSubmission(formData, databaseErrorMessage(error));
   revalidatePath("/dominios");
   revalidatePath("/dashboard");
-  statusRedirect(`/dominios?focus=${id.data}`, "domain-updated");
+  const returnTo = resolveReturnTo(formData.get("returnTo"), "/dominios");
+  statusRedirect(focusIn(returnTo, "/dominios", id.data), "domain-updated");
 }
 
 /** Exclusão direta do domínio: diferente de cobrança, não há valor financeiro a preservar. */
 export async function deleteDomain(formData: FormData) {
+  const returnTo = resolveReturnTo(formData.get("returnTo"), "/dominios");
   const id = identifierSchema.safeParse(formData.get("id"));
-  if (!id.success) statusRedirect("/dominios", "delete-error");
+  if (!id.success) statusRedirect(returnTo, "delete-error");
   const { supabase } = await requireWorkspaceContext();
   const { data, error } = await supabase.rpc("delete_domain_record", { p_domain_id: id.data });
-  if (error || data !== "deleted") statusRedirect("/dominios", "delete-error");
+  if (error || data !== "deleted") statusRedirect(returnTo, "delete-error");
   revalidatePath("/dominios");
   revalidatePath("/historico");
   revalidatePath("/dashboard");
-  statusRedirect("/dominios", "domain-deleted");
+  statusRedirect(returnTo, "domain-deleted");
 }
 
 /** Volta a acompanhar um domínio cancelado, sem precisar excluí-lo e cadastrá-lo de novo. */
 export async function reactivateDomain(formData: FormData) {
+  const returnTo = resolveReturnTo(formData.get("returnTo"), "/dominios");
   const id = identifierSchema.safeParse(formData.get("id"));
-  if (!id.success) statusRedirect("/dominios", "error");
+  if (!id.success) statusRedirect(returnTo, "error");
   const { supabase, workspaceId } = await requireWorkspaceContext();
   const { data, error } = await supabase
     .from("domains")
@@ -1266,10 +1268,10 @@ export async function reactivateDomain(formData: FormData) {
     .eq("status", "cancelled")
     .select("id")
     .single();
-  if (error || !data) statusRedirect("/dominios", "error");
+  if (error || !data) statusRedirect(returnTo, "error");
   revalidatePath("/dominios");
   revalidatePath("/dashboard");
-  statusRedirect(`/dominios?focus=${id.data}`, "domain-reactivated");
+  statusRedirect(focusIn(returnTo, "/dominios", id.data), "domain-reactivated");
 }
 
 /**
@@ -1282,10 +1284,11 @@ export async function reactivateDomain(formData: FormData) {
  * explícito: o sistema não decide sozinho que a empresa pagou.
  */
 export async function renewDomain(formData: FormData) {
+  const returnTo = resolveReturnTo(formData.get("returnTo"), "/dominios");
   const id = identifierSchema.safeParse(formData.get("id"));
   const expiresOn = z.iso.date().safeParse(formData.get("expiresOn"));
   const years = parseRenewalYears(formData.get("years"));
-  if (!id.success || !expiresOn.success || years === null) statusRedirect("/dominios", "error");
+  if (!id.success || !expiresOn.success || years === null) statusRedirect(returnTo, "error");
   const { supabase, workspaceId, workspaceTimezone } = await requireWorkspaceContext();
   const { data, error } = await supabase
     .from("domains")
@@ -1296,11 +1299,11 @@ export async function renewDomain(formData: FormData) {
     .eq("expires_on", expiresOn.data)
     .select("id, domain, cost, client_id, client_entity_id")
     .maybeSingle();
-  if (error) statusRedirect("/dominios", "error");
+  if (error) statusRedirect(returnTo, "error");
   revalidatePath("/dominios");
   revalidatePath("/alertas");
   revalidatePath("/dashboard");
-  if (!data) statusRedirect("/dominios", "domain-renew-stale");
+  if (!data) statusRedirect(returnTo, "domain-renew-stale");
 
   const costCents = persistedToCents(data.cost);
   if (formData.get("registerExpense") === "on" && costCents !== null && costCents > 0) {
@@ -1324,17 +1327,18 @@ export async function renewDomain(formData: FormData) {
       .select("id")
       .single();
     if (expenseError || !expense) {
-      statusRedirect(`/dominios?focus=${id.data}`, "domain-renewed-expense-failed");
+      statusRedirect(focusIn(returnTo, "/dominios", id.data), "domain-renewed-expense-failed");
     }
     revalidateFinancialSurfaces({ clientId: data.client_id, includeExpenses: true });
-    statusRedirect(`/dominios?focus=${id.data}`, "domain-renewed-with-expense");
+    statusRedirect(focusIn(returnTo, "/dominios", id.data), "domain-renewed-with-expense");
   }
-  statusRedirect(`/dominios?focus=${id.data}`, "domain-renewed");
+  statusRedirect(focusIn(returnTo, "/dominios", id.data), "domain-renewed");
 }
 
 export async function cancelDomain(formData: FormData) {
+  const returnTo = resolveReturnTo(formData.get("returnTo"), "/dominios");
   const id = identifierSchema.safeParse(formData.get("id"));
-  if (!id.success) statusRedirect("/dominios", "error");
+  if (!id.success) statusRedirect(returnTo, "error");
   const { supabase, workspaceId } = await requireWorkspaceContext();
   const { data, error } = await supabase
     .from("domains")
@@ -1344,11 +1348,11 @@ export async function cancelDomain(formData: FormData) {
     .eq("status", "active")
     .select("id")
     .single();
-  if (error || !data) statusRedirect("/dominios", "error");
+  if (error || !data) statusRedirect(returnTo, "error");
   revalidatePath("/dominios");
   revalidatePath("/dashboard");
   statusRedirect(
-    `/dominios?focus=${id.data}&undo=${undoToken("domain", id.data)}`,
+    withSearch(focusIn(returnTo, "/dominios", id.data), { undo: undoToken("domain", id.data) }),
     "domain-cancelled",
   );
 }

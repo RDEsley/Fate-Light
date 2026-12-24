@@ -309,19 +309,19 @@ export const expenseSchema = z
     path: ["clientEntityId"],
   });
 
-/** Destino seguro após mutação financeira: listas financeiras, alertas ou ficha do cliente. */
 /**
  * Destino depois de uma ação financeira. As listas aceitam a busca atual (filtros, período,
  * página) para o usuário voltar exatamente para onde estava; só caracteres de query simples,
- * sem esquema nem host, para o redirect nunca sair do sistema.
+ * sem esquema nem host, para o redirect nunca sair do sistema. O limite comporta a maior busca
+ * da tela (80 caracteres, até nove posições cada um depois de codificados) com os filtros.
  */
 export const financialReturnToSchema = z
   .string()
   .trim()
-  .max(600)
+  .max(1200)
   .refine(
     (value) =>
-      /^\/(cobrancas|despesas|alertas)(\?[A-Za-z0-9_\-=&%.,:+]*)?$/.test(value) ||
+      /^\/(cobrancas|despesas|dominios|alertas)(\?[A-Za-z0-9_\-=&%.,:+*]*)?$/.test(value) ||
       /^\/clientes\/[0-9a-f-]{36}$/i.test(value),
     { message: "Destino de retorno inválido" },
   );

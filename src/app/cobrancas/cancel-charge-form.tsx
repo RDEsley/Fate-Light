@@ -24,10 +24,12 @@ export function CancelChargeForm({
   chargeId,
   description,
   fromService = false,
+  returnTo,
 }: {
   chargeId: string;
   description: string;
   fromService?: boolean;
+  returnTo: string;
 }) {
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState(cancellationReasons[0][0] as string);
@@ -54,6 +56,7 @@ export function CancelChargeForm({
       >
         <Form action={cancelCharge} className="grid gap-4" id={`cancel-${chargeId}`}>
           <input name="id" type="hidden" value={chargeId} />
+          <input name="returnTo" type="hidden" value={returnTo} />
           <SelectField
             label="Motivo do cancelamento"
             name="code"

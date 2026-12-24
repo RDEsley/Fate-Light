@@ -6,6 +6,7 @@ import { createDomain } from "@/app/_actions/mvp";
 import { AccountShell } from "@/app/_components/account-shell";
 import { SearchTruncatedNote } from "@/app/_components/search-truncated-note";
 import { MvpStatusMessage } from "@/app/_components/mvp-status-message";
+import { EmptyState } from "@/components/ui/empty-state";
 import { FocusRecord } from "@/components/ui/focus-record";
 import { FormPanel } from "@/components/ui/form-panel";
 import { ListPagination } from "@/components/ui/list-pagination";
@@ -154,6 +155,7 @@ export default async function DomainsPage({
       entities={entityOptions}
       entityName={domain.client_entities?.display_name ?? null}
       key={domain.id}
+      returnTo={`/dominios${listSearch(page)}`}
       today={today}
       domain={{
         autoRenew: domain.auto_renew,
@@ -172,6 +174,7 @@ export default async function DomainsPage({
   // Ativos primeiro; os cancelados vão para um bloco recolhível no fim.
   const activeRows = rows.filter((domain) => domain.status !== "cancelled");
   const cancelledRows = rows.filter((domain) => domain.status === "cancelled");
+  const filtered = Boolean(query || state !== "all" || filteredClientId || filteredEntityId);
   const overdue = Number(summary?.overdue ?? 0);
   const dueToday = Number(summary?.due_today ?? 0);
   const dueWithinMonth = Number(summary?.due_this_week ?? 0);
@@ -258,7 +261,7 @@ export default async function DomainsPage({
         {state !== "all" ? <input name="state" type="hidden" value={state} /> : null}
         {filteredClientId ? <input name="clientId" type="hidden" value={filteredClientId} /> : null}
         {filteredEntityId ? <input name="entity" type="hidden" value={filteredEntityId} /> : null}
-        <label className="relative text-sm font-semibold">
+        <label className="relative">
           <span className="sr-only">Buscar domínios</span>
           <Icon
             className="text-muted pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
@@ -327,17 +330,21 @@ export default async function DomainsPage({
           ) : null}
         </RecordList>
       ) : (
-        <section className="empty-state">
-          <span className="empty-state__icon">
-            <Icon name="globe" />
-          </span>
-          <strong>Nenhum domínio por aqui</strong>
-          <p>
-            {query || state !== "all"
-              ? "Nenhum domínio corresponde ao filtro atual."
-              : "Cadastre o primeiro domínio para ser avisado antes de qualquer expiração."}
-          </p>
-        </section>
+        <EmptyState
+          action={
+            filtered ? (
+              <Link className="button button--secondary button--small" href="/dominios">
+                Limpar filtros
+              </Link>
+            ) : null
+          }
+          icon="globe"
+          title={filtered ? "Nenhum domínio com esses filtros" : "Nenhum domínio por aqui"}
+        >
+          {filtered
+            ? "Tente outra busca ou outra situação."
+            : "Cadastre o primeiro domínio para ser avisado antes de qualquer expiração."}
+        </EmptyState>
       )}
       <ListPagination
         hrefFor={domainHref}

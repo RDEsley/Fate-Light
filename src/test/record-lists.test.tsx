@@ -471,6 +471,7 @@ describe("domain row", () => {
         clients={[{ id: clientId, name: "Padaria Pão Dourado", status: "active" }]}
         defaultOpen
         domain={domain}
+        returnTo="/dominios?state=expiring"
         today={today}
       />,
     );
@@ -518,6 +519,7 @@ describe("domain row", () => {
         clients={[]}
         defaultOpen
         domain={{ ...domain, clientId: null }}
+        returnTo="/dominios?state=expiring"
         today={today}
       />,
     );

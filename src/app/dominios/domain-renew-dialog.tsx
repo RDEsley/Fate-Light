@@ -29,11 +29,13 @@ export function DomainRenewDialog({
   domain,
   expiresOn,
   id,
+  returnTo,
 }: {
   costCents: number | null;
   domain: string;
   expiresOn: string;
   id: string;
+  returnTo: string;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [open, setOpen] = useState(false);
@@ -45,6 +47,7 @@ export function DomainRenewDialog({
   return (
     <form action={renewDomain} ref={formRef}>
       <input name="id" type="hidden" value={id} />
+      <input name="returnTo" type="hidden" value={returnTo} />
       <input name="expiresOn" type="hidden" value={expiresOn} />
       <input name="years" type="hidden" value={years} />
       {registerExpense && hasCost ? (

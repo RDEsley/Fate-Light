@@ -38,9 +38,11 @@ export type EditableExpense = {
 export function EditExpenseButton({
   categoryOptions,
   expense,
+  returnTo,
 }: {
   categoryOptions: ExpenseCategoryOption[];
   expense: EditableExpense;
+  returnTo: string;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -66,6 +68,7 @@ export function EditExpenseButton({
             categoryOptions={categoryOptions}
             expense={expense}
             onCancel={() => setOpen(false)}
+            returnTo={returnTo}
           />
         ) : null}
       </Modal>
@@ -77,10 +80,12 @@ function EditExpenseForm({
   categoryOptions,
   expense,
   onCancel,
+  returnTo,
 }: {
   categoryOptions: ExpenseCategoryOption[];
   expense: EditableExpense;
   onCancel: () => void;
+  returnTo: string;
 }) {
   const [state, formAction] = useActionState(updateExpense, initialActionState);
   const sent = submittedValues(state);
@@ -88,6 +93,7 @@ function EditExpenseForm({
   return (
     <Form action={formAction} className="grid gap-4" state={state}>
       <input name="id" type="hidden" value={expense.id} />
+      <input name="returnTo" type="hidden" value={returnTo} />
 
       {expense.recurring ? (
         <p className="helper-note" role="note">

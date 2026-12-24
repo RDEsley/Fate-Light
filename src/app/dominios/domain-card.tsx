@@ -61,6 +61,7 @@ export function DomainCard({
   domain,
   entities = [],
   entityName,
+  returnTo,
   today,
 }: {
   cancelled: boolean;
@@ -71,6 +72,8 @@ export function DomainCard({
   domain: DomainValues;
   entities?: ClientEntityOption[];
   entityName?: string | null;
+  /** Lista atual, com busca e filtros: as ações voltam para ela. */
+  returnTo: string;
   today: string;
 }) {
   const [editing, setEditing] = useState(false);
@@ -94,6 +97,7 @@ export function DomainCard({
           domain={domain}
           entities={entities}
           onCancel={() => setEditing(false)}
+          returnTo={returnTo}
         />
       </article>
     );
@@ -193,11 +197,13 @@ export function DomainCard({
             domain={domain.domain}
             expiresOn={domain.expiresOn}
             id={domain.id}
+            returnTo={returnTo}
           />
         ) : null}
         {!cancelled ? (
           <form action={cancelDomain}>
             <input name="id" type="hidden" value={domain.id} />
+            <input name="returnTo" type="hidden" value={returnTo} />
             <ConfirmDialog
               className="service-action"
               confirmLabel="Parar de acompanhar"
@@ -212,6 +218,7 @@ export function DomainCard({
         ) : (
           <form action={reactivateDomain}>
             <input name="id" type="hidden" value={domain.id} />
+            <input name="returnTo" type="hidden" value={returnTo} />
             <button className="service-action" type="submit">
               <Icon className="size-4" name="refresh" /> Voltar a acompanhar
             </button>
@@ -219,6 +226,7 @@ export function DomainCard({
         )}
         <form action={deleteDomain}>
           <input name="id" type="hidden" value={domain.id} />
+          <input name="returnTo" type="hidden" value={returnTo} />
           <ConfirmDialog
             className="service-action service-action--danger"
             confirmLabel="Excluir domínio"

@@ -10,6 +10,7 @@ import { DueSummaryStrip } from "@/components/ui/due-summary-strip";
 import { FocusRecord } from "@/components/ui/focus-record";
 import { ListPagination } from "@/components/ui/list-pagination";
 import { FormPanel } from "@/components/ui/form-panel";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
 import { RecordList } from "@/components/ui/record-row";
 import { CollapsibleRecordGroup } from "@/components/ui/collapsible-record-group";
@@ -274,6 +275,15 @@ export default async function ExpensesPage({
   const grouped = state === "all" && dueWindow === "all";
   const open = expenses.filter((expense) => !grouped || expense.status === "pending");
   const done = grouped ? expenses.filter((expense) => expense.status !== "pending") : [];
+  const filtered = Boolean(
+    query ||
+    state !== "all" ||
+    dueWindow !== "all" ||
+    scope !== "all" ||
+    period ||
+    filteredClientId ||
+    filteredEntityId,
+  );
 
   return (
     <AccountShell
@@ -446,17 +456,21 @@ export default async function ExpensesPage({
           ) : null}
         </RecordList>
       ) : (
-        <section className="empty-state">
-          <span className="empty-state__icon">
-            <Icon name="wallet" />
-          </span>
-          <strong>Nenhuma despesa por aqui</strong>
-          <p>
-            {dueWindow === "next7"
-              ? "Nenhuma despesa vence nos próximos 7 dias com os filtros atuais."
-              : "Lance custos fixos ou avulsos pelo painel acima. Despesas mensais criam a próxima ocorrência ao serem pagas."}
-          </p>
-        </section>
+        <EmptyState
+          action={
+            filtered ? (
+              <Link className="button button--secondary button--small" href="/despesas">
+                Limpar filtros
+              </Link>
+            ) : null
+          }
+          icon="wallet"
+          title={filtered ? "Nenhuma despesa com esses filtros" : "Nenhuma despesa por aqui"}
+        >
+          {filtered
+            ? "Tente outra busca, outra situação ou outro período."
+            : "Lance custos fixos ou avulsos em Nova despesa. As mensais criam a próxima ocorrência ao serem pagas."}
+        </EmptyState>
       )}
       <ListPagination
         hrefFor={(targetPage, targetSize) =>

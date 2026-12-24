@@ -47,12 +47,15 @@ export function DomainForm({
   domain,
   entities = [],
   onCancel,
+  returnTo,
 }: {
   action: (state: ActionState, formData: FormData) => Promise<ActionState>;
   clients: (ClientOption & { website?: string | null })[];
   domain?: DomainValues;
   entities?: ClientEntityOption[];
   onCancel?: () => void;
+  /** Lista de onde a pessoa veio, com busca e filtros. */
+  returnTo?: string;
 }) {
   const editing = Boolean(domain);
   const [state, formAction] = useActionState(action, initialActionState);
@@ -120,6 +123,7 @@ export function DomainForm({
   return (
     <Form action={formAction} className="grid gap-4" state={state}>
       {domain ? <input name="id" type="hidden" value={domain.id} /> : null}
+      {returnTo ? <input name="returnTo" type="hidden" value={returnTo} /> : null}
 
       <div className="form-grid sm:grid-cols-2 lg:grid-cols-12">
         <ClientCombobox
