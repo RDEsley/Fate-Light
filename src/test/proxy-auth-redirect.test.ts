@@ -45,6 +45,15 @@ describe("proxy guest redirect for authenticated users", () => {
     );
   });
 
+  it("leva o extrato ao login guardando o período pedido", async () => {
+    sessionMocks.authenticated = false;
+    const response = await proxy(new NextRequest("https://app.example/extrato?period=30d"));
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(
+      "https://app.example/login?next=%2Fextrato%3Fperiod%3D30d",
+    );
+  });
+
   it("não redireciona a landing pública autenticada", async () => {
     const response = await proxy(new NextRequest("https://app.example/"));
     expect(response.status).toBe(200);

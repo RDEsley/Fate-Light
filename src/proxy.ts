@@ -14,6 +14,7 @@ const protectedPrefixes = [
   "/servicos",
   "/cobrancas",
   "/despesas",
+  "/extrato",
   "/dominios",
   "/alertas",
   "/relatorios",
