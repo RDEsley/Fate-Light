@@ -5,6 +5,14 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.86.1] - 2026-12-26
+
+### Changed
+
+- O símbolo da marca segue o desenho do logo original, com as folhas de duas faces e a estrela de
+  oito pontas.
+- O ícone da aba e do aplicativo mostra só o símbolo, legível também nos tamanhos pequenos.
+
 ## [0.86.0] - 2026-12-23
 
 ### Added
