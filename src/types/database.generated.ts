@@ -3501,6 +3501,7 @@ export type Database = {
         Returns: Json
       }
       stop_expense_recurrence: { Args: { p_expense_id: string }; Returns: Json }
+      touch_last_seen: { Args: never; Returns: undefined }
       transfer_client_data: {
         Args: {
           p_confirmation?: string
