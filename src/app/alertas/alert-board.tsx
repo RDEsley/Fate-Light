@@ -348,7 +348,7 @@ function AlertQuickAction({ row }: { row: AlertRow }) {
       className="button button--secondary button--small"
       href={row.href as Route}
     >
-      Abrir
+      {row.source === "product" ? "Registrar" : "Abrir"}
     </Link>
   );
 }

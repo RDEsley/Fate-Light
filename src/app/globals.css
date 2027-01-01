@@ -13351,10 +13351,37 @@ input:placeholder-shown {
   align-items: center;
 }
 
+@media (width < 40rem) {
+  /* Título com botão ao lado: o botão desce, em vez de espremer o texto numa coluna estreita. */
+  .section-heading:has(> .button) {
+    flex-wrap: wrap;
+  }
+
+  .section-heading:has(> .button) > div {
+    flex: 1 1 60%;
+  }
+
+  .statement-entry__text small,
+  .attention-agenda__text small {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+
 /* Nome do registro em até duas linhas quando a lista está empilhada. */
 @container (max-width: 45.99rem) {
+  /* Nome e empresa são o que identifica a linha: no celular quebram em vez de sumir no corte. */
+  .record-row__subtitle {
+    display: -webkit-box;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
   .record-row__toggle {
     display: -webkit-box;
+    overflow-wrap: anywhere;
     white-space: normal;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
