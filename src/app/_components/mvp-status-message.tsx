@@ -68,6 +68,8 @@ const messages: Record<string, string> = {
     "Renovação registrada, mas a despesa não foi lançada. Cadastre-a em Despesas.",
   "domain-renew-stale":
     "Este domínio já tinha mudado de vencimento ou deixou de ser acompanhado. Nada foi alterado.",
+  "domain-expense-exists": "Esta renovação já tem uma despesa. Ela está aberta abaixo.",
+  "suggestion-dismissed": "Sugestão dispensada. Ela não aparece de novo.",
   "domain-updated": "Domínio atualizado.",
   "invoice-deleted": "Nota fiscal removida com segurança.",
   "invoice-deleted-storage-pending":

@@ -22,6 +22,16 @@ export function alertHorizon(offsets: number[] | null | undefined) {
   return Math.max(1, ...(values.length ? values : fallbackAlertOffsets));
 }
 
+/**
+ * Domínio tem piso de 30 dias: perder o registro não se resolve no dia seguinte, e quem reduzia a
+ * antecedência geral deixava de ver um domínio a menos de um mês do fim.
+ */
+export const minimumDomainAlertDays = 30;
+
+export function domainAlertHorizon(offsets: number[] | null | undefined) {
+  return Math.max(minimumDomainAlertDays, alertHorizon(offsets));
+}
+
 /** "No dia", "1 dia", "45 dias": o rótulo de uma antecedência em qualquer tela. */
 export function alertOffsetLabel(days: number) {
   if (days === 0) return "No dia";

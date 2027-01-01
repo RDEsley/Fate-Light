@@ -9,6 +9,36 @@ type WorkspaceContext = Awaited<ReturnType<typeof requireWorkspaceContext>>;
 export const domainSelectColumns =
   "id, client_id, client_entity_id, domain, registrar, expires_on, auto_renew, cost, payment_responsibility, status, notes, clients(name), client_entities(display_name)";
 
+/** Domínio que pede renovação nos próximos 30 dias e ainda não tem despesa para isso. */
+export type DomainRenewalExpense = { id: string; status: string };
+
+/**
+ * Despesas de renovação do vencimento atual de cada domínio. A despesa de um vencimento que já
+ * passou pela renovação não conta: o domínio renovado volta a aceitar uma nova.
+ */
+export async function loadRenewalExpenses(
+  context: Pick<WorkspaceContext, "supabase" | "workspaceId">,
+  domains: { expires_on: string; id: string }[],
+) {
+  const found = new Map<string, DomainRenewalExpense>();
+  if (!domains.length) return found;
+  const { data } = await context.supabase
+    .from("expenses")
+    .select("id, status, domain_id, domain_renewal_on")
+    .eq("workspace_id", context.workspaceId)
+    .in(
+      "domain_id",
+      domains.map((domain) => domain.id),
+    );
+  const expiries = new Map(domains.map((domain) => [domain.id, domain.expires_on]));
+  for (const row of data ?? []) {
+    if (row.domain_id && expiries.get(row.domain_id) === row.domain_renewal_on) {
+      found.set(row.domain_id, { id: row.id, status: row.status });
+    }
+  }
+  return found;
+}
+
 export type DomainListFilters = {
   clientId: string | null;
   entityId: string | null;

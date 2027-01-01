@@ -31,7 +31,7 @@ function fakeSupabase(tables: Record<string, Rows>) {
         then: (resolve: (value: unknown) => unknown) =>
           Promise.resolve(resolve({ count: rows.length, data: rows, error: null })),
       };
-      for (const method of ["select", "eq", "not", "order", "limit"]) {
+      for (const method of ["select", "eq", "in", "not", "order", "limit"]) {
         builder[method] = () => builder;
       }
       return builder;
@@ -120,6 +120,36 @@ describe("central de alertas", () => {
 
     expect(attention.items.map((item) => item.source)).toEqual(["charge", "manual"]);
     expect(attention.items[0]?.title).toBe("Cobrança vencida: Cobrança vencida");
+  });
+
+  it("avisa do domínio 30 dias antes mesmo com antecedência menor e acha a despesa criada", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-06-10T15:00:00.000Z"));
+    const domain = { client_entities: null, clients: null };
+    const attention = await getAttentionItems(
+      context({
+        domains: [
+          { ...domain, domain: "perto.com", expires_on: "2026-07-07", id: "d1" },
+          { ...domain, domain: "longe.com", expires_on: "2026-07-20", id: "d2" },
+        ],
+        expenses: [
+          {
+            description: "Renovação de perto.com",
+            domain_id: "d1",
+            domain_renewal_on: "2026-07-07",
+            due_date: "2026-07-07",
+            id: "e1",
+            status: "pending",
+          },
+        ],
+        workspace_settings: [{ default_alert_offsets: [3] }],
+      }),
+    );
+    vi.useRealTimers();
+
+    const domains = attention.items.filter((item) => item.source === "domain");
+    expect(domains.map((item) => item.subject)).toEqual(["perto.com"]);
+    expect(domains[0]?.renewalExpenseId).toBe("e1");
   });
 
   it("descreve despesas, domínios e reajustes conforme o prazo", async () => {

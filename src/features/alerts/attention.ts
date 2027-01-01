@@ -3,7 +3,8 @@ import "server-only";
 import type { Route } from "next";
 import { cache } from "react";
 
-import { alertHorizon } from "@/features/alerts/offsets";
+import { alertHorizon, domainAlertHorizon } from "@/features/alerts/offsets";
+import { loadRenewalExpenses } from "@/features/domains/domain-list-request";
 import {
   addDays,
   formatDatePtBr,
@@ -15,7 +16,7 @@ import { loadReportReminderItems } from "@/features/reports/reminder-items";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
 export type AttentionItem = {
-  /** Valor da cobrança (bruto) ou da despesa, para a baixa direto da central. */
+  /** Valor da cobrança (bruto) ou da despesa, para a baixa, ou o de referência do lembrete. */
   amount?: number | string | null;
   /** Cliente vinculado a um lembrete avulso. */
   clientId?: string | null;
@@ -41,8 +42,10 @@ export type AttentionItem = {
   paidByCompany?: boolean;
   /** Despesa de série ativa: pagar já cria a próxima ocorrência. */
   recurring?: boolean;
-  /** Id da cobrança ou despesa, para dar baixa sem abrir a lista de origem. */
+  /** Id da cobrança, despesa ou domínio, para agir sem abrir a lista de origem. */
   recordId?: string;
+  /** Domínio: despesa já criada para renovar o vencimento atual. */
+  renewalExpenseId?: string | null;
   /** O registro em si, sem o prefixo de situação que `title` carrega. */
   subject: string;
   title: string;
@@ -77,7 +80,7 @@ export const getAttentionItems = cache(async function getAttentionItems(
     context.supabase
       .from("manual_alerts")
       .select(
-        "id, title, notes, due_on, severity, client_id, charge_id, recurrence, clients(name)",
+        "id, title, notes, amount, due_on, severity, client_id, charge_id, recurrence, clients(name)",
         {
           count: "exact",
         },
@@ -96,6 +99,7 @@ export const getAttentionItems = cache(async function getAttentionItems(
     .maybeSingle();
   const horizon = alertHorizon(settings?.default_alert_offsets);
   const limit = addDays(today, horizon);
+  const domainLimit = addDays(today, domainAlertHorizon(settings?.default_alert_offsets));
 
   const [
     { count: chargeCount, data: charges },
@@ -137,7 +141,7 @@ export const getAttentionItems = cache(async function getAttentionItems(
       })
       .eq("workspace_id", context.workspaceId)
       .eq("status", "active")
-      .lte("expires_on", limit)
+      .lte("expires_on", domainLimit)
       .order("expires_on")
       .limit(50),
     context.supabase
@@ -180,9 +184,12 @@ export const getAttentionItems = cache(async function getAttentionItems(
   );
   const hiddenPausedUndated = (undatedCharges?.length ?? 0) - visibleUndated.length;
 
+  const renewalExpenses = await loadRenewalExpenses(context, domains ?? []);
+
   const items: AttentionItem[] = [
     ...reportItems,
     ...(manualAlerts ?? []).map((alert) => ({
+      amount: alert.amount,
       date: alert.due_on,
       href: `/alertas?focus=manual-${alert.id}` as Route,
       id: `manual-${alert.id}`,
@@ -270,6 +277,8 @@ export const getAttentionItems = cache(async function getAttentionItems(
         id: `domain-${domain.id}`,
         meta: `${owner} · ${formatDatePtBr(domain.expires_on)}`,
         owner,
+        recordId: domain.id,
+        renewalExpenseId: renewalExpenses.get(domain.id)?.id ?? null,
         severity: domain.expires_on <= today ? ("danger" as const) : ("warning" as const),
         source: "domain" as const,
         subject: domain.domain,

@@ -27,12 +27,15 @@ const yearOptions = domainRenewalYears.map((years) => ({
 export function DomainRenewDialog({
   costCents,
   domain,
+  expenseExists = false,
   expiresOn,
   id,
   returnTo,
 }: {
   costCents: number | null;
   domain: string;
+  /** O vencimento atual já tem despesa de renovação: lançar outra contaria em dobro. */
+  expenseExists?: boolean;
   expiresOn: string;
   id: string;
   returnTo: string;
@@ -68,6 +71,7 @@ export function DomainRenewDialog({
       <RenewModal
         costCents={hasCost ? costCents : null}
         domain={domain}
+        expenseExists={expenseExists}
         expiresOn={expiresOn}
         newDate={newDate}
         onClose={() => setOpen(false)}
@@ -86,6 +90,7 @@ export function DomainRenewDialog({
 function RenewModal({
   costCents,
   domain,
+  expenseExists,
   expiresOn,
   newDate,
   onClose,
@@ -98,6 +103,7 @@ function RenewModal({
 }: {
   costCents: number | null;
   domain: string;
+  expenseExists: boolean;
   expiresOn: string;
   newDate: string;
   onClose: () => void;
@@ -159,7 +165,11 @@ function RenewModal({
           options={yearOptions}
         />
       ) : null}
-      {costCents !== null ? (
+      {expenseExists ? (
+        <p className="text-muted text-sm">
+          A despesa desta renovação já está em Despesas. Aqui muda só o vencimento do domínio.
+        </p>
+      ) : costCents !== null ? (
         <ToggleCard
           checked={registerExpense}
           description={`${centsToDisplay(costCents * years)} entram em Despesas como pagos hoje, na categoria Domínios.`}

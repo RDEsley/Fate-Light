@@ -1,3 +1,6 @@
+import type { Route } from "next";
+import Link from "next/link";
+
 import type { ExpenseCategoryOption } from "@/features/mvp/expense-categories";
 import {
   deleteOperationalRecord,
@@ -74,6 +77,7 @@ export function ExpenseRow({
   categoryOptions,
   clients,
   defaultOpen = false,
+  entities,
   expense,
   returnTo = "/despesas",
   today,
@@ -81,6 +85,7 @@ export function ExpenseRow({
   categoryOptions: ExpenseCategoryOption[];
   clients?: ClientOption[];
   defaultOpen?: boolean;
+  entities?: ClientEntityOption[];
   expense: ExpenseRowData;
   /** Lista com os filtros atuais: depois da ação o usuário volta exatamente para ela. */
   returnTo?: string;
@@ -196,6 +201,25 @@ export function ExpenseRow({
         ) : null}
       </dl>
       {expense.notes ? <p className="service-note">{expense.notes}</p> : null}
+
+      {expense.renewal ? (
+        <p className="helper-note" role="note">
+          <Icon className="size-4" name="globe" />
+          <span>
+            Renovação de <strong>{expense.renewal.domain}</strong>.{" "}
+            {paid && expense.renewal.pending ? (
+              <>
+                Falta atualizar o vencimento:{" "}
+                <Link href={`/dominios?focus=${expense.renewal.domainId}` as Route}>
+                  Registrar renovação
+                </Link>
+              </>
+            ) : (
+              <Link href={`/dominios?focus=${expense.renewal.domainId}` as Route}>Ver domínio</Link>
+            )}
+          </span>
+        </p>
+      ) : null}
 
       {paid && expense.paidAt ? (
         <PaymentDateCorrection

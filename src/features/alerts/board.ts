@@ -59,7 +59,7 @@ export function nextAlertDate(
 }
 
 export type AlertRow = {
-  /** Valor da cobrança ou despesa; nulo nos alertas que não envolvem pagamento. */
+  /** Valor da cobrança ou despesa, ou o de referência do lembrete; nulo quando não há. */
   amount: number | null;
   bucket: AlertBucket;
   calendarUrl: string;
@@ -78,8 +78,10 @@ export type AlertRow = {
   paidByCompany: boolean;
   /** Despesa de série ativa: pagar já cria a próxima ocorrência. */
   recurring: boolean;
-  /** Cobrança ou despesa por trás do alerta, que pode ser quitada direto da central. */
+  /** Cobrança, despesa ou domínio por trás do alerta. */
   recordId: string | null;
+  /** Domínio: despesa já criada para renovar o vencimento atual. */
+  renewalExpenseId?: string | null;
   recurrence: AlertRecurrence;
   source: AlertSource;
   subject: string;
@@ -163,6 +165,7 @@ export function toAlertRows(items: AttentionItem[], today: string): AlertRow[] {
       paidByCompany: item.paidByCompany ?? true,
       recurring: item.recurring ?? false,
       recordId: item.recordId ?? null,
+      renewalExpenseId: item.renewalExpenseId ?? null,
       recurrence: parseAlertRecurrence(item.recurrence),
       source: item.source,
       subject: item.subject,

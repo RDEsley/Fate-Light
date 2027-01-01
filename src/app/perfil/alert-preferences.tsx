@@ -113,7 +113,7 @@ export function AlertPreferences({ offsets }: { offsets: number[] }) {
             Antecedência dos alertas
             <FieldHint>
               Define com quantos dias antes do vencimento cada cobrança, despesa ou domínio aparece
-              no sino e na central de alertas.
+              no sino e na central de alertas. Domínio sempre avisa com pelo menos 30 dias.
             </FieldHint>
           </h2>
           <p>Marque quantas quiser. A maior delas define até onde o radar enxerga.</p>

@@ -16,7 +16,11 @@ import { ExportMenu } from "@/components/ui/export-menu";
 import { RecordList } from "@/components/ui/record-row";
 import { SearchClearField } from "@/components/ui/search-clear-field";
 import { clientEntityTypeLabel } from "@/features/clients/entity-schemas";
-import { domainListRequest, domainSelectColumns } from "@/features/domains/domain-list-request";
+import {
+  domainListRequest,
+  domainSelectColumns,
+  loadRenewalExpenses,
+} from "@/features/domains/domain-list-request";
 import {
   domainExpiringLimit,
   domainStateFilters,
@@ -145,6 +149,10 @@ export default async function DomainsPage({
     ...(focused?.data?.filter((row) => !domains?.some((other) => other.id === row.id)) ?? []),
     ...(domains ?? []),
   ];
+  const renewalExpenses = await loadRenewalExpenses(
+    context,
+    rows.filter((domain) => domain.status === "active"),
+  );
   const renderDomain = (domain: (typeof rows)[number]) => (
     <DomainCard
       cancelled={domain.status === "cancelled"}
@@ -155,6 +163,7 @@ export default async function DomainsPage({
       entities={entityOptions}
       entityName={domain.client_entities?.display_name ?? null}
       key={domain.id}
+      renewalExpense={renewalExpenses.get(domain.id) ?? null}
       returnTo={`/dominios${listSearch(page)}`}
       today={today}
       domain={{

@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -61,6 +62,7 @@ export function DomainCard({
   domain,
   entities = [],
   entityName,
+  renewalExpense = null,
   returnTo,
   today,
 }: {
@@ -72,6 +74,8 @@ export function DomainCard({
   domain: DomainValues;
   entities?: ClientEntityOption[];
   entityName?: string | null;
+  /** Despesa já criada para renovar o vencimento atual. */
+  renewalExpense?: { id: string; status: string } | null;
   /** Lista atual, com busca e filtros: as ações voltam para ela. */
   returnTo: string;
   today: string;
@@ -192,8 +196,26 @@ export function DomainCard({
           <Icon className="size-4" name="edit" /> Editar
         </button>
         {!cancelled ? (
+          <Link
+            className="service-action"
+            href={
+              (renewalExpense
+                ? `/despesas?focus=${renewalExpense.id}`
+                : `/despesas?action=new-expense&domain=${domain.id}#nova-despesa`) as Route
+            }
+          >
+            <Icon className="size-4" name="wallet" />{" "}
+            {renewalExpense
+              ? renewalExpense.status === "paid"
+                ? "Ver despesa paga"
+                : "Ver despesa a pagar"
+              : "Criar despesa de renovação"}
+          </Link>
+        ) : null}
+        {!cancelled ? (
           <DomainRenewDialog
             costCents={persistedToCents(domain.cost)}
+            expenseExists={renewalExpense !== null}
             domain={domain.domain}
             expiresOn={domain.expiresOn}
             id={domain.id}

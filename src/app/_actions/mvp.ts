@@ -892,6 +892,27 @@ export async function createExpense(_state: ActionState, formData: FormData): Pr
       clientEntityId: foreignEntityMessage,
     });
   }
+  // Renovação de domínio: o vencimento vem do banco, não do formulário.
+  const domainId = identifierSchema.safeParse(formData.get("domainId"));
+  let renewal: { domain_id: string; domain_renewal_on: string } | null = null;
+  if (domainId.success) {
+    const { data: domain } = await supabase
+      .from("domains")
+      .select("id, expires_on")
+      .eq("id", domainId.data)
+      .eq("workspace_id", workspaceId)
+      .maybeSingle();
+    if (!domain) return rejectSubmission(formData, "Este domínio não está mais na lista.");
+    renewal = { domain_id: domain.id, domain_renewal_on: domain.expires_on };
+    const { data: existing } = await supabase
+      .from("expenses")
+      .select("id")
+      .eq("workspace_id", workspaceId)
+      .eq("domain_id", domain.id)
+      .eq("domain_renewal_on", domain.expires_on)
+      .maybeSingle();
+    if (existing) statusRedirect(`/despesas?focus=${existing.id}`, "domain-expense-exists");
+  }
   const category = await resolveExpenseCategory(supabase, workspaceId, values.data.category);
   // O nome só existe no repasse: o banco recusa um pagador em custo da empresa ou pessoal.
   const reimbursedBy = values.data.expenseScope === "third_party" ? values.data.reimbursedBy : null;
@@ -918,6 +939,13 @@ export async function createExpense(_state: ActionState, formData: FormData): Pr
     });
     if (error) return rejectSubmission(formData, databaseErrorMessage(error));
     createdId = rpcField(created, "expense_id");
+    if (renewal && createdId) {
+      await supabase
+        .from("expenses")
+        .update(renewal)
+        .eq("id", createdId)
+        .eq("workspace_id", workspaceId);
+    }
   } else {
     const { data: created, error } = await supabase
       .from("expenses")
@@ -928,6 +956,7 @@ export async function createExpense(_state: ActionState, formData: FormData): Pr
         client_entity_id: entity.id,
         client_id: clientId,
         description: values.data.description,
+        ...renewal,
         due_date: values.data.dueDate,
         expense_scope: values.data.expenseScope,
         expense_type: values.data.expenseType,
@@ -954,6 +983,7 @@ export async function createExpense(_state: ActionState, formData: FormData): Pr
   }
   await rememberExpenseCategory(supabase, workspaceId, category);
   revalidateFinancialSurfaces({ clientId, includeExpenses: true });
+  if (renewal) revalidatePath("/dominios");
   // A despesa nova abre em destaque: sem isso ela podia cair fora da primeira página.
   statusRedirect(createdId ? `/despesas?focus=${createdId}` : "/despesas", "created");
 }
@@ -1356,6 +1386,8 @@ export async function renewDomain(formData: FormData) {
         category: "domains",
         client_entity_id: data.client_entity_id,
         client_id: data.client_id,
+        domain_id: data.id,
+        domain_renewal_on: expiresOn.data,
         description: `Renovação de ${data.domain} (${years} ${years === 1 ? "ano" : "anos"})`,
         due_date: today,
         expense_scope: "company",
@@ -1366,6 +1398,10 @@ export async function renewDomain(formData: FormData) {
       })
       .select("id")
       .single();
+    // Este vencimento já tinha despesa de renovação: ela vale, e uma segunda contaria em dobro.
+    if (expenseError?.code === "23505") {
+      statusRedirect(focusIn(returnTo, "/dominios", id.data), "domain-renewed");
+    }
     if (expenseError || !expense) {
       statusRedirect(focusIn(returnTo, "/dominios", id.data), "domain-renewed-expense-failed");
     }
