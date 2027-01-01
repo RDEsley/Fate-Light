@@ -52,6 +52,8 @@ import { exportOptions } from "@/features/export/options";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 import { ExpenseForm } from "./expense-form";
+import { loadExpensePrefill, loadRepetitionSuggestions } from "./prefill";
+import { RepetitionSuggestions } from "./repetition-suggestions";
 import { ExpenseRow, expenseColumnLabels, expenseColumns } from "./expense-row";
 
 export const metadata: Metadata = { title: "Despesas" };
@@ -75,6 +77,8 @@ export default async function ExpensesPage({
   searchParams: Promise<{
     action?: string;
     clientId?: string;
+    /** Domínio cuja renovação a despesa nova vai pagar. */
+    domain?: string;
     due?: string;
     entity?: string;
     focus?: string;
@@ -82,6 +86,8 @@ export default async function ExpensesPage({
     page?: string;
     per?: string;
     q?: string;
+    /** Despesa avulsa que se repete, de onde sai a nova recorrente. */
+    repeat?: string;
     scope?: string;
     state?: string;
     status?: string;
@@ -188,6 +194,8 @@ export default async function ExpensesPage({
       ? expenseListRequest(context, { ...filters, ...unfiltered }, null).eq("id", focusId)
       : null,
   ]);
+  const { count, data: rows, error } = expensesPage;
+  const [, paidTotal = 0] = "counts" in expensesPage ? expensesPage.counts : [];
   const pinned = focused?.data?.filter((row) => !rows?.some((other) => other.id === row.id)) ?? [];
   const expenses = [...pinned, ...(rows ?? [])];
   const total = count ?? 0;
@@ -214,8 +222,6 @@ export default async function ExpensesPage({
   const expenseSearch = (
     targetPage: number,
     targetState = state,
-  const { count, data: rows, error } = expensesPage;
-  const [, paidTotal = 0] = "counts" in expensesPage ? expensesPage.counts : [];
     targetDue = dueWindow,
     keepPeriod = true,
     targetScope = scope,
@@ -441,6 +447,12 @@ export default async function ExpensesPage({
           </span>
         </aside>
       ) : null}
+      {filtered || parameters.action === "new-expense" ? null : (
+        <RepetitionSuggestions
+          returnTo={`/despesas${expenseSearch(page)}`}
+          suggestions={suggestions}
+        />
+      )}
       {/* Só aparece quando pedido (botão do topo ou atalho do painel): fechado, ele ocupava uma
           faixa inteira entre os filtros e a lista. */}
       {parameters.action === "new-expense" ? (
@@ -474,6 +486,7 @@ export default async function ExpensesPage({
               <CollapsibleRecordGroup
                 count={Math.max(paidTotal, done.length)}
                 forceOpen={done.some((expense) => expense.id === parameters.focus)}
+                shown={done.length}
                 storageKey="expenses-paid"
                 title="Pagas"
               >

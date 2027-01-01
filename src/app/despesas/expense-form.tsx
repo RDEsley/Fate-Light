@@ -42,11 +42,16 @@ const statusOptions = [
 
 /** Valores iniciais de uma despesa que nasce de outro registro (um lembrete, por exemplo). */
 export type ExpenseFormDefaults = {
+  amount?: string;
+  category?: string;
+  clientEntityId?: string;
   clientId?: string;
   description?: string;
   dueDate?: string;
   enableRecurrence?: boolean;
+  expenseType?: "fixed" | "variable";
   notes?: string;
+  recurrenceFrequency?: string;
 };
 
 /**
@@ -72,7 +77,9 @@ export function ExpenseForm({
 }) {
   const [state, formAction] = useActionState(action, initialActionState);
   const sent = submittedValues(state);
-  const [expenseType, setExpenseType] = useState(sent.text("expenseType", "fixed"));
+  const [expenseType, setExpenseType] = useState(
+    sent.text("expenseType", defaults.expenseType ?? "fixed"),
+  );
   const [recurring, setRecurring] = useState(
     sent.checkbox("enableRecurrence", Boolean(defaults.enableRecurrence)),
   );
@@ -98,7 +105,7 @@ export function ExpenseForm({
         />
         <MoneyField
           className="lg:col-span-3"
-          defaultValue={sent.text("amount")}
+          defaultValue={sent.text("amount", defaults.amount ?? "")}
           label="Valor"
           name="amount"
           required
@@ -112,7 +119,7 @@ export function ExpenseForm({
         />
         <ExpenseCategoryField
           className="lg:col-span-4"
-          defaultValue={sent.text("category", "other")}
+          defaultValue={sent.text("category", defaults.category ?? "other")}
           options={categoryOptions}
         />
         <SelectField
@@ -151,7 +158,7 @@ export function ExpenseForm({
         <EntitySelect
           className="sm:col-span-2 lg:col-span-6"
           clientId={clientId || null}
-          defaultValue={sent.text("clientEntityId")}
+          defaultValue={sent.text("clientEntityId", defaults.clientEntityId ?? "")}
           entities={entities}
         />
       </div>
@@ -166,7 +173,10 @@ export function ExpenseForm({
         >
           {recurring ? (
             <SelectField
-              defaultValue={sent.text("recurrenceFrequency", "monthly")}
+              defaultValue={sent.text(
+                "recurrenceFrequency",
+                defaults.recurrenceFrequency ?? "monthly",
+              )}
               label="Com que frequência"
               name="recurrenceFrequency"
               options={expenseRecurrenceOptions}

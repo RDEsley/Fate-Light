@@ -1294,6 +1294,33 @@ a.auth-shell__switch {
   line-height: 1.45;
 }
 
+/* Sugestão de recorrência: texto à esquerda e as duas escolhas ao lado; empilha no celular. */
+.repetition-note {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.repetition-note > p {
+  flex: 1 1 16rem;
+}
+
+.repetition-note__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dashboard-view-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.85rem;
+  margin-bottom: 0.85rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
 .profile-overview {
   display: flex;
   flex-wrap: wrap;
