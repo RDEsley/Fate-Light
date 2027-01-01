@@ -5,6 +5,19 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.88.0] - 2027-01-02
+
+### Added
+
+- Produtos próprios: cadastro, recebimentos, custos vinculados, média, melhor e pior mês.
+- Lembrete mensal, sem valor, para registrar a receita de um produto.
+- Faixa de receita variável ao lado da previsão de caixa, fora dos totais.
+- Transferência conferida de lançamentos de um cliente para um produto.
+
+### Changed
+
+- Cobranças, extrato, busca e exportação mostram o nome do produto quando a receita é dele.
+
 ## [0.87.0] - 2027-01-01
 
 ### Added
