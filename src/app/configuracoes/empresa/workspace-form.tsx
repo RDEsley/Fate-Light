@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/icon";
 import { SelectField } from "@/components/ui/select-field";
 import { UnsavedChangesBar } from "@/components/ui/unsaved-changes";
 import { formatTaxId, isValidTaxId, normalizeTaxId } from "@/features/clients/fiscal";
+import { stateOptions, toStateCode, workspaceFieldErrors } from "@/features/workspace/address";
 import { initialActionState, submittedValues } from "@/lib/forms/action-state";
 
 import { updateWorkspaceConfiguration } from "./actions";
@@ -45,10 +46,14 @@ const timezoneOptions = [
   { label: "UTC", value: "UTC" },
 ];
 
-function validateTaxId(formData: FormData): Record<string, string> {
+function validateWorkspace(formData: FormData): Record<string, string> {
+  const errors = workspaceFieldErrors((field) => String(formData.get(field) ?? ""));
   const taxId = normalizeTaxId(String(formData.get("taxId") ?? ""));
-  if (!taxId || isValidTaxId(taxId)) return {};
-  return { taxId: "CPF ou CNPJ inválido. Confira os dígitos (11 para CPF, 14 para CNPJ)." };
+  if (!taxId || isValidTaxId(taxId)) return errors;
+  return {
+    ...errors,
+    taxId: "CPF ou CNPJ inválido. Confira os dígitos (11 para CPF, 14 para CNPJ).",
+  };
 }
 
 /** "Descartar" remonta o formulário: todo campo volta ao que está salvo. */
@@ -69,9 +74,11 @@ function SettingsForm({
   // O React devolve todo campo ao `defaultValue` quando a action termina. Sem reler o que
   // foi enviado, um CNPJ com dígito a menos apagava as outras doze edições da tela.
   const sent = submittedValues(state);
+  // O estado já foi texto livre. O que não é uma UF não some calado: o campo chega marcado.
+  const savedRegion = toStateCode(settings.address_region);
 
   return (
-    <Form action={formAction} className="grid gap-4" state={state} validate={validateTaxId}>
+    <Form action={formAction} className="grid gap-4" state={state} validate={validateWorkspace}>
       {/* Valores fixos: a action ainda os exige, mas não há o que escolher. */}
       <input name="countryCode" type="hidden" value={settings.country_code} />
       <input name="dateFormat" type="hidden" value="DD/MM/YYYY" />
@@ -162,21 +169,27 @@ function SettingsForm({
             maxLength={100}
             name="addressCity"
           />
-          <TextField
-            autoComplete="address-level1"
+          <SelectField
             className="sm:col-span-3"
-            defaultValue={sent.text("addressRegion", settings.address_region ?? "")}
+            defaultValue={sent.text("addressRegion", savedRegion ?? "")}
+            error={
+              savedRegion === null
+                ? `“${settings.address_region}” não é um estado. Escolha na lista.`
+                : undefined
+            }
             label="Estado"
-            maxLength={100}
             name="addressRegion"
+            options={stateOptions}
           />
           <TextField
             autoComplete="postal-code"
             className="sm:col-span-3"
             defaultValue={sent.text("postalCode", settings.postal_code ?? "")}
+            inputMode="numeric"
             label="CEP"
             maxLength={20}
             name="postalCode"
+            placeholder="00000-000"
           />
         </div>
       </section>

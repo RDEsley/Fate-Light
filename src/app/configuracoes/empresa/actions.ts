@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { workspaceResetPhrase } from "@/features/account/lifecycle";
-import { isValidTaxId, normalizeTaxId } from "@/features/clients/fiscal";
+import { isValidTaxId, normalizePostalCode, normalizeTaxId } from "@/features/clients/fiscal";
+import { toStateCode, workspaceFieldErrors } from "@/features/workspace/address";
 import { rejectSubmission, type ActionState } from "@/lib/forms/action-state";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -60,6 +61,11 @@ export async function updateWorkspaceConfiguration(
     });
   }
 
+  const fieldErrors = workspaceFieldErrors((field) => String(formData.get(field) ?? ""));
+  if (Object.keys(fieldErrors).length) {
+    return rejectSubmission(formData, "Revise os campos marcados.", fieldErrors);
+  }
+
   const supabase = await createServerSupabaseClient();
   const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
 
@@ -87,12 +93,12 @@ export async function updateWorkspaceConfiguration(
     p_address_district: parsed.data.addressDistrict ?? "",
     p_address_line1: parsed.data.addressLine1 ?? "",
     p_address_line2: parsed.data.addressLine2 ?? "",
-    p_address_region: parsed.data.addressRegion ?? "",
+    p_address_region: toStateCode(parsed.data.addressRegion) ?? "",
     p_country_code: parsed.data.countryCode,
     p_date_format: parsed.data.dateFormat,
     p_default_alert_offsets: settings.default_alert_offsets,
     p_legal_name: parsed.data.legalName,
-    p_postal_code: parsed.data.postalCode ?? "",
+    p_postal_code: normalizePostalCode(parsed.data.postalCode ?? "") ?? "",
     p_tax_id: normalizedTaxId,
     p_timezone: parsed.data.timezone,
     p_trade_name: parsed.data.tradeName ?? "",
