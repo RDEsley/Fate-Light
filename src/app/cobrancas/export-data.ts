@@ -52,9 +52,17 @@ export async function loadChargesForExport(request: NextRequest) {
   // recente para a mais antiga.
   const results =
     state === "all"
-      ? await Promise.all([load("pending"), load("paid"), load("cancelled")])
+      ? await Promise.all([
+          load("pending"),
+          load("pending", "courtesy"),
+          load("paid"),
+          load("cancelled"),
+        ])
       : [
-          await (state === "overdue" || state === "next7" || state === "undated"
+          await (state === "overdue" ||
+          state === "next7" ||
+          state === "undated" ||
+          state === "courtesy"
             ? load("pending", state)
             : load(state)),
         ];
@@ -63,8 +71,9 @@ export async function loadChargesForExport(request: NextRequest) {
       status: 503,
     });
   }
-  const [first, ...resolved] = results.map((result) => result.data);
-  const charges = state === "all" ? [...first, ...newestResolvedFirst(resolved.flat())] : first;
+  const [first, courtesies = [], ...resolved] = results.map((result) => result.data);
+  const charges =
+    state === "all" ? [...first, ...courtesies, ...newestResolvedFirst(resolved.flat())] : first;
 
   return { charges, context, today };
 }

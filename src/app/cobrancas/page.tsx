@@ -39,7 +39,7 @@ import {
 } from "@/features/whatsapp/manual-reminder";
 import {
   defaultPageSize,
-  pageOfGroups,
+  pageOfSections,
   parsePage,
   parsePageSize,
 } from "@/features/search/pagination";
@@ -112,14 +112,16 @@ export default async function ChargesPage({
   const lastRow = firstRow + pageSize - 1;
   const chargesRequest =
     state === "all"
-      ? pageOfGroups({
-          first: range("pending"),
-          merge: newestResolvedFirst,
+      ? pageOfSections({
           page,
-          rest: [range("paid"), range("cancelled")],
+          sections: [
+            { reads: [range("pending")] },
+            { reads: [range("pending", "courtesy")] },
+            { merge: newestResolvedFirst, reads: [range("paid"), range("cancelled")] },
+          ],
           size: pageSize,
         })
-      : state === "overdue" || state === "next7" || state === "undated"
+      : state === "overdue" || state === "next7" || state === "undated" || state === "courtesy"
         ? range("pending", state)(firstRow, lastRow)
         : range(state)(firstRow, lastRow);
 
@@ -134,39 +136,38 @@ export default async function ChargesPage({
       .eq("workspace_id", context.workspaceId)
       .eq("status", status);
     if (status === "paid") request = request.gte("paid_at", paidSinceForMonth(today));
+    else request = request.neq("gross_total", 0);
     if (filteredClientId) request = request.eq("client_id", filteredClientId);
     if (filteredEntityId) request = request.eq("client_entity_id", filteredEntityId);
     return request.order("id").range(from, to);
   };
-  const [
-    { data: rows, error, count },
-    { data: entityRows },
-    pendingTotals,
-    paidTotals,
-    { data: clientRows },
-  ] = await Promise.all([
-    chargesRequest,
-    // Empresas ativas de todos os clientes: a edição da cobrança oferece a troca.
-    context.supabase
-      .from("client_entities")
-      .select("id, client_id, display_name, entity_type")
-      .eq("workspace_id", context.workspaceId)
-      .is("archived_at", null)
-      .order("display_name"),
-    fetchAllRows(summaryRows("pending")),
-    fetchAllRows(summaryRows("paid")),
-    // Clientes para "Nova cobrança": escolher aqui e continuar na ficha.
-    fetchAllRows((from, to) =>
+  const [chargesPage, { data: entityRows }, pendingTotals, paidTotals, { data: clientRows }] =
+    await Promise.all([
+      chargesRequest,
+      // Empresas ativas de todos os clientes: a edição da cobrança oferece a troca.
       context.supabase
-        .from("clients")
-        .select("id, name, trade_name, commercial_status")
+        .from("client_entities")
+        .select("id, client_id, display_name, entity_type")
         .eq("workspace_id", context.workspaceId)
         .is("archived_at", null)
-        .order("name")
-        .order("id")
-        .range(from, to),
-    ),
-  ]);
+        .order("display_name"),
+      fetchAllRows(summaryRows("pending")),
+      fetchAllRows(summaryRows("paid")),
+      // Clientes para "Nova cobrança": escolher aqui e continuar na ficha.
+      fetchAllRows((from, to) =>
+        context.supabase
+          .from("clients")
+          .select("id, name, trade_name, commercial_status")
+          .eq("workspace_id", context.workspaceId)
+          .is("archived_at", null)
+          .order("name")
+          .order("id")
+          .range(from, to),
+      ),
+    ]);
+  const { count, data: rows, error } = chargesPage;
+  const [, courtesyTotal = 0, resolvedTotal = 0] =
+    "counts" in chargesPage ? chargesPage.counts : [];
   const summary =
     pendingTotals.error || paidTotals.error
       ? null
@@ -289,8 +290,13 @@ export default async function ChargesPage({
       )}
     />
   );
-  // Pendentes primeiro; pagas e canceladas vão para um bloco que dá para recolher.
-  const open = charges.filter((charge) => state !== "all" || charge.status === "pending");
+  // Pendentes primeiro; cortesias a confirmar e resolvidas vão para blocos que dá para recolher.
+  const isOpenCourtesy = (charge: (typeof charges)[number]) =>
+    charge.status === "pending" && Number(charge.gross_total) === 0;
+  const open = charges.filter(
+    (charge) => state !== "all" || (charge.status === "pending" && !isOpenCourtesy(charge)),
+  );
+  const courtesies = state === "all" ? charges.filter(isOpenCourtesy) : [];
   const done = state === "all" ? charges.filter((charge) => charge.status !== "pending") : [];
   const filtered = Boolean(
     query || state !== "all" || period || filteredClientId || filteredEntityId,
@@ -436,11 +442,24 @@ export default async function ChargesPage({
       ) : charges.length ? (
         <RecordList columns={chargeListColumns} head={chargeListLabels}>
           {open.map(renderCharge)}
+          {courtesies.length ? (
+            <CollapsibleRecordGroup
+              count={Math.max(courtesyTotal, courtesies.length)}
+              forceOpen={courtesies.some((charge) => charge.id === parameters.focus)}
+              icon="info"
+              shown={courtesies.length}
+              storageKey="charges-courtesy"
+              title="Cortesias a confirmar"
+            >
+              {courtesies.map(renderCharge)}
+            </CollapsibleRecordGroup>
+          ) : null}
           {done.length ? (
             state === "all" ? (
               <CollapsibleRecordGroup
-                count={done.length}
+                count={Math.max(resolvedTotal, done.length)}
                 forceOpen={done.some((charge) => charge.id === parameters.focus)}
+                shown={done.length}
                 storageKey="charges-resolved"
                 title="Resolvidas"
               >

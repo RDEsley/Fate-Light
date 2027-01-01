@@ -14,6 +14,7 @@ export const chargeStateFilters = [
   ["overdue", "Vencidas"],
   ["next7", "Próximos 7 dias"],
   ["undated", "Sem data"],
+  ["courtesy", "Cortesias a confirmar"],
   ["paid", "Pagas"],
   ["cancelled", "Canceladas"],
 ] as const;
@@ -39,7 +40,7 @@ export function chargeSearchFilter(
 }
 
 export type ChargeStatus = "cancelled" | "paid" | "pending";
-export type ChargeDueWindow = "next7" | "overdue" | "undated";
+export type ChargeDueWindow = "courtesy" | "next7" | "overdue" | "undated";
 
 export type ChargeListFilters = {
   clientId: string | null;
@@ -91,6 +92,11 @@ export function chargeListRequest(
     // Muitas cobranças vencem no mesmo dia: sem desempate, uma podia repetir numa página e
     // outra não aparecer em nenhuma.
     .order("id");
+  // Ciclo de R$ 0 não é dívida: só espera confirmação, então tem recorte próprio e fica fora das
+  // pendentes e vencidas.
+  if (status === "pending") {
+    request = window === "courtesy" ? request.eq("gross_total", 0) : request.neq("gross_total", 0);
+  }
   if (filters.clientId) request = request.eq("client_id", filters.clientId);
   if (filters.entityId) request = request.eq("client_entity_id", filters.entityId);
   if (window === "overdue") request = request.lt("due_date", filters.today);
