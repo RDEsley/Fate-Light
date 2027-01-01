@@ -5,6 +5,31 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.90.0] - 2027-01-01
+
+### Added
+
+- Busca geral no topo: clientes, cobranças, despesas, domínios, serviços e produtos.
+- Resultado previsto do mês no alto da visão geral, com o que entrou, saiu e ainda falta.
+- Ação de cada pendência à vista na lista "Precisa de atenção".
+
+### Changed
+
+- Cobranças e Despesas abrem no mês atual, com "Tudo" ao lado; os totais seguem os filtros.
+- Menu agrupado em Financeiro, Cadastros e Sistema, sem borda nos itens inativos.
+- Cabeçalho das páginas em uma faixa só.
+- "Marcar como enviado" é ação secundária e pede confirmação com etapas pendentes.
+- A página Financeiro passa a se chamar Planejamento financeiro.
+- O botão do assistente só aparece quando ele pode responder.
+
+### Fixed
+
+- "Último acesso" mostrava a data do login; agora acompanha o uso da conta.
+- Nome repetido na linha quando a empresa tem o nome do cliente.
+- Contagem de domínios cancelados considera o filtro inteiro, não só a página.
+- Textos cortados e títulos espremidos em telas de 360 px.
+- Menu sumia ao carregar Produtos e Planejamento, e o login perdia o destino nessas telas.
+
 ## [0.89.0] - 2027-01-01
 
 ### Added
