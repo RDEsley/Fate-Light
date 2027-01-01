@@ -36,7 +36,10 @@ export function ReportDocumentForm({
         tooLargeMessage="O PDF ultrapassa o limite de 4 MB."
       />
       <FormActions>
-        <SubmitButton idleLabel={hasDocument ? "Enviar nova versão" : "Anexar PDF"} pendingLabel="Enviando…" />
+        <SubmitButton
+          idleLabel={hasDocument ? "Enviar nova versão" : "Anexar PDF"}
+          pendingLabel="Enviando…"
+        />
       </FormActions>
     </Form>
   );

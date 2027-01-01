@@ -105,10 +105,10 @@ export default async function ReportPage({
     report.highlight?.trim() || data.actions.length || data.nextSteps.length,
   );
   const steps = [
-    { done: Boolean(view.current), label: "Números importados" },
-    { done: hasTexts, label: "Textos escritos" },
-    { done: Boolean(documents?.length), label: "PDF anexado" },
-    { done: status === "sent", label: "Enviado ao cliente" },
+    { done: Boolean(view.current), label: "Números importados", missing: "números do período" },
+    { done: hasTexts, label: "Textos escritos", missing: "textos do relatório" },
+    { done: Boolean(documents?.length), label: "PDF anexado", missing: "PDF anexado" },
+    { done: status === "sent", label: "Enviado ao cliente", missing: "envio ao cliente" },
   ];
 
   return (
@@ -186,6 +186,7 @@ export default async function ReportPage({
         </ol>
         <div className="mt-4">
           <ReportStatusControls
+            missing={steps.slice(0, -1).flatMap((step) => (step.done ? [] : [step.missing]))}
             reportId={report.id}
             sentOn={report.sent_on}
             status={status}
