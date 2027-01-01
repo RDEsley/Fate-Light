@@ -15,6 +15,7 @@ const appPrefixes = [
   "/produtos",
   "/dominios",
   "/alertas",
+  "/busca",
   "/relatorios",
   "/historico",
   "/importar",

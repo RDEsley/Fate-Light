@@ -250,6 +250,20 @@ test.describe("modo visitante", () => {
     }
   });
 
+  test("a busca do topo acha registros de vários assuntos", async ({ page }) => {
+    await page.keyboard.press("/");
+    await page.keyboard.type("padaria");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/busca\?q=padaria$/);
+    for (const group of ["Clientes", "Cobranças", "Domínios"]) {
+      await expect(page.getByRole("region", { name: group })).toBeVisible();
+    }
+    await page.getByRole("link", { name: "Ver todos em Cobranças" }).click();
+    await expect(page).toHaveURL(/\/cobrancas\?q=padaria$/);
+    await page.goto("/busca?q=zzzz");
+    await expect(page.getByText("Nada encontrado para “zzzz”")).toBeVisible();
+  });
+
   test("exporta as despesas em CSV a partir da lista", async ({ page }) => {
     await page.goto("/despesas?state=pending");
     const downloadPromise = page.waitForEvent("download");
@@ -374,6 +388,7 @@ test.describe("modo visitante", () => {
       "/dominios",
       "/alertas",
       "/extrato",
+      "/busca?q=site",
       "/relatorios",
       "/servicos",
     ];

@@ -53,7 +53,7 @@ export type DomainListFilters = {
  * função, então o arquivo baixado tem exatamente o que a lista mostra.
  */
 export function domainListRequest(
-  context: WorkspaceContext,
+  context: Pick<WorkspaceContext, "supabase" | "workspaceId">,
   filters: DomainListFilters,
   options: { count?: boolean } = {},
 ) {

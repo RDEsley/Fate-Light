@@ -389,9 +389,16 @@ export function AppFrame({
 
           {/* Busca e assistente lado a lado: os dois são "encontrar ou perguntar algo". */}
           <div className="topbar-find">
+            <Link
+              aria-label="Buscar no sistema"
+              className="cartoon-card grid size-10 shrink-0 place-items-center sm:hidden"
+              href={"/busca" as Route}
+            >
+              <Icon name="search" />
+            </Link>
             <form
-              action="/clientes"
-              aria-label="Buscar clientes"
+              action="/busca"
+              aria-label="Buscar no sistema"
               className="topbar-search"
               method="get"
               role="search"
@@ -399,11 +406,11 @@ export function AppFrame({
               <Icon className="topbar-search__icon" name="search" />
               <SearchInput
                 aria-keyshortcuts="/"
-                aria-label="Buscar clientes"
+                aria-label="Buscar no sistema"
                 className="topbar-search__input"
                 id="topbar-search"
                 name="q"
-                placeholder="Buscar clientes..."
+                placeholder="Buscar cliente, cobrança, despesa, domínio..."
               />
               <kbd aria-hidden="true" className="topbar-search__key">
                 /

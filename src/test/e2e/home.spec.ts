@@ -93,6 +93,7 @@ for (const protectedRoute of [
   "/dominios",
   "/relatorios",
   "/alertas",
+  "/busca",
   "/historico",
   "/importar",
 ] as const) {
