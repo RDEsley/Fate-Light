@@ -1,6 +1,6 @@
 # ADR-0043 — Produtos próprios
 
-Status: aceita em 2027-01-02.
+Status: aceita em 2027-01-01.
 Relacionadas: [ADR-0001](0001-financial-natures.md),
 [ADR-0029](0029-reminder-to-expense.md),
 [ADR-0030](0030-extra-received-on-settlement.md),

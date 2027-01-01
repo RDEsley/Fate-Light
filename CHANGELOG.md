@@ -5,7 +5,17 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
-## [0.88.0] - 2027-01-02
+## [0.89.0] - 2027-01-01
+
+### Added
+
+- Página Financeiro: saldo conferido, dinheiro disponível, destinos com meta, próximo passo, plano
+  do mês, simulador e histórico com desfazer.
+- Sugestão de divisão do dinheiro com motivo por destino e ajuste em reais ou percentual.
+- Cadastro de dívidas com previsão de quitação, economia do pagamento extra e parcela em Despesas.
+- "Separar este dinheiro" no aviso de recebimento.
+
+## [0.88.0] - 2027-01-01
 
 ### Added
 
