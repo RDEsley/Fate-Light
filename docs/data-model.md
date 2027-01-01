@@ -408,7 +408,17 @@ sempre `private.expense_company_paid_amount`, usado pelo painel e pelo extrato.
 
 A série de uma despesa fixa guarda a frequência em `recurrence_frequency`: `monthly`,
 `bimonthly`, `quarterly`, `semiannual` ou `annual`. A próxima data segue `next_billing_date`,
-a mesma regra das cobranças, que mantém o dia da série depois de um mês curto.
+a mesma regra das cobranças, que mantém o dia da série depois de um mês curto. Trocar cliente ou
+frequência de uma despesa a pagar passa por `update_pending_expense`: vale daquela ocorrência em
+diante e não reescreve as pagas.
+
+`domain_id` e `domain_renewal_on` ligam a despesa à renovação de um domínio. O par é único por
+workspace, então a mesma renovação não ganha duas despesas.
+
+### `expense_suggestion_dismissals`
+
+Sugestões de recorrência que o usuário dispensou, pela assinatura da despesa (cliente e descrição
+normalizada). A sugestão em si é calculada na leitura e não é gravada.
 
 | Aspecto                | Definição                                                                                                                                                                                                                                                                                                                                                    |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -683,6 +693,7 @@ O rateio é apenas sugestão editável antes da confirmação. Em qualquer distr
 
 - `manual_alerts.recurrence_anchor_on`: data que define a série do lembrete. A próxima ocorrência
   conta dela; adiar muda só `due_on`, e editar a data (ou ligar a repetição) recomeça a série.
+- `manual_alerts.amount`: valor de referência opcional. Não entra em caixa, resultado ou previsão.
 - `manual_alerts.charge_id`: vínculo opcional com a cobrança, único enquanto o lembrete está aberto.
 - `agent_consents`: aceite versionado por workspace.
 - `agent_runs`: pergunta mascarada, tools, resultado, duração e modelo, por 30 dias.

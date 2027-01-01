@@ -5,6 +5,27 @@ projeto. O versionamento segue SemVer.
 
 ## [Unreleased]
 
+## [0.87.0] - 2027-01-01
+
+### Added
+
+- A edição de uma despesa a pagar troca o cliente e a recorrência, sem encerrar a série.
+- Alerta de domínio com pelo menos 30 dias de antecedência e criação da despesa de renovação
+  ligada ao domínio.
+- Campo de valor nos lembretes.
+- Opção "Diluir despesas não mensais" na visão geral.
+- Sugestão de recorrência para despesas avulsas que se repetem.
+
+### Changed
+
+- Cortesias a confirmar ficam num grupo próprio em Cobranças, fora das pendentes e dos totais.
+
+### Fixed
+
+- Os grupos de Cobranças e Despesas mostram o total do filtro, e não só o da página.
+- O cadastro da empresa recusa estado inexistente, CEP incompleto e textos de exemplo.
+- O calendário abre sobre o formulário em vez de empurrar o conteúdo da janela.
+
 ## [0.86.1] - 2026-12-26
 
 ### Changed
