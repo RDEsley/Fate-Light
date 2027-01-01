@@ -21,6 +21,8 @@ export function revalidateFinancialSurfaces({
 } = {}) {
   revalidatePath("/dashboard");
   revalidatePath("/historico");
+  // Entradas, saídas e contas a pagar mudam o disponível do planejamento.
+  revalidatePath("/financeiro", "layout");
   // Cobranças e despesas pendentes alimentam a central de alertas e o sino.
   if (includeCharges || includeExpenses) revalidatePath("/alertas");
 

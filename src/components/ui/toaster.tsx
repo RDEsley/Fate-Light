@@ -31,18 +31,22 @@ export function Toaster() {
 }
 
 type StatusToastProps = {
+  action?: { href: string; label: string };
   message: string;
   /** Parâmetro da URL que carrega o resultado da ação anterior. */
   param?: string;
   tone: ToastTone;
 };
 
-function StatusToastTrigger({ message, param = "status", tone }: StatusToastProps) {
+function StatusToastTrigger({ action, message, param = "status", tone }: StatusToastProps) {
   const searchParams = useSearchParams();
   // Fora do roteador (testes de unidade) não há URL a observar: dispara uma vez.
   const active = searchParams ? searchParams.get(param) : "static";
   // Ação reversível (arquivar, inativar, cancelar) deixa um token para o "Desfazer".
   const undo = searchParams?.get("undo") ?? null;
+
+  const actionHref = action?.href;
+  const actionLabel = action?.label;
 
   useEffect(() => {
     if (!active) return;
@@ -50,7 +54,9 @@ function StatusToastTrigger({ message, param = "status", tone }: StatusToastProp
     pushToast({
       action: token
         ? { label: "Desfazer", onAction: () => runUndo(token), pendingLabel: "Desfazendo…" }
-        : undefined,
+        : actionHref && actionLabel
+          ? { href: actionHref, label: actionLabel }
+          : undefined,
       group: "status",
       message,
       tone,
@@ -63,7 +69,7 @@ function StatusToastTrigger({ message, param = "status", tone }: StatusToastProp
     url.searchParams.delete(param);
     url.searchParams.delete("undo");
     window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
-  }, [active, message, param, tone, undo]);
+  }, [active, actionHref, actionLabel, message, param, tone, undo]);
 
   return null;
 }

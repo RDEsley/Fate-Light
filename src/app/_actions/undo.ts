@@ -156,6 +156,31 @@ export async function undoChange(rawToken: string): Promise<UndoResult> {
       revalidatePath("/alertas");
       return { ok: true };
     }
+    case "destination": {
+      if (token.extra !== "active" && token.extra !== "inactive") return failure;
+      // O token diz como ficou; desfazer volta ao contrário, se ninguém mudou depois.
+      const active = token.extra === "active";
+      const { data, error } = await supabase
+        .from("money_destinations")
+        .update({ active: !active })
+        .eq("id", token.id)
+        .eq("workspace_id", workspaceId)
+        .eq("active", active)
+        .select("id")
+        .maybeSingle();
+      if (error || !data) return failure;
+      revalidatePath("/financeiro", "layout");
+      return { ok: true };
+    }
+    case "separation": {
+      const { data, error } = await supabase.rpc("undo_money_distribution", {
+        p_distribution_id: token.id,
+      });
+      const reply = data as { status?: string } | null;
+      if (error || reply?.status !== "undone") return failure;
+      revalidatePath("/financeiro", "layout");
+      return { ok: true };
+    }
     case "product-skip": {
       if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(token.extra ?? "")) return failure;
       const { error } = await supabase

@@ -52,7 +52,13 @@ export default async function ProductPage({
   searchParams,
 }: {
   params: Promise<{ productId: string }>;
-  searchParams: Promise<{ action?: string; mes?: string; status?: string; undo?: string }>;
+  searchParams: Promise<{
+    action?: string;
+    mes?: string;
+    separar?: string;
+    status?: string;
+    undo?: string;
+  }>;
 }) {
   const [{ productId }, parameters, context] = await Promise.all([
     params,
@@ -194,7 +200,17 @@ export default async function ProductPage({
         .join(" · ")}
       title={item.name}
     >
-      <MvpStatusMessage status={parameters.status} />
+      <MvpStatusMessage
+        action={
+          parameters.separar
+            ? {
+                href: `/financeiro/organizar?valor=${encodeURIComponent(parameters.separar)}`,
+                label: "Separar este dinheiro",
+              }
+            : undefined
+        }
+        status={parameters.status}
+      />
 
       <div className="product-toolbar">
         <span className="product-status" data-status={item.status}>

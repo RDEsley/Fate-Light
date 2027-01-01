@@ -223,7 +223,12 @@ export async function registerProductRevenue(
   if (error || !data) return rejectSubmission(formData, databaseErrorMessage(error));
   revalidateProduct(values.data.productId);
   revalidateFinancialSurfaces({ includeCharges: true });
-  done(`/produtos/${values.data.productId}`, "product-revenue");
+  redirect(
+    withSearch(`/produtos/${values.data.productId}`, {
+      separar: values.data.amount.toFixed(2),
+      status: "product-revenue",
+    }) as Route,
+  );
 }
 
 /** "Este mês não teve receita": silencia o lembrete do mês, sem lançar nada. */

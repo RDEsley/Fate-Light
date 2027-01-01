@@ -130,6 +130,50 @@ test.describe("modo visitante", () => {
     expect(onTop).toBe(true);
   });
 
+  for (const width of [360, 1280]) {
+    test(`organiza o dinheiro da sugestão à confirmação em ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ height: 800, width });
+      await page.goto("/financeiro");
+      await expect(page.getByRole("heading", { name: "Disponível para decidir" })).toBeVisible();
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+      await page.getByText("Como chegamos aqui").click();
+      await expect(page.getByText("De clientes: anúncios e repasses")).toBeVisible();
+
+      await page.getByRole("link", { name: "Organizar meu dinheiro" }).first().click();
+      await page.getByRole("button", { name: "Ver sugestão" }).click();
+      await expect(page.getByRole("heading", { name: "Nossa sugestão" })).toBeVisible();
+      if (width < 1024) await page.getByRole("button", { name: "Ajustar" }).click();
+
+      const bills = page.getByLabel("Valor para Contas e dívidas", { exact: true });
+      const before = await bills.inputValue();
+      await page.getByLabel("Percentual para Investimentos").fill("5");
+      await expect(page.getByRole("button", { name: "Travar Investimentos" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(page.getByText("Tudo distribuído")).toBeVisible();
+      // As contas são as últimas a ceder no rearranjo.
+      await expect(bills).toHaveValue(before);
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+      await page.getByRole("button", { name: "Conferir" }).click();
+      await expect(page.getByRole("heading", { name: "Confira antes de separar" })).toBeFocused();
+      await page.getByRole("button", { name: "Confirmar separação" }).click();
+      await expect(page.getByText(notice)).toBeVisible();
+    });
+  }
+
+  test("o simulador mostra a divisão sem gravar", async ({ page }) => {
+    await page.goto("/financeiro");
+    await page.getByText("Simulador", { exact: true }).click();
+    const panel = page.locator("#simulador");
+    await panel.getByLabel("E se eu receber…").pressSequentially("500000");
+    await expect(panel.getByText("Reserva de segurança").first()).toBeVisible();
+    await panel.getByLabel("E se eu guardar por mês…").pressSequentially("100000");
+    await expect(panel.getByText(/meses/).first()).toBeVisible();
+  });
+
   test("os atalhos de novo registro do painel chegam com o formulário aberto", async ({ page }) => {
     for (const [label, panel] of [
       ["Nova cobrança", "#nova-cobranca"],
@@ -304,6 +348,9 @@ test.describe("modo visitante", () => {
       client!,
       "/cobrancas",
       "/despesas",
+      "/financeiro",
+      "/financeiro/organizar",
+      "/produtos",
       "/dominios",
       "/alertas",
       "/extrato",

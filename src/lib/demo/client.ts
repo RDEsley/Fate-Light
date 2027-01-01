@@ -483,9 +483,46 @@ function assistantMonthSummary(data: DemoDataset, parameters: Row) {
   };
 }
 
+/** Mesma conta da função do banco: saldo conferido mais o que entrou e saiu depois (ADR-0044). */
+function financialPosition(data: DemoDataset) {
+  const [check] = data.balance_checks;
+  const after = (paidAt: string | null) => (paidDay(paidAt) ?? "") >= check.checked_on;
+  const sum = (values: number[]) =>
+    Math.round(values.reduce((total, value) => total + value, 0) * 100) / 100;
+  const charges = data.charges.filter((row) => row.status === "paid" && after(row.paid_at));
+  const received = sum(
+    charges.map((row) => row.company_revenue + row.media_budget + row.additional_fee),
+  );
+  const thirdParty = sum([
+    check.third_party_amount,
+    ...charges.map(
+      (row) => row.media_budget + (row.additional_fee_is_revenue ? 0 : row.additional_fee),
+    ),
+  ]);
+  const paid = sum(
+    data.expenses
+      .filter((row) => row.status === "paid" && after(row.paid_at))
+      .map((row) => row.company_paid_amount ?? (row.paid_by_company ? row.amount : 0)),
+  );
+  const separated = sum(data.money_destinations.map((row) => row.balance));
+  const balance = sum([check.amount, received, -paid]);
+  return {
+    available: sum([balance, -thirdParty, -separated]),
+    balance,
+    checked_amount: check.amount,
+    checked_on: check.checked_on,
+    paid,
+    received,
+    released: 0,
+    separated,
+    third_party: thirdParty,
+  };
+}
+
 const readFunctions: Record<string, (data: DemoDataset, parameters: Row) => Row[]> = {
   assistant_month_summary: (data, parameters) => [assistantMonthSummary(data, parameters)],
   dashboard_financial_summary: (data, parameters) => [financialSummary(data, parameters)],
+  financial_position: (data) => [financialPosition(data)],
   domain_operational_summary: (data, parameters) => [domainSummary(data, parameters)],
   get_current_account_lifecycle_requests: () => [],
 };

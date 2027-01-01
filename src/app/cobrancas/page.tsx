@@ -329,7 +329,14 @@ export default async function ChargesPage({
       description="Acompanhe cobranças pendentes e resolvidas e receba sem sair da lista."
       title="Cobranças"
     >
-      <MvpStatusMessage status={parameters.status} />
+      <MvpStatusMessage
+        action={
+          parameters.status === "paid"
+            ? { href: "/financeiro/organizar", label: "Separar este dinheiro" }
+            : undefined
+        }
+        status={parameters.status}
+      />
       <FocusCharge chargeId={parameters.focus} />
 
       {summary ? (

@@ -16,6 +16,8 @@ import { Field } from "./field";
 import { useFieldFeedback } from "./form-context";
 
 type MoneyFieldProps = {
+  /** Valor controlado, em centavos, para quem rearranja os campos entre si. */
+  cents?: number | null;
   className?: string;
   defaultValue?: number | string | null;
   error?: string;
@@ -34,6 +36,7 @@ type MoneyFieldProps = {
  * O campo visível é mascarado; o hidden envia decimal canônico ("1234.56").
  */
 export function MoneyField({
+  cents: controlled,
   className,
   defaultValue = null,
   error,
@@ -50,7 +53,8 @@ export function MoneyField({
   const inputId = `${generatedId}-${name}`;
   const errorId = `${inputId}-error`;
   const feedback = useFieldFeedback(name, error);
-  const [cents, setCents] = useState<number | null>(() => persistedToCents(defaultValue));
+  const [own, setCents] = useState<number | null>(() => persistedToCents(defaultValue));
+  const cents = controlled === undefined ? own : controlled;
 
   const setValue = (next: number | null) => {
     setCents(next);

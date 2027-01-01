@@ -42,6 +42,7 @@ const navigation: (NavItem & { children?: NavItem[] })[] = [
   },
   { href: "/cobrancas", icon: "receipt", label: "Cobranças" },
   { href: "/despesas", icon: "wallet", label: "Despesas" },
+  { href: "/financeiro" as Route, icon: "swap", label: "Financeiro" },
   { href: "/dominios", icon: "globe", label: "Domínios" },
   {
     children: [{ href: "/extrato", icon: "table", label: "Extrato" }],

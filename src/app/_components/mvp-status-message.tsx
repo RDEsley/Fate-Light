@@ -82,6 +82,27 @@ const messages: Record<string, string> = {
   "product-moved": "Lançamentos trazidos para o produto. Valores e datas não mudaram.",
   "product-move-error":
     "Algo mudou desde a conferência e nada foi movido. Confira a lista de novo.",
+  "balance-checked":
+    "Saldo conferido. A diferença foi registrada como ajuste, sem mudar o resultado.",
+  "debt-created": "Dívida cadastrada.",
+  "debt-created-stale":
+    "Dívida cadastrada, mas a despesa da parcela não foi criada. Crie pela dívida.",
+  "debt-deleted": "Dívida excluída. As despesas dela continuam em Despesas.",
+  "debt-expense-created": "Despesa criada. Ela abate a dívida quando for paga.",
+  "debt-updated": "Dívida atualizada.",
+  "destination-activated": "Destino ativado.",
+  "destination-blocked": "Retire o dinheiro guardado antes de desativar este destino.",
+  "destination-deactivated": "Destino desativado. Ele não entra mais nas sugestões.",
+  "destination-updated": "Destino atualizado.",
+  "goal-created": "Objetivo criado.",
+  "money-saved": "Dinheiro guardado. O saldo da conta não muda.",
+  "money-separated": "Dinheiro separado. Nenhuma conta foi paga: pague cada uma pela lista.",
+  "money-withdrawn": "Dinheiro retirado. Ele voltou a ficar disponível.",
+  "plan-updated": "Ajustes do planejamento salvos.",
+  "separation-blocked": "Não dá para desfazer: houve movimento depois nos mesmos destinos.",
+  "separation-blocked-balance": "Não dá para desfazer: o valor já não está disponível.",
+  "separation-undone": "Separação desfeita.",
+  "third-party-released": "Dinheiro de clientes baixado do saldo.",
   "suggestion-dismissed": "Sugestão dispensada. Ela não aparece de novo.",
   "domain-updated": "Domínio atualizado.",
   "invoice-deleted": "Nota fiscal removida com segurança.",
@@ -119,7 +140,14 @@ const messages: Record<string, string> = {
   "reconcile-invalid": "As baixas enviadas não puderam ser conferidas. Nada foi registrado.",
 };
 
-export function MvpStatusMessage({ status }: { status?: string }) {
+export function MvpStatusMessage({
+  action,
+  status,
+}: {
+  /** Próximo passo oferecido no aviso, como "Separar este dinheiro". */
+  action?: { href: string; label: string };
+  status?: string;
+}) {
   const message = status ? messages[status] : undefined;
   if (!message) return null;
   // A cobrança foi recebida; só o anexo falhou. Não é um erro da operação principal.
@@ -140,5 +168,5 @@ export function MvpStatusMessage({ status }: { status?: string }) {
             status === "reconciled-partial"
           ? "warning"
           : "success";
-  return <StatusToast message={message} tone={tone} />;
+  return <StatusToast action={action} message={message} tone={tone} />;
 }

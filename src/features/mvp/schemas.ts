@@ -325,8 +325,9 @@ export const financialReturnToSchema = z
   .max(1200)
   .refine(
     (value) =>
-      /^\/(cobrancas|despesas|dominios|alertas)(\?[A-Za-z0-9_\-=&%.,:+*]*)?$/.test(value) ||
-      /^\/clientes\/[0-9a-f-]{36}$/i.test(value),
+      /^\/(cobrancas|despesas|dominios|alertas|financeiro)(\?[A-Za-z0-9_\-=&%.,:+*]*)?$/.test(
+        value,
+      ) || /^\/clientes\/[0-9a-f-]{36}$/i.test(value),
     { message: "Destino de retorno inválido" },
   );
 
