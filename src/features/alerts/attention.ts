@@ -15,6 +15,7 @@ import { isExpenseRecurrence } from "@/features/mvp/expense-recurrence";
 import { loadRevenueReminderItems } from "@/features/products/load";
 import { loadReportReminderItems } from "@/features/reports/reminder-items";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
+import { joinNames } from "@/lib/text/join-names";
 
 export type AttentionItem = {
   /** Valor da cobrança (bruto) ou da despesa, para a baixa, ou o de referência do lembrete. */
@@ -56,8 +57,7 @@ export type AttentionItem = {
 
 /** "Cliente · Empresa" quando há entidade; só o cliente quando o lançamento é geral. */
 function ownerLabel(clientName: string | undefined, entityName: string | undefined) {
-  const client = clientName ?? "Cliente";
-  return entityName ? `${client} · ${entityName}` : client;
+  return joinNames([clientName ?? "Cliente", entityName]);
 }
 
 function dueLabel(date: string, today: string) {

@@ -13,6 +13,7 @@ import { RecordCell, RecordRow, type RecordTone } from "@/components/ui/record-r
 import { domainExpiry, type DomainExpiry } from "@/features/domains/domain-status";
 import { formatCurrency, formatDatePtBr, looksLikeHost } from "@/features/mvp/format";
 import { persistedToCents } from "@/features/mvp/money";
+import { joinNames } from "@/lib/text/join-names";
 
 import { DomainForm, type DomainValues } from "./domain-form";
 import { DomainRenewDialog } from "./domain-renew-dialog";
@@ -147,9 +148,7 @@ export function DomainCard({
           </span>
         )
       }
-      subtitle={
-        clientName ? [clientName, entityName].filter(Boolean).join(" · ") : "Domínio da empresa"
-      }
+      subtitle={clientName ? joinNames([clientName, entityName]) : "Domínio da empresa"}
       title={domain.domain}
       tone={cancelled ? "muted" : (rowTones[expiry.tone] ?? "neutral")}
     >

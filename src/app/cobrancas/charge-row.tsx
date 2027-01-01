@@ -13,6 +13,7 @@ import { Icon } from "@/components/ui/icon";
 import { RecordCell, RecordRow, type RecordTone } from "@/components/ui/record-row";
 import { daysBetween, formatCurrency, formatDatePtBr } from "@/features/mvp/format";
 import { cancellationReasons, ownRevenue } from "@/features/mvp/schemas";
+import { joinNames } from "@/lib/text/join-names";
 
 import { CancelChargeForm } from "./cancel-charge-form";
 import { DelayReasonForm } from "./delay-reason-form";
@@ -126,7 +127,7 @@ export function ChargeRow({
   const owner =
     context !== "list"
       ? (charge.entityName ?? null)
-      : [charge.clientName ?? "Cliente", charge.entityName].filter(Boolean).join(" · ");
+      : joinNames([charge.clientName ?? "Cliente", charge.entityName], charge.description);
   const amountLabel = gross === 0 ? "Cortesia" : formatCurrency(gross);
   // Ciclo de R$ 0 em aberto não é dívida: "Vencida" em vermelho alarmava sem haver o que cobrar.
   const courtesyOpen = gross === 0 && (status === "pending" || status === "overdue");

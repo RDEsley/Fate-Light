@@ -31,7 +31,12 @@ import { formatCurrency, isoDateInTimeZone } from "@/features/mvp/format";
 import { isPageBeyondEnd, uuidParameter } from "@/features/search/list-query";
 import { findRelatedRecords } from "@/features/search/related-records";
 import { preloadAttentionItems } from "@/features/alerts/attention";
-import { defaultPageSize, parsePage, parsePageSize } from "@/features/search/pagination";
+import {
+  defaultPageSize,
+  pageOfGroups,
+  parsePage,
+  parsePageSize,
+} from "@/features/search/pagination";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
@@ -104,22 +109,32 @@ export default async function DomainsPage({
   const { data: summary, error: summaryError } = summaryResult;
 
   const related = await relatedRequest;
-  const domainsRequest = domainListRequest(
-    context,
-    {
-      clientId: filteredClientId,
-      entityId: filteredEntityId,
-      query,
-      related,
-      state,
-      today,
-    },
-    { count: true },
-  )
-    .order("id")
-    .range(firstRow, firstRow + pageSize - 1);
-
-  const { data: domains, error, count } = await domainsRequest;
+  const range = (targetState: typeof state) => (from: number, to: number) =>
+    domainListRequest(
+      context,
+      {
+        clientId: filteredClientId,
+        entityId: filteredEntityId,
+        query,
+        related,
+        state: targetState,
+        today,
+      },
+      { count: true },
+    )
+      .order("id")
+      .range(from, to);
+  const domainsPage =
+    state === "all"
+      ? await pageOfGroups({
+          first: range("active"),
+          page,
+          rest: [range("cancelled")],
+          size: pageSize,
+        })
+      : await range(state)(firstRow, firstRow + pageSize - 1);
+  const { data: domains, error, count } = domainsPage;
+  const [, cancelledTotal = 0] = "counts" in domainsPage ? domainsPage.counts : [];
 
   const clientOptions = (clients ?? []).map((client) => ({
     email: client.email,
@@ -203,7 +218,9 @@ export default async function DomainsPage({
     `/dominios${listSearch(targetPage, targetSize)}` as never;
   const stateHref = (targetState: string) => `/dominios${listSearch(1, pageSize, targetState)}`;
 
-  if (page > 1 && isPageBeyondEnd(error)) redirect(domainHref(1));
+  if (page > 1 && (isPageBeyondEnd(error) || (!error && (count ?? 0) <= firstRow))) {
+    redirect(domainHref(1));
+  }
 
   return (
     <AccountShell
@@ -326,8 +343,9 @@ export default async function DomainsPage({
           {cancelledRows.length ? (
             state === "all" ? (
               <CollapsibleRecordGroup
-                count={cancelledRows.length}
+                count={Math.max(cancelledTotal, cancelledRows.length)}
                 forceOpen={cancelledRows.some((domain) => domain.id === parameters.focus)}
+                shown={cancelledRows.length}
                 storageKey="domains-cancelled"
                 title="Cancelados"
               >

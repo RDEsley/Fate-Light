@@ -23,6 +23,7 @@ import { persistedToCents } from "@/features/mvp/money";
 import { outsideSourceLabel, type OutsideSource } from "@/features/mvp/payment-source";
 
 import { PaymentDateCorrection } from "@/app/cobrancas/payment-date-correction";
+import { joinNames } from "@/lib/text/join-names";
 
 import { EditExpenseButton } from "./edit-expense-button";
 import { SettleExpenseButton } from "./settle-expense-button";
@@ -101,17 +102,18 @@ export function ExpenseRow({
   const paidByCompany = expense.paidByCompany ?? true;
   const paidFromLabel = describePaidFrom(expense);
   const scopeLabel = expenseScopeLabel(expense.expenseScope, expense.reimbursedBy);
-  const owner = [
-    companyScope ? null : scopeLabel,
-    expense.companyPaidAmount ? "Pagamento dividido" : paidByCompany ? null : "Pago por fora",
-    expense.autoPay && !paid ? "Débito automático" : null,
-    expense.categoryLabel,
-    expense.clientName,
-    expense.entityName,
-    expense.productName,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const owner = joinNames(
+    [
+      companyScope ? null : scopeLabel,
+      expense.companyPaidAmount ? "Pagamento dividido" : paidByCompany ? null : "Pago por fora",
+      expense.autoPay && !paid ? "Débito automático" : null,
+      expense.categoryLabel,
+      expense.clientName,
+      expense.entityName,
+      expense.productName,
+    ],
+    expense.description,
+  );
   const recurrence = expense.recurrenceLabel ?? null;
   const seriesRunning = Boolean(recurrence) && expense.recurrenceActive;
 
