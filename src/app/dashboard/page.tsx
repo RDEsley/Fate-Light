@@ -19,6 +19,7 @@ import { toAlertRows } from "@/features/alerts/board";
 import { attentionBreakdown, describeAttentionBreakdown } from "@/features/alerts/breakdown";
 import { agendaMoney } from "@/features/dashboard/agenda-money";
 import { cashForecast } from "@/features/dashboard/forecast";
+import { spreadAdjustment, spreadEntries, spreadFrequencies } from "@/features/dashboard/spread";
 import { recentMonths, trendPoint } from "@/features/dashboard/trend";
 import { persistedToCents } from "@/features/mvp/money";
 import { periodInstants } from "@/features/search/list-period";
@@ -43,12 +44,10 @@ const periods = [
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; period?: string; to?: string }>;
+  searchParams: Promise<{ from?: string; period?: string; spread?: string; to?: string }>;
 }) {
-  const [{ from, period: requestedPeriod, to }, context] = await Promise.all([
-    searchParams,
-    requireWorkspaceContext(),
-  ]);
+  const [{ from, period: requestedPeriod, spread: spreadParameter, to }, context] =
+    await Promise.all([searchParams, requireWorkspaceContext()]);
   preloadAttentionItems(context);
   const customRange = requestedPeriod === "custom" ? parseCustomRange(from, to) : null;
   const period: DashboardPeriod = customRange
@@ -60,6 +59,7 @@ export default async function DashboardPage({
   const { dueEnd, end, start } = dashboardPeriodBounds(period, today, customRange);
   const nextWeek = addDays(today, 7);
   const nextMonth = addDays(today, 30);
+  const spreading = spreadParameter === "1";
   const summaryRequest = (periodStart: string, periodEnd = end, periodDueEnd = dueEnd) =>
     context.supabase
       .rpc("dashboard_financial_summary", {
@@ -151,6 +151,21 @@ export default async function DashboardPage({
     { end, start: period === "all" ? null : start },
     context.workspaceTimezone,
   );
+  // Despesas que cobrem vários meses, só quando a visão diluída está ligada (ADR-0042).
+  const spreadRequest = spreading
+    ? fetchAllRows((from, to) =>
+        context.supabase
+          .from("expenses")
+          .select(
+            "id, amount, company_paid_amount, due_date, paid_at, paid_by_company, recurrence_frequency",
+          )
+          .eq("workspace_id", context.workspaceId)
+          .eq("status", "paid")
+          .in("recurrence_frequency", [...spreadFrequencies])
+          .order("id")
+          .range(from, to),
+      )
+    : null;
   const breakdownRequest = fetchAllRows((from, to) => {
     let request = context.supabase
       .from("expenses")
@@ -174,7 +189,15 @@ export default async function DashboardPage({
     summaryRequest("0001-01-01"),
     ...months.map((month) => summaryRequest(month.start, month.end, month.end)),
   ]);
-  const trend = months.map((month, index) => trendPoint(month, monthResults[index]?.data ?? null));
+  const spread = await spreadRequest;
+  const spreadRows = spreadEntries(spread?.data ?? [], context.workspaceTimezone);
+  const trend = months.map((month, index) => {
+    const point = trendPoint(month, monthResults[index]?.data ?? null);
+    return {
+      ...point,
+      expensesCents: point.expensesCents + spreadAdjustment(spreadRows, month.start, month.end),
+    };
+  });
   const trendError = monthResults.some((result) => result.error);
 
   // Tudo em centavos inteiros (ADR-0005): o resultado é uma subtração de reais, e ponto
@@ -190,7 +213,8 @@ export default async function DashboardPage({
         (persistedToCents(summary?.own_pending ?? 0) ?? 0),
     ) / 100;
   const mediaPeriodCents = persistedToCents(summary?.media_period ?? 0) ?? 0;
-  const expensesPaidCents = persistedToCents(summary?.expenses_paid ?? 0) ?? 0;
+  const expensesPaidCents =
+    (persistedToCents(summary?.expenses_paid ?? 0) ?? 0) + spreadAdjustment(spreadRows, start, end);
   const expensesPaid = expensesPaidCents / 100;
   const result = (ownReceivedCents - expensesPaidCents) / 100;
   const { data: breakdownRows, error: breakdownError } = await breakdownRequest;
@@ -250,12 +274,19 @@ export default async function DashboardPage({
     (row) => row.bucket === "overdue" || row.bucket === "week",
   );
   const hasError = Boolean(
-    summaryError || openSummaryError || trendError || forecastError || breakdownError,
+    summaryError ||
+    openSummaryError ||
+    trendError ||
+    forecastError ||
+    breakdownError ||
+    spread?.error,
   );
   // Os cartões abrem a lista no mesmo recorte que somaram. "Todo o período" não tem início, e o
   // pendente é "aberto até o fim do período", sem início também.
   const periodQuery = period === "all" ? "" : `&from=${start}&to=${end}`;
   const pendingQuery = period === "all" ? "" : `&to=${dueEnd}`;
+  const spreadQuery = spreading ? "&spread=1" : "";
+  const customQuery = period === "custom" ? `&from=${start}&to=${end}` : "";
   const firstName = context.fullName.trim().split(/\s+/)[0] || context.fullName;
 
   return (
@@ -265,6 +296,7 @@ export default async function DashboardPage({
     >
       <div className="mb-5 flex flex-col gap-4 rounded-2xl border-2 border-slate-700/10 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
         <PeriodRangePicker
+          baseHref={`/dashboard?period=custom${spreadQuery}`}
           end={end}
           label={`${period === "all" ? "Desde o primeiro registro" : formatDatePtBr(start)} — ${formatDatePtBr(end)}`}
           start={start}
@@ -278,7 +310,7 @@ export default async function DashboardPage({
             <Link
               aria-current={period === option.value ? "page" : undefined}
               className={`${period === option.value ? "border-line-strong text-foreground bg-white shadow-sm" : "text-muted hover:text-foreground"} rounded-lg border border-transparent px-3 py-2 text-center text-xs font-black max-sm:last:col-span-2`}
-              href={`/dashboard?period=${option.value}` as Route}
+              href={`/dashboard?period=${option.value}${spreadQuery}` as Route}
               key={option.value}
             >
               {option.label}
@@ -307,6 +339,27 @@ export default async function DashboardPage({
           summary={attentionSummary}
           total={attentionTotal}
         />
+
+        <div className="dashboard-view-toggle">
+          <Link
+            aria-pressed={spreading}
+            className="service-action service-action--toggle"
+            href={
+              `/dashboard?period=${period}${customQuery}${spreading ? "" : "&spread=1"}` as Route
+            }
+            role="button"
+            scroll={false}
+          >
+            <Icon className="size-4" name={spreading ? "check" : "calendar"} /> Diluir despesas não
+            mensais
+          </Link>
+          {spreading ? (
+            <span role="status">
+              Despesas anuais, semestrais, trimestrais e bimestrais divididas pelos meses que
+              cobrem. O <Link href="/extrato">extrato</Link> segue com os pagamentos reais.
+            </span>
+          ) : null}
+        </div>
 
         <section
           aria-label="Resumo financeiro"
@@ -367,6 +420,8 @@ export default async function DashboardPage({
                     .filter(Boolean)
                     .flatMap((part, index) => (index ? [" e ", part] : [part]))}
                 </>
+              ) : spreading ? (
+                "Não mensais diluídas por mês"
               ) : (
                 "Tudo o que saiu da conta da empresa"
               )
