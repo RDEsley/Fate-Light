@@ -179,6 +179,7 @@ describe("updateExpense", () => {
     const form = new FormData();
     form.set("amount", "89.90");
     form.set("category", "hosting");
+    form.set("clientId", "");
     form.set("description", "Hospedagem anual");
     form.set("dueDate", "2026-12-05");
     form.set("id", chargeId);
@@ -193,26 +194,45 @@ describe("updateExpense", () => {
     mocks.query.maybeSingle
       .mockReset()
       .mockResolvedValue({ data: { client_id: null, id: chargeId }, error: null });
+    mocks.rpc.mockReset().mockResolvedValue({ data: { status: "updated" }, error: null });
   });
 
   it("corrige só a despesa a pagar do workspace da sessão", async () => {
     await expect(updateExpense(initialActionState, expenseForm())).rejects.toThrow(
       `REDIRECT:/despesas?focus=${chargeId}&status=expense-updated`,
     );
-    expect(mocks.from).toHaveBeenCalledWith("expenses");
-    expect(mocks.update).toHaveBeenCalledWith({
-      amount: 89.9,
-      auto_pay: false,
-      category: "hosting",
-      description: "Hospedagem anual",
-      due_date: "2026-12-05",
-      expense_scope: "company",
-      notes: null,
+    expect(mocks.rpc).toHaveBeenCalledWith("update_pending_expense", {
+      p_amount: 89.9,
+      p_auto_pay: false,
+      p_category: "hosting",
+      p_client_entity_id: undefined,
+      p_client_id: undefined,
+      p_description: "Hospedagem anual",
+      p_due_date: "2026-12-05",
+      p_expense_id: chargeId,
+      p_expense_scope: "company",
+      p_keep_entity: true,
+      p_notes: undefined,
       // Custo da empresa sempre sai da conta dela (ADR-0037).
-      paid_by_company: true,
-      reimbursed_by: null,
+      p_paid_by_company: true,
+      // Repetição desligada no formulário.
+      p_recurrence_frequency: undefined,
+      p_reimbursed_by: undefined,
     });
-    expect(mocks.query.eq).toHaveBeenCalledWith("status", "pending");
+  });
+
+  it("troca a recorrência e o cliente da mesma despesa", async () => {
+    const form = expenseForm();
+    form.set("clientId", clientId);
+    form.set("enableRecurrence", "on");
+    form.set("recurrenceFrequency", "annual");
+
+    await expect(updateExpense(initialActionState, form)).rejects.toThrow("expense-updated");
+
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      "update_pending_expense",
+      expect.objectContaining({ p_client_id: clientId, p_recurrence_frequency: "annual" }),
+    );
   });
 
   it("grava o repasse com quem reembolsa e liga o pagamento automático", async () => {
@@ -224,12 +244,13 @@ describe("updateExpense", () => {
 
     await expect(updateExpense(initialActionState, form)).rejects.toThrow("expense-updated");
 
-    expect(mocks.update).toHaveBeenCalledWith(
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      "update_pending_expense",
       expect.objectContaining({
-        auto_pay: true,
-        expense_scope: "third_party",
-        paid_by_company: true,
-        reimbursed_by: "Pessoa Exemplo",
+        p_auto_pay: true,
+        p_expense_scope: "third_party",
+        p_paid_by_company: true,
+        p_reimbursed_by: "Pessoa Exemplo",
       }),
     );
   });
@@ -241,8 +262,9 @@ describe("updateExpense", () => {
 
     await expect(updateExpense(initialActionState, form)).rejects.toThrow("expense-updated");
 
-    expect(mocks.update).toHaveBeenCalledWith(
-      expect.objectContaining({ paid_by_company: false }),
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      "update_pending_expense",
+      expect.objectContaining({ p_paid_by_company: false }),
     );
     expect(mocks.update).toHaveBeenCalledWith({ paid_by_company: false });
   });
@@ -254,11 +276,11 @@ describe("updateExpense", () => {
     const state = await updateExpense(initialActionState, form);
 
     expect(state.fieldErrors?.reimbursedBy).toBeTruthy();
-    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
   it("não reescreve despesa já paga", async () => {
-    mocks.query.maybeSingle.mockResolvedValue({ data: null, error: null });
+    mocks.rpc.mockResolvedValue({ data: { status: "not_pending" }, error: null });
 
     const state = await updateExpense(initialActionState, expenseForm());
 

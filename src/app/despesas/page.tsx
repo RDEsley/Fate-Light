@@ -191,6 +191,26 @@ export default async function ExpensesPage({
   const pinned = focused?.data?.filter((row) => !rows?.some((other) => other.id === row.id)) ?? [];
   const expenses = [...pinned, ...(rows ?? [])];
   const total = count ?? 0;
+  const [prefill, suggestions] = await Promise.all([
+    parameters.action === "new-expense"
+      ? loadExpensePrefill(context, { domain: parameters.domain, repeat: parameters.repeat }, today)
+      : null,
+    loadRepetitionSuggestions(context, today),
+  ]);
+  // A renovação deste vencimento já tem despesa: abrir a que existe em vez de criar outra.
+  if (prefill?.existingId) redirect(`/despesas?focus=${prefill.existingId}` as never);
+  const clientOptions = (clients ?? []).map((client) => ({
+    id: client.id,
+    name: client.name,
+    status: client.commercial_status,
+    tradeName: client.trade_name,
+  }));
+  const entityOptions = (entityRows ?? []).map((entity) => ({
+    clientId: entity.client_id,
+    id: entity.id,
+    name: entity.display_name,
+    typeLabel: clientEntityTypeLabel(entity.entity_type),
+  }));
   const expenseSearch = (
     targetPage: number,
     targetState = state,
@@ -231,14 +251,19 @@ export default async function ExpensesPage({
     <ExpenseRow
       key={expense.id}
       categoryOptions={categoryOptions}
+      clients={clientOptions}
+      entities={entityOptions}
       // O alerta leva até a despesa: ela já chega aberta, com os detalhes à vista.
       defaultOpen={parameters.focus === expense.id}
       returnTo={`/despesas${expenseSearch(page)}`}
       expense={{
         amount: expense.amount,
         autoPay: expense.auto_pay,
+        billingDay: expense.billing_day,
         category: expense.category,
         categoryLabel: expenseCategoryLabel(expense.category),
+        clientEntityId: expense.client_entity_id,
+        clientId: expense.client_id,
         clientName: expense.clients?.name,
         description: expense.description,
         documents: (expense.fiscal_documents ?? []).map((document) => ({
@@ -267,6 +292,15 @@ export default async function ExpensesPage({
         outsidePayer: expense.outside_payer,
         outsideSource: expense.outside_source,
         recurrenceActive: Boolean(expense.recurrence_active),
+        recurrenceFrequency: expense.recurrence_frequency,
+        renewal:
+          expense.domain_id && expense.domains
+            ? {
+                domain: expense.domains.domain,
+                domainId: expense.domain_id,
+                pending: expense.domains.expires_on === expense.domain_renewal_on,
+              }
+            : null,
         reimbursedBy: expense.reimbursed_by,
         status: expense.status,
       }}
@@ -420,18 +454,11 @@ export default async function ExpensesPage({
         >
           <ExpenseForm
             categoryOptions={categoryOptions}
-            clients={(clients ?? []).map((client) => ({
-              id: client.id,
-              name: client.name,
-              status: client.commercial_status,
-              tradeName: client.trade_name,
-            }))}
-            entities={(entityRows ?? []).map((entity) => ({
-              clientId: entity.client_id,
-              id: entity.id,
-              name: entity.display_name,
-              typeLabel: clientEntityTypeLabel(entity.entity_type),
-            }))}
+            clients={clientOptions}
+            defaults={prefill?.defaults}
+            entities={entityOptions}
+            hiddenFields={prefill?.domainId ? { domainId: prefill.domainId } : undefined}
+            key={parameters.domain ?? parameters.repeat ?? "new"}
           />
         </FormPanel>
       ) : null}

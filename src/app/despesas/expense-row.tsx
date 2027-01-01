@@ -8,6 +8,7 @@ import {
 import { Icon } from "@/components/ui/icon";
 import { Money } from "@/components/ui/money";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import type { ClientEntityOption, ClientOption } from "@/components/ui/form-controls";
 import {
   FiscalDocumentPanel,
   type FiscalDocumentItem,
@@ -28,6 +29,12 @@ export const expenseColumns = "minmax(0, 1fr) 7.5rem 5.5rem 6.25rem 8rem 5.5rem 
 export const expenseColumnLabels = ["Despesa", "Vencimento", "Tipo", "Situação", "Valor", "", ""];
 
 export type ExpenseRowData = {
+  billingDay?: number | null;
+  clientEntityId?: string | null;
+  clientId?: string | null;
+  recurrenceFrequency?: string | null;
+  /** Domínio que a despesa renova; `pending` enquanto ele segue com o vencimento antigo. */
+  renewal?: { domain: string; domainId: string; pending: boolean } | null;
   amount: number | string;
   /** Débito automático: o agendador dá a baixa no vencimento. */
   autoPay: boolean;
@@ -65,12 +72,14 @@ export type ExpenseRowData = {
  */
 export function ExpenseRow({
   categoryOptions,
+  clients,
   defaultOpen = false,
   expense,
   returnTo = "/despesas",
   today,
 }: {
   categoryOptions: ExpenseCategoryOption[];
+  clients?: ClientOption[];
   defaultOpen?: boolean;
   expense: ExpenseRowData;
   /** Lista com os filtros atuais: depois da ação o usuário volta exatamente para ela. */
@@ -210,14 +219,21 @@ export function ExpenseRow({
         {paid ? null : (
           <EditExpenseButton
             categoryOptions={categoryOptions}
+            clients={clients}
+            entities={entities}
             expense={{
               amount: expense.amount,
               autoPay: expense.autoPay,
+              billingDay: expense.billingDay,
               category: expense.category,
+              clientEntityId: expense.clientEntityId,
+              clientId: expense.clientId,
+              clientName: expense.clientName,
               description: expense.description,
               dueDate: expense.dueDate,
               expenseScope: expense.expenseScope,
               id: expense.id,
+              recurrenceFrequency: expense.recurrenceFrequency,
               recurring: seriesRunning,
               notes: expense.notes,
               paidByCompany,

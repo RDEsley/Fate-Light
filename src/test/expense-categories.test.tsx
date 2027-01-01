@@ -40,8 +40,11 @@ describe("categorias de despesa (ADR-0034)", () => {
   it("valida o nome próprio no servidor", () => {
     const base = {
       amount: "10",
+      clientEntityId: "",
+      clientId: "",
       description: "Teste",
       dueDate: "2026-06-10",
+      enableRecurrence: false,
       id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
       notes: "",
     };

@@ -600,6 +600,8 @@ export function buildDemoDataset(today: string) {
     client_entity_id: null,
     client_id: null,
     company_paid_amount: null,
+    domain_id: null,
+    domain_renewal_on: null,
     expense_scope: "company",
     expense_type: "fixed",
     id: id(7, index),
@@ -739,6 +741,18 @@ export function buildDemoDataset(today: string) {
       paid_by_company: true,
       status: "paid",
     }),
+    // Recargas avulsas de mesmo nome e intervalo mensal: o sistema sugere a recorrência.
+    ...[-63, -33, -3].map((offset, index) =>
+      expense(25 + index, {
+        amount: 100,
+        category: "artificial_intelligence",
+        description: "Recarga de créditos",
+        due_date: day(offset),
+        expense_type: "variable",
+        paid_at: instant(offset),
+        status: "paid",
+      }),
+    ),
     // Pagamento dividido (ADR-0041): parte da conta da empresa, o resto emprestado.
     expense(24, {
       amount: 3000,
@@ -824,6 +838,7 @@ export function buildDemoDataset(today: string) {
   const manualAlerts: Row<"manual_alerts">[] = [
     {
       ...audit,
+      amount: null,
       charge_id: null,
       client_id: client(2),
       due_on: day(-1),
@@ -838,6 +853,7 @@ export function buildDemoDataset(today: string) {
     },
     {
       ...audit,
+      amount: 1609.6,
       charge_id: null,
       client_id: client(1),
       due_on: day(4),
@@ -1296,6 +1312,7 @@ export function buildDemoDataset(today: string) {
     clients,
     domains,
     expense_categories: expenseCategories,
+    expense_suggestion_dismissals: [] as Row<"expense_suggestion_dismissals">[],
     expenses,
     fiscal_documents: [],
     import_jobs: [],

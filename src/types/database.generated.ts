@@ -1385,6 +1385,35 @@ export type Database = {
           },
         ]
       }
+      expense_suggestion_dismissals: {
+        Row: {
+          created_at: string
+          created_by: string
+          signature: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          signature: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          signature?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expense_suggestion_dismissals_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       expenses: {
         Row: {
           amount: number
@@ -1397,6 +1426,8 @@ export type Database = {
           created_at: string
           created_by: string
           description: string
+          domain_id: string | null
+          domain_renewal_on: string | null
           due_date: string
           expense_scope: string
           expense_type: string
@@ -1428,6 +1459,8 @@ export type Database = {
           created_at?: string
           created_by?: string
           description: string
+          domain_id?: string | null
+          domain_renewal_on?: string | null
           due_date: string
           expense_scope?: string
           expense_type: string
@@ -1459,6 +1492,8 @@ export type Database = {
           created_at?: string
           created_by?: string
           description?: string
+          domain_id?: string | null
+          domain_renewal_on?: string | null
           due_date?: string
           expense_scope?: string
           expense_type?: string
@@ -1492,6 +1527,13 @@ export type Database = {
             columns: ["workspace_id", "client_id"]
             isOneToOne: false
             referencedRelation: "clients"
+            referencedColumns: ["workspace_id", "id"]
+          },
+          {
+            foreignKeyName: "expenses_domain_fk"
+            columns: ["workspace_id", "domain_id"]
+            isOneToOne: false
+            referencedRelation: "domains"
             referencedColumns: ["workspace_id", "id"]
           },
           {
@@ -1722,6 +1764,7 @@ export type Database = {
       }
       manual_alerts: {
         Row: {
+          amount: number | null
           charge_id: string | null
           client_id: string | null
           created_at: string
@@ -1740,6 +1783,7 @@ export type Database = {
           workspace_id: string
         }
         Insert: {
+          amount?: number | null
           charge_id?: string | null
           client_id?: string | null
           created_at?: string
@@ -1758,6 +1802,7 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          amount?: number | null
           charge_id?: string | null
           client_id?: string | null
           created_at?: string
@@ -2915,6 +2960,25 @@ export type Database = {
         Returns: {
           workspace_id: string
         }[]
+      }
+      update_pending_expense: {
+        Args: {
+          p_amount: number
+          p_auto_pay: boolean
+          p_category: string
+          p_client_entity_id?: string
+          p_client_id?: string
+          p_description: string
+          p_due_date: string
+          p_expense_id: string
+          p_expense_scope: string
+          p_keep_entity?: boolean
+          p_notes?: string
+          p_paid_by_company: boolean
+          p_recurrence_frequency?: string
+          p_reimbursed_by?: string
+        }
+        Returns: Json
       }
     }
     Enums: {

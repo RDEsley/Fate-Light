@@ -963,10 +963,14 @@ export async function updateExpense(_state: ActionState, formData: FormData): Pr
   const values = expenseEditSchema.safeParse({
     amount: formData.get("amount"),
     category: formData.get("category"),
+    clientEntityId: formData.get("clientEntityId"),
+    clientId: formData.get("clientId"),
     description: formData.get("description"),
     dueDate: formData.get("dueDate"),
+    enableRecurrence: formData.get("enableRecurrence") === "on",
     id: formData.get("id"),
     notes: formData.get("notes"),
+    recurrenceFrequency: formData.get("recurrenceFrequency") || undefined,
     ...readExpenseOwnership(formData),
   });
   if (!values.success) {
@@ -974,28 +978,44 @@ export async function updateExpense(_state: ActionState, formData: FormData): Pr
     return rejectSubmission(formData, message, fieldErrors);
   }
   const { supabase, workspaceId } = await requireWorkspaceContext();
+  const clientId = values.data.clientId || null;
+  const entity = await resolveClientEntity(
+    supabase,
+    workspaceId,
+    clientId,
+    values.data.clientEntityId,
+  );
+  if (entity.id === undefined) {
+    return rejectSubmission(formData, foreignEntityMessage, {
+      clientEntityId: foreignEntityMessage,
+    });
+  }
   const category = await resolveExpenseCategory(supabase, workspaceId, values.data.category);
-  const { data, error } = await supabase
-    .from("expenses")
-    .update({
-      amount: values.data.amount,
-      auto_pay: values.data.autoPay,
-      category: category.category,
-      description: values.data.description,
-      due_date: values.data.dueDate,
-      expense_scope: values.data.expenseScope,
-      notes: optional(values.data.notes),
-      // Custo da empresa sempre sai da conta dela (ADR-0037).
-      paid_by_company: values.data.expenseScope === "company" || values.data.paidByCompany,
-      reimbursed_by: values.data.expenseScope === "third_party" ? values.data.reimbursedBy : null,
-    })
-    .eq("id", values.data.id)
-    .eq("workspace_id", workspaceId)
-    .eq("status", "pending")
-    .select("id, client_id")
-    .maybeSingle();
+  // Dados, cliente e recorrência na mesma transação. A mudança vale desta ocorrência em diante:
+  // as já pagas da série não são reescritas.
+  const { data, error } = await supabase.rpc("update_pending_expense", {
+    p_amount: values.data.amount,
+    p_auto_pay: values.data.autoPay,
+    p_category: category.category,
+    p_client_entity_id: entity.id ?? undefined,
+    p_client_id: clientId ?? undefined,
+    p_description: values.data.description,
+    p_due_date: values.data.dueDate,
+    p_expense_id: values.data.id,
+    p_expense_scope: values.data.expenseScope,
+    // Sem o campo, a empresa atual (já arquivada) fica como está; vale só para o mesmo cliente.
+    p_keep_entity: !formData.has("clientEntityId"),
+    p_notes: optional(values.data.notes) ?? undefined,
+    // Custo da empresa sempre sai da conta dela (ADR-0037).
+    p_paid_by_company: values.data.expenseScope === "company" || values.data.paidByCompany,
+    p_recurrence_frequency: values.data.enableRecurrence
+      ? values.data.recurrenceFrequency
+      : undefined,
+    p_reimbursed_by:
+      values.data.expenseScope === "third_party" ? values.data.reimbursedBy : undefined,
+  });
   if (error) return rejectSubmission(formData, databaseErrorMessage(error));
-  if (!data) {
+  if (rpcField(data, "status") !== "updated") {
     return rejectSubmission(
       formData,
       "Esta despesa não está mais a pagar. Recarregue a página para ver a situação atual.",
@@ -1003,12 +1023,32 @@ export async function updateExpense(_state: ActionState, formData: FormData): Pr
   }
   // Pessoal e repasse: a escolha vale para a série inteira, como no botão dos detalhes.
   if (values.data.expenseScope !== "company") {
-    await writePaidByCompany(supabase, workspaceId, data.id, values.data.paidByCompany);
+    await writePaidByCompany(supabase, workspaceId, values.data.id, values.data.paidByCompany);
   }
   await rememberExpenseCategory(supabase, workspaceId, category);
-  revalidateFinancialSurfaces({ clientId: data.client_id, includeExpenses: true });
+  // As duas fichas mudam quando a despesa troca de cliente.
+  const previousClientId = rpcField(data, "previous_client_id") || null;
+  if (previousClientId && previousClientId !== clientId) {
+    revalidatePath(`/clientes/${previousClientId}`);
+  }
+  revalidateFinancialSurfaces({ clientId, includeExpenses: true });
   const returnTo = resolveReturnTo(formData.get("returnTo"), "/despesas");
-  statusRedirect(focusIn(returnTo, "/despesas", data.id), "expense-updated");
+  statusRedirect(focusIn(returnTo, "/despesas", values.data.id), "expense-updated");
+}
+
+/** Guarda que o usuário não quer transformar esta despesa repetida em recorrente. */
+export async function dismissRepetitionSuggestion(formData: FormData) {
+  const returnTo = resolveReturnTo(formData.get("returnTo"), "/despesas");
+  const signature = z.string().trim().min(3).max(260).safeParse(formData.get("signature"));
+  if (!signature.success) statusRedirect(returnTo, "invalid");
+  const { supabase, workspaceId } = await requireWorkspaceContext();
+  const { error } = await supabase
+    .from("expense_suggestion_dismissals")
+    .insert({ signature: signature.data, workspace_id: workspaceId });
+  // Já dispensada em outra aba: o pedido está atendido.
+  if (error && error.code !== "23505") statusRedirect(returnTo, "error");
+  revalidatePath("/despesas");
+  statusRedirect(returnTo, "suggestion-dismissed");
 }
 
 /** Mesma correção da cobrança paga (ADR-0031), para a despesa paga num dia errado. */

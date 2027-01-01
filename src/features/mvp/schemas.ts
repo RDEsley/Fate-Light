@@ -277,10 +277,14 @@ export const expenseEditSchema = z
   .object({
     amount: money.refine((value) => value > 0),
     category: expenseCategory,
+    clientEntityId: optionalIdentifier,
+    clientId: z.union([z.literal(""), identifierSchema]),
     description: z.string().trim().min(2).max(200),
     dueDate: z.string().date(),
+    enableRecurrence: z.boolean(),
     id: identifierSchema,
     notes: optionalText(5000),
+    recurrenceFrequency: z.enum(expenseRecurrenceValues).default("monthly"),
     ...expenseOwnership,
   })
   .refine(namesReimburser, reimburserIssue);

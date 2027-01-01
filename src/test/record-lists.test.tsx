@@ -427,8 +427,9 @@ describe("expense row", () => {
     const dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByLabelText(/descrição/i)).toHaveValue(expense.description);
     expect(dialog.getByLabelText(/vencimento/i)).toHaveValue("06/10/2026");
-    expect(dialog.getByRole("note")).toHaveTextContent(/próxima ocorrência/i);
+    expect(dialog.getByRole("note")).toHaveTextContent(/próxima depois desta/i);
     const form = dialog.getByRole("button", { name: "Salvar alterações" }).closest("form")!;
+    expect(form.querySelector('[name="clientId"]')).toBeInTheDocument();
     expect(form.querySelector('input[name="id"]')).toHaveValue(expense.id);
   });
 
