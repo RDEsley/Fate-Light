@@ -8809,12 +8809,13 @@ html[data-assistant-wide] {
   }
 }
 
-/* Dentro de um diálogo o calendário entra no fluxo: flutuando, ele era cortado pela rolagem
-   do painel e obrigava a rolar para ver o mês inteiro. */
-.modal-panel .date-calendar {
-  position: static;
-  width: min(100%, 19rem);
-  margin-top: 0.4rem;
+/* Na camada do topo o calendário fica sobre o modal; a posição vem do campo (DateField). */
+.modal-panel .date-calendar[popover] {
+  position: fixed;
+  right: auto;
+  bottom: auto;
+  margin: 0;
+  color: inherit;
 }
 
 /* Ação principal da central com largura fixa: Pagar, Receber, Resolver e Abrir alinham. */

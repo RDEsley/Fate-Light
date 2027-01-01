@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { formatDatePtBr, parseDatePtBr } from "@/features/mvp/format";
 
@@ -350,6 +350,38 @@ function returnFocusToInput(
   input.focus();
 }
 
+/** Folga entre o calendário e o campo, e entre ele e a borda da tela. */
+const calendarGap = 6;
+
+/** Abre o calendário na camada do topo, abaixo do campo ou acima quando não cabe. */
+function floatOverModal(calendar: HTMLElement, anchor: HTMLElement | null) {
+  calendar.setAttribute("popover", "manual");
+  calendar.showPopover();
+  const place = () => {
+    const field = anchor?.getBoundingClientRect();
+    if (!field) return;
+    // Medida de layout: a animação de abertura escala o painel e enganaria o retângulo na tela.
+    const { offsetHeight: height, offsetWidth: width } = calendar;
+    const fitsBelow = field.bottom + calendarGap + height <= window.innerHeight - calendarGap;
+    const top = fitsBelow ? field.bottom + calendarGap : field.top - calendarGap - height;
+    const maxTop = window.innerHeight - height - calendarGap;
+    const maxLeft = window.innerWidth - width - calendarGap;
+    calendar.style.top = `${Math.max(calendarGap, Math.min(top, maxTop))}px`;
+    calendar.style.left = `${Math.max(calendarGap, Math.min(field.left, maxLeft))}px`;
+  };
+  place();
+  window.addEventListener("resize", place);
+  window.addEventListener("scroll", place, true);
+  // Um mês de seis semanas é mais alto que um de cinco: reposiciona ao navegar.
+  const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
+  resized?.observe(calendar);
+  return () => {
+    resized?.disconnect();
+    window.removeEventListener("resize", place);
+    window.removeEventListener("scroll", place, true);
+  };
+}
+
 const invalidDateMessage = "Informe uma data válida no formato DD/MM/AAAA.";
 
 export function DateField({
@@ -386,6 +418,7 @@ export function DateField({
   const errorId = `${calendarId}-error`;
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const calendarRef = useRef<HTMLSpanElement>(null);
   // Devolver o foco ao campo dispara onFocus; sem esta trava o calendário reabria na hora.
   const skipReopenRef = useRef(false);
   const feedback = useFieldFeedback(name, error);
@@ -410,24 +443,37 @@ export function DateField({
     const closeWhenOutside = (event: Event) => {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     };
-    const closeWithEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      returnFocusToInput(rootRef.current, inputRef.current, skipReopenRef);
-      setOpen(false);
-    };
     document.addEventListener("pointerdown", closeWhenOutside);
     document.addEventListener("focusin", closeWhenOutside);
-    document.addEventListener("keydown", closeWithEscape);
     return () => {
       document.removeEventListener("pointerdown", closeWhenOutside);
       document.removeEventListener("focusin", closeWhenOutside);
-      document.removeEventListener("keydown", closeWithEscape);
     };
   }, []);
 
   useEffect(() => {
     if (!open) return;
-    scrollPopoverIntoView(rootRef.current?.querySelector<HTMLElement>(".date-calendar") ?? null);
+    const closeWithEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      // Na janela e na captura: chega antes do modal, e o primeiro Esc fecha só o calendário.
+      event.stopPropagation();
+      returnFocusToInput(rootRef.current, inputRef.current, skipReopenRef);
+      setOpen(false);
+    };
+    window.addEventListener("keydown", closeWithEscape, true);
+    return () => window.removeEventListener("keydown", closeWithEscape, true);
+  }, [open]);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const calendar = calendarRef.current;
+    if (!calendar) return;
+    // No modal o painel rola e cortaria o calendário: ali ele vai para a camada do topo do
+    // navegador, sobreposto, e acompanha o campo. Fora do modal segue preso ao campo.
+    if (rootRef.current?.closest(".modal-panel") && "showPopover" in calendar) {
+      return floatOverModal(calendar, inputRef.current);
+    }
+    scrollPopoverIntoView(calendar);
   }, [open]);
 
   // A restrição acompanha o estado, não o evento de digitação: escolher um dia no
@@ -520,6 +566,7 @@ export function DateField({
           aria-label={`Escolher ${label.toLocaleLowerCase("pt-BR")}`}
           className="date-calendar"
           id={calendarId}
+          ref={calendarRef}
           role="dialog"
         >
           <span className="date-calendar__header">
