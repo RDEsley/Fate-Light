@@ -19,6 +19,8 @@ export type ChargeCsvSource = {
   cancelled_at: string | null;
   client_entities: { display_name: string } | null;
   clients: { name: string } | null;
+  /** Receita de produto próprio: o nome dele vai na coluna do cliente. */
+  own_products?: { name: string } | null;
   company_revenue: Money;
   delay_reason: string | null;
   description: string;
@@ -140,7 +142,7 @@ export function chargeExportRow(charge: ChargeCsvSource, timeZone: string, today
   return [
     date(charge.due_date),
     text(openStatusLabel(charge.status, charge.due_date, today)),
-    text(charge.clients?.name),
+    text(charge.own_products?.name ?? charge.clients?.name),
     text(charge.client_entities?.display_name),
     text(charge.description),
     money(charge.gross_total),

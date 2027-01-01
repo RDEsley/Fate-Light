@@ -74,6 +74,8 @@ export type ChargeRowData = {
   notes?: string | null;
   paidAt?: string | null;
   paymentMethod?: string | null;
+  /** Receita de produto próprio (ADR-0043): não tem cliente nem recibo. */
+  productId?: string | null;
   /** Serviço que gerou a cobrança: decide se ela pode ficar sem data e se é parcela. */
   service?: { billingType: string; installmentCount: number } | null;
   status: string;
@@ -299,7 +301,11 @@ export function ChargeRow({
       ) : null}
 
       <div className="record-actions">
-        {context === "list" ? (
+        {charge.productId ? (
+          <Link className="service-action" href={`/produtos/${charge.productId}` as Route}>
+            <Icon className="size-4" name="trend-up" /> Ver produto
+          </Link>
+        ) : context === "list" ? (
           <Link className="service-action" href={`/clientes/${charge.clientId}`}>
             <Icon className="size-4" name="user" /> Ver cliente
           </Link>
@@ -308,7 +314,7 @@ export function ChargeRow({
             <Icon className="size-4" name="receipt" /> Ver em Cobranças
           </Link>
         )}
-        {charge.status === "paid" && gross > 0 ? (
+        {charge.status === "paid" && gross > 0 && !charge.productId ? (
           <Link className="service-action" href={`/cobrancas/${charge.id}/recibo` as Route}>
             <Icon className="size-4" name="file" /> Recibo
           </Link>

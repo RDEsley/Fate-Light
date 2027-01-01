@@ -23,6 +23,8 @@ export type StatementCharge = {
   description: string;
   id: string;
   media_budget: number | string | null;
+  /** Receita de produto próprio (ADR-0043): o produto ocupa o lugar do cliente. */
+  own_products?: { name: string | null } | null;
   paid_at: string | null;
   payment_method: string | null;
 };
@@ -125,7 +127,7 @@ export function buildStatementEntries(
     const fee = cents(charge.additional_fee);
     const own = cents(charge.company_revenue) + (charge.additional_fee_is_revenue ? fee : 0);
     const passthrough = cents(charge.media_budget) + (charge.additional_fee_is_revenue ? 0 : fee);
-    const client = charge.clients?.name ?? "Cliente";
+    const client = charge.own_products?.name ?? charge.clients?.name ?? "Cliente";
     const href = `/cobrancas?focus=${charge.id}`;
     if (own > 0) {
       entries.push({

@@ -20,6 +20,7 @@ import { attentionBreakdown, describeAttentionBreakdown } from "@/features/alert
 import { agendaMoney } from "@/features/dashboard/agenda-money";
 import { cashForecast } from "@/features/dashboard/forecast";
 import { spreadAdjustment, spreadEntries, spreadFrequencies } from "@/features/dashboard/spread";
+import { loadVariableRevenue } from "@/features/products/load";
 import { recentMonths, trendPoint } from "@/features/dashboard/trend";
 import { persistedToCents } from "@/features/mvp/money";
 import { periodInstants } from "@/features/search/list-period";
@@ -166,6 +167,7 @@ export default async function DashboardPage({
           .range(from, to),
       )
     : null;
+  const variableRevenueRequest = loadVariableRevenue(context, today);
   const breakdownRequest = fetchAllRows((from, to) => {
     let request = context.supabase
       .from("expenses")
@@ -189,6 +191,7 @@ export default async function DashboardPage({
     summaryRequest("0001-01-01"),
     ...months.map((month) => summaryRequest(month.start, month.end, month.end)),
   ]);
+  const variableRevenue = await variableRevenueRequest;
   const spread = await spreadRequest;
   const spreadRows = spreadEntries(spread?.data ?? [], context.workspaceTimezone);
   const trend = months.map((month, index) => {
@@ -440,7 +443,9 @@ export default async function DashboardPage({
           />
         </section>
 
-        {forecast ? <CashForecastPanel forecast={forecast} /> : null}
+        {forecast ? (
+          <CashForecastPanel forecast={forecast} variableRevenue={variableRevenue} />
+        ) : null}
 
         <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(20rem,.65fr)]">
           <TrendChart mediaPeriodCents={mediaPeriodCents} points={trend} />

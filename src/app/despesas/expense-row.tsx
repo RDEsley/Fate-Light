@@ -44,6 +44,8 @@ export type ExpenseRowData = {
   category: string;
   categoryLabel: string;
   clientName?: string | null;
+  /** Produto próprio que tem este custo (ADR-0043). */
+  productName?: string | null;
   description: string;
   documents?: FiscalDocumentItem[];
   dueDate: string;
@@ -106,6 +108,7 @@ export function ExpenseRow({
     expense.categoryLabel,
     expense.clientName,
     expense.entityName,
+    expense.productName,
   ]
     .filter(Boolean)
     .join(" · ");

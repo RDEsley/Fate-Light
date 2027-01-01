@@ -16,6 +16,7 @@ const sourceIcons: Record<AlertSource, IconName> = {
   domain: "globe",
   expense: "wallet",
   manual: "bell",
+  product: "trend-up",
   report: "file",
 };
 

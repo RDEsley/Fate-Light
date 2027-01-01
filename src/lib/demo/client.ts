@@ -41,6 +41,7 @@ const relations: Record<
   domains: { key: "domain_id", table: "domains", target: "id" },
   client_services: { key: "client_service_id", table: "client_services", target: "id" },
   fiscal_documents: { key: "id", many: true, table: "fiscal_documents", target: "entity_id" },
+  own_products: { key: "product_id", table: "own_products", target: "id" },
   workspaces: { key: "workspace_id", table: "workspaces", target: "id" },
 };
 

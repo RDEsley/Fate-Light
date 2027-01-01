@@ -10,7 +10,7 @@ function fakeSupabase(results: Record<string, Result>) {
     const builder = {
       eq: () => builder,
       ilike: () => builder,
-      limit: () => Promise.resolve(results[table]),
+      limit: () => Promise.resolve(results[table] ?? { data: [], error: null }),
       or: (filter: string) => {
         calls[table]!.push(filter);
         return builder;
@@ -29,12 +29,14 @@ describe("busca de clientes e empresas ligados aos registros", () => {
     const { calls, client } = fakeSupabase({
       client_entities: { data: [{ id: "entity" }], error: null },
       clients: { data: [{ id: "client" }], error: null },
+      own_products: { data: [{ id: "product" }], error: null },
     });
     const result = await findRelatedRecords(client, "workspace", "exemplo");
     expect(result).toEqual({
       clientIds: ["client"],
       entityIds: ["entity"],
       failed: false,
+      productIds: ["product"],
       truncated: false,
     });
     expect(calls.client_entities?.[0]).toContain("legal_name.ilike");

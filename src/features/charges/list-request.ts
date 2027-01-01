@@ -5,7 +5,7 @@ import { appendIdInFilter, textSearchParts } from "@/features/search/list-query"
 type WorkspaceContext = Awaited<ReturnType<typeof requireWorkspaceContext>>;
 
 export const chargeSelectColumns =
-  "id, client_id, client_entity_id, client_service_id, description, notes, due_date, created_at, company_revenue, media_budget, additional_fee, additional_fee_is_revenue, gross_total, status, paid_at, cancelled_at, payment_method, delay_reason, delay_reason_code, delay_recorded_at, cancel_reason, cancel_reason_code, clients(name), client_entities(display_name), client_services(billing_type, installment_count), fiscal_documents(id, kind, created_at, mime_type, size_bytes)";
+  "id, client_id, product_id, client_entity_id, client_service_id, description, notes, due_date, created_at, company_revenue, media_budget, additional_fee, additional_fee_is_revenue, gross_total, status, paid_at, cancelled_at, payment_method, delay_reason, delay_reason_code, delay_recorded_at, cancel_reason, cancel_reason_code, clients(name), own_products(name), client_entities(display_name), client_services(billing_type, installment_count), fiscal_documents(id, kind, created_at, mime_type, size_bytes)";
 
 // Vencidas e próximos 7 dias são recortes das pendentes, com os mesmos nomes de Despesas.
 export const chargeStateFilters = [
@@ -27,7 +27,7 @@ export function parseChargeState(value: string | null | undefined): ChargeStateF
 /** Busca de texto nas colunas da cobrança e nos clientes e empresas com nome parecido. */
 export function chargeSearchFilter(
   query: string,
-  related: { clientIds: string[]; entityIds: string[] },
+  related: { clientIds: string[]; entityIds: string[]; productIds: string[] },
 ) {
   if (!query) return null;
   const parts = textSearchParts(
@@ -36,6 +36,7 @@ export function chargeSearchFilter(
   );
   appendIdInFilter(parts, "client_id", related.clientIds);
   appendIdInFilter(parts, "client_entity_id", related.entityIds);
+  appendIdInFilter(parts, "product_id", related.productIds);
   return parts.join(",");
 }
 

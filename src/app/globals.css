@@ -1311,6 +1311,205 @@ a.auth-shell__switch {
   gap: 0.5rem;
 }
 
+/* Produtos próprios (ADR-0043) */
+.product-grid {
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+}
+
+.product-card {
+  position: relative;
+  display: grid;
+  gap: 1rem;
+}
+
+.product-card__head {
+  display: grid;
+  align-items: center;
+  gap: 0.75rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.product-card__head h2 {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.product-card__head p {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.product-card__icon {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border-radius: 0.8rem;
+  background: var(--violet-soft);
+  color: var(--violet);
+}
+
+/* O cartão inteiro leva ao produto; o foco aparece em volta dele. */
+.product-card__link::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+}
+
+.product-card:hover {
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
+}
+
+.product-card__facts,
+.product-numbers {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+}
+
+.product-numbers {
+  margin-bottom: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+  padding: 0.9rem 1rem;
+}
+
+.product-card__facts dt,
+.product-numbers dt {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.product-card__facts dd,
+.product-numbers dd {
+  margin-top: 0.15rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.product-numbers dd small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.product-status {
+  justify-self: start;
+  border-radius: 999px;
+  background: var(--positive-soft);
+  padding: 0.25rem 0.6rem;
+  color: var(--positive);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.product-status[data-status="paused"] {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.product-status[data-status="ended"] {
+  background: #eceff0;
+  color: var(--muted);
+}
+
+.product-toolbar,
+.product-danger {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.product-danger {
+  margin: 1rem 0 0;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+
+.product-receipts {
+  margin-top: 0.75rem;
+}
+
+.product-receipts li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid var(--line);
+  padding: 0.65rem 0;
+  font-weight: 700;
+}
+
+.product-receipts a {
+  display: grid;
+  min-width: 0;
+}
+
+.product-receipts small,
+.record-checklist__text small {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+/* Lista de registros com caixa de seleção; rola por dentro quando é longa. */
+.record-checklist {
+  max-height: 24rem;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+}
+
+.record-checklist__item {
+  display: grid;
+  align-items: center;
+  gap: 0.75rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: 0.6rem 0.85rem;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.record-checklist__item + .record-checklist__item {
+  border-top: 1px solid var(--line);
+}
+
+.record-checklist__item:has(:checked) {
+  background: var(--brand-soft);
+}
+
+.record-checklist__item input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--brand-strong);
+}
+
+.record-checklist__text {
+  display: grid;
+  min-width: 0;
+}
+
+.record-checklist__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.record-checklist__actions {
+  margin-left: auto;
+}
+
 .dashboard-view-toggle {
   display: flex;
   flex-wrap: wrap;

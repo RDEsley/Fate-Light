@@ -53,9 +53,16 @@ export async function loadRepetitionSuggestions(context: WorkspaceContext, today
 /** Dados iniciais da despesa nova, quando ela nasce de um domínio ou de uma despesa repetida. */
 export async function loadExpensePrefill(
   context: WorkspaceContext,
-  source: { domain?: string; repeat?: string },
+  source: { domain?: string; product?: string; repeat?: string },
   today: string,
-): Promise<{ defaults?: ExpenseFormDefaults; domainId?: string; existingId?: string } | null> {
+): Promise<{
+  defaults?: ExpenseFormDefaults;
+  domainId?: string;
+  existingId?: string;
+  productId?: string;
+} | null> {
+  const productId = uuidParameter(source.product);
+  if (productId) return { productId };
   const domainId = uuidParameter(source.domain);
   if (domainId) {
     const { data: domain } = await context.supabase

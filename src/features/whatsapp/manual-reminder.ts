@@ -83,7 +83,7 @@ export async function loadManualReminderSources(
   context: WorkspaceContext,
   charges: Array<{ clientId: string; id: string }>,
 ) {
-  const clientIds = [...new Set(charges.map((charge) => charge.clientId))];
+  const clientIds = [...new Set(charges.map((charge) => charge.clientId).filter(Boolean))];
   const chargeIds = charges.map((charge) => charge.id);
   const remindedAt = new Map<string, string>();
   const contacts = new Map<string, ManualReminderContact>();

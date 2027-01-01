@@ -95,6 +95,7 @@ export const alertSources: Record<AlertSource, { label: string; open: string; pl
   domain: { label: "Domínio", open: "Abrir domínio", plural: "Domínios" },
   expense: { label: "Despesa", open: "Abrir despesa", plural: "Despesas" },
   manual: { label: "Lembrete", open: "", plural: "Lembretes" },
+  product: { label: "Receita", open: "Registrar receita", plural: "Receitas" },
   report: { label: "Relatório", open: "Abrir relatório", plural: "Relatórios" },
 };
 
@@ -104,6 +105,7 @@ export const alertSourceOrder: AlertSource[] = [
   "expense",
   "domain",
   "adjustment",
+  "product",
   "report",
   "manual",
 ];

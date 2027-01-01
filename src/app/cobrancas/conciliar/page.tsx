@@ -68,7 +68,8 @@ export default async function ReconcileStatementPage({
 
   const pending: ReconcilableCharge[] = pendingRows.data.flatMap((charge) => {
     const amountCents = persistedToCents(charge.gross_total);
-    if (!amountCents) return [];
+    // Receita de produto próprio não tem cliente pagador para reconhecer no extrato.
+    if (!amountCents || !charge.client_id) return [];
     return [
       {
         amountCents,
@@ -84,7 +85,7 @@ export default async function ReconcileStatementPage({
   });
   const settled: SettledCharge[] = paidRows.data.flatMap((charge) => {
     const amountCents = persistedToCents(charge.gross_total);
-    if (!amountCents || !charge.paid_at) return [];
+    if (!amountCents || !charge.paid_at || !charge.client_id) return [];
     return [
       {
         amountCents,

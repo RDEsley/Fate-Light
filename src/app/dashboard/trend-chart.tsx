@@ -22,11 +22,13 @@ function compactMoney(cents: number) {
  * são decorativas para leitores de tela; a tabela logo abaixo traz os mesmos números.
  */
 export function TrendChart({
+  description = "Receita própria recebida e despesas pagas, mês a mês.",
   mediaPeriodCents,
   points,
 }: {
+  description?: string;
   /** Verba de mídia e repasses do período escolhido no topo, mostrada à parte. */
-  mediaPeriodCents: number;
+  mediaPeriodCents?: number;
   points: TrendPoint[];
 }) {
   const max = Math.max(1, ...points.flatMap((point) => [point.revenueCents, point.expensesCents]));
@@ -42,7 +44,7 @@ export function TrendChart({
           </span>
           <div>
             <h2 id="trend-title">Últimos {points.length} meses</h2>
-            <p>Receita própria recebida e despesas pagas, mês a mês.</p>
+            <p>{description}</p>
           </div>
         </div>
         <ul aria-hidden="true" className="trend-legend">
@@ -132,14 +134,16 @@ export function TrendChart({
         </table>
       </div>
 
-      <p className="helper-note mt-5">
-        <Icon className="size-4 shrink-0" name="alert" />
-        <span>
-          Verba de mídia e repasses do período:{" "}
-          <strong data-financial-value>{money(mediaPeriodCents)}</strong>. Ficam separados e não
-          compõem o resultado da empresa.
-        </span>
-      </p>
+      {mediaPeriodCents === undefined ? null : (
+        <p className="helper-note mt-5">
+          <Icon className="size-4 shrink-0" name="alert" />
+          <span>
+            Verba de mídia e repasses do período:{" "}
+            <strong data-financial-value>{money(mediaPeriodCents)}</strong>. Ficam separados e não
+            compõem o resultado da empresa.
+          </span>
+        </p>
+      )}
     </section>
   );
 }

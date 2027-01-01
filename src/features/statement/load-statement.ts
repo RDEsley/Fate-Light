@@ -23,7 +23,7 @@ export const statementPeriods = [
 ] as const;
 
 const chargeColumns =
-  "id, client_id, description, company_revenue, additional_fee, additional_fee_is_revenue, media_budget, paid_at, payment_method, clients(name)";
+  "id, client_id, description, company_revenue, additional_fee, additional_fee_is_revenue, media_budget, paid_at, payment_method, clients(name), own_products(name)";
 const expenseColumns =
   "id, description, category, amount, paid_at, payment_method, expense_scope, paid_by_company, company_paid_amount, outside_source, outside_payer, clients(name)";
 

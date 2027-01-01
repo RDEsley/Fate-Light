@@ -13,6 +13,8 @@ export const undoKinds = [
   "contract",
   "domain",
   "entity",
+  "product",
+  "product-skip",
   "report",
 ] as const;
 
@@ -22,7 +24,7 @@ export type UndoToken = { extra?: string; id: string; kind: UndoKind };
 const tokenSchema = z.object({
   extra: z
     .string()
-    .regex(/^[a-z-]{1,20}$/)
+    .regex(/^[a-z0-9-]{1,20}$/)
     .optional(),
   id: z.string().uuid(),
   kind: z.enum(undoKinds),

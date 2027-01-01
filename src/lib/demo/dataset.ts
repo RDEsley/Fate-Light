@@ -403,6 +403,8 @@ export function buildDemoDataset(today: string) {
       notes: null,
       paid_at: null,
       payment_method: null,
+      product_id: null,
+      product_month: null,
       reminded_at: null,
       source_charge_id: null,
       status: "pending",
@@ -419,7 +421,43 @@ export function buildDemoDataset(today: string) {
     status: "paid",
   });
 
+  // Produto da própria agência (ADR-0043): receita variável, registrada só quando cai.
+  const productId = id(21, 1);
+  const ownProducts: Row<"own_products">[] = [
+    {
+      ...audit,
+      id: productId,
+      kind: "system",
+      name: "Agenda Horizonte",
+      notes: null,
+      payer: "Assinantes",
+      payment_day: 5,
+      started_on: day(-210),
+      status: "active",
+      updated_by: demoUserId,
+      url: "https://agenda.estudiohorizonte.example",
+    },
+  ];
+  const monthBack = (offset: number, dayOfMonth = 1) => {
+    const [year = 0, month = 1] = day(0).split("-").map(Number);
+    return new Date(Date.UTC(year, month - 1 - offset, dayOfMonth)).toISOString().slice(0, 10);
+  };
+
   const charges: Row<"charges">[] = [
+    ...[612.4, 845, 790.5, 1120.3, 980].map((amount, index) => {
+      const offset = 6 - index;
+      return charge(60 + index, {
+        client_id: null,
+        company_revenue: amount,
+        description: `Receita de ${monthBack(offset).slice(5, 7)}/${monthBack(offset).slice(0, 4)}`,
+        due_date: monthBack(offset, 7),
+        paid_at: `${monthBack(offset, 7)}T12:00:00.000Z`,
+        payment_method: "Pix",
+        product_id: productId,
+        product_month: monthBack(offset),
+        status: "paid",
+      });
+    }),
     charge(1, {
       client_id: client(1),
       client_service_id: service(1),
@@ -611,6 +649,7 @@ export function buildDemoDataset(today: string) {
     outside_source: null,
     paid_by_company: true,
     payment_method: values.status === "paid" ? "Pix" : null,
+    product_id: null,
     recurrence_active: false,
     recurrence_frequency: null,
     recurrence_group_id: null,
@@ -671,6 +710,7 @@ export function buildDemoDataset(today: string) {
       amount: 189.9,
       category: "hosting",
       description: "Hospedagem dos sites",
+      product_id: id(21, 1),
       due_date: day(-25),
       paid_at: instant(-25),
       status: "paid",
@@ -791,6 +831,7 @@ export function buildDemoDataset(today: string) {
     id: id(9, index),
     notes: null,
     payment_responsibility: "Cliente",
+    product_id: null,
     registrar: "registro.br",
     status: "active",
     ...values,
@@ -1317,6 +1358,8 @@ export function buildDemoDataset(today: string) {
     fiscal_documents: [],
     import_jobs: [],
     manual_alerts: manualAlerts,
+    own_product_skips: [] as Row<"own_product_skips">[],
+    own_products: ownProducts,
     profiles,
     services,
     workspace_settings: workspaceSettings,

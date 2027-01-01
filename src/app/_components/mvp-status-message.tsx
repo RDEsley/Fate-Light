@@ -69,6 +69,19 @@ const messages: Record<string, string> = {
   "domain-renew-stale":
     "Este domínio já tinha mudado de vencimento ou deixou de ser acompanhado. Nada foi alterado.",
   "domain-expense-exists": "Esta renovação já tem uma despesa. Ela está aberta abaixo.",
+  "product-created": "Produto cadastrado. Registre o recebimento quando o dinheiro cair.",
+  "product-updated": "Produto atualizado.",
+  "product-status": "Situação do produto atualizada.",
+  "product-delete-blocked":
+    "Este produto já tem receita registrada. Encerre-o para manter o histórico.",
+  "product-revenue": "Recebimento registrado. Ele já está no painel e no extrato.",
+  "product-skipped": "Mês marcado como sem receita. O lembrete dele não aparece mais.",
+  "product-nothing-selected": "Marque ao menos um registro da lista.",
+  "product-costs-linked": "Registros vinculados ao produto.",
+  "product-costs-unlinked": "Registros tirados do produto. Eles continuam nas listas de origem.",
+  "product-moved": "Lançamentos trazidos para o produto. Valores e datas não mudaram.",
+  "product-move-error":
+    "Algo mudou desde a conferência e nada foi movido. Confira a lista de novo.",
   "suggestion-dismissed": "Sugestão dispensada. Ela não aparece de novo.",
   "domain-updated": "Domínio atualizado.",
   "invoice-deleted": "Nota fiscal removida com segurança.",

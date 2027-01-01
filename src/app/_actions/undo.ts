@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { clientStatusValues } from "@/features/clients/status";
+import { productStatuses } from "@/features/products/product";
 import { parseUndoToken } from "@/features/undo/token";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
@@ -137,6 +138,35 @@ export async function undoChange(rawToken: string): Promise<UndoResult> {
       if (error || !data) return failure;
       revalidatePath("/dominios");
       revalidatePath("/dashboard");
+      return { ok: true };
+    }
+    case "product": {
+      const previous = productStatuses.find((status) => status.value === token.extra);
+      if (!previous) return failure;
+      const { data, error } = await supabase
+        .from("own_products")
+        .update({ status: previous.value })
+        .eq("id", token.id)
+        .eq("workspace_id", workspaceId)
+        .select("id")
+        .maybeSingle();
+      if (error || !data) return failure;
+      revalidatePath("/produtos");
+      revalidatePath(`/produtos/${token.id}`);
+      revalidatePath("/alertas");
+      return { ok: true };
+    }
+    case "product-skip": {
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(token.extra ?? "")) return failure;
+      const { error } = await supabase
+        .from("own_product_skips")
+        .delete()
+        .eq("workspace_id", workspaceId)
+        .eq("product_id", token.id)
+        .eq("month", `${token.extra}-01`);
+      if (error) return failure;
+      revalidatePath(`/produtos/${token.id}`);
+      revalidatePath("/alertas");
       return { ok: true };
     }
     case "report": {

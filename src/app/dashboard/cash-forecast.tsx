@@ -25,7 +25,14 @@ function monthLabel(month: string, index: number, currentYear: string) {
  * o que já está lançado com o que serviços e despesas recorrentes ainda vão gerar, e o "ainda não
  * lançado" de cada mês diz quanto do total é estimativa.
  */
-export function CashForecastPanel({ forecast }: { forecast: CashForecast }) {
+export function CashForecastPanel({
+  forecast,
+  variableRevenue = null,
+}: {
+  forecast: CashForecast;
+  /** Faixa mensal dos produtos próprios (ADR-0043): estimativa à parte, fora dos totais. */
+  variableRevenue?: { highCents: number; lowCents: number } | null;
+}) {
   const currentYear = forecast.months[0]?.month.slice(0, 4) ?? "";
   const { overdue, stalledServiceClientIds, undatedInCents } = forecast;
   const stalledCount = stalledServiceClientIds.length;
@@ -133,6 +140,18 @@ export function CashForecastPanel({ forecast }: { forecast: CashForecast }) {
           );
         })}
       </ol>
+      {variableRevenue?.highCents ? (
+        <p className="helper-note mt-3">
+          <Icon className="size-4 shrink-0" name="trend-up" />
+          <span>
+            Produtos próprios renderam entre{" "}
+            <strong data-financial-value>{centsToDisplay(variableRevenue.lowCents)}</strong> e{" "}
+            <strong data-financial-value>{centsToDisplay(variableRevenue.highCents)}</strong> por
+            mês nos últimos meses. Como o valor varia, ele fica fora dos totais acima.{" "}
+            <Link href={"/produtos" as Route}>Ver produtos</Link>
+          </span>
+        </p>
+      ) : null}
       {outside.length ? (
         <p className="cash-forecast__outside">
           <Icon className="size-4 shrink-0" name="info" />

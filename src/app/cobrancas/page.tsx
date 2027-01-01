@@ -196,7 +196,7 @@ export default async function ChargesPage({
     context,
     charges
       .filter((charge) => charge.status === "pending")
-      .map((charge) => ({ clientId: charge.client_id, id: charge.id })),
+      .map((charge) => ({ clientId: charge.client_id ?? "", id: charge.id })),
   );
   const entityOptions = (entityRows ?? []).map((entity) => ({
     clientId: entity.client_id,
@@ -238,8 +238,9 @@ export default async function ChargesPage({
         additionalFeeIsRevenue: charge.additional_fee_is_revenue,
         cancelReason: charge.cancel_reason,
         cancelReasonCode: charge.cancel_reason_code,
-        clientId: charge.client_id,
-        clientName: charge.clients?.name,
+        clientId: charge.client_id ?? "",
+        productId: charge.product_id,
+        clientName: charge.own_products?.name ?? charge.clients?.name,
         clientServiceId: charge.client_service_id,
         companyRevenue: charge.company_revenue,
         createdAt: isoDateOfInstant(charge.created_at, context.workspaceTimezone),
@@ -276,14 +277,14 @@ export default async function ChargesPage({
       today={today}
       whatsapp={buildManualReminder(
         {
-          clientId: charge.client_id,
+          clientId: charge.client_id ?? "",
           description: charge.description,
           dueDate: charge.due_date,
           grossTotal: charge.gross_total,
           remindedAt: reminderSources.remindedAt.get(charge.id) ?? null,
           status: charge.status,
         },
-        reminderSources.contacts.get(charge.client_id),
+        reminderSources.contacts.get(charge.client_id ?? ""),
         reminderSources.settings,
         today,
         context.workspaceTimezone,
@@ -308,6 +309,13 @@ export default async function ChargesPage({
         <div className="flex flex-wrap gap-2">
           <Link className="button button--secondary" href="/cobrancas/conciliar">
             <Icon className="size-4" name="upload" /> Conciliar extrato
+          </Link>
+          <Link
+            className="button button--secondary"
+            href={"/produtos?action=receipt#registrar" as Route}
+            title="Receita de um produto da própria empresa"
+          >
+            <Icon className="size-4" name="trend-up" /> Registrar recebimento
           </Link>
           <ExportMenu options={exportOptions("/cobrancas", chargeSearch(1))} />
           <Link

@@ -34,7 +34,12 @@ type NavItem = { href: Route; icon: IconName; label: string };
 const navigation: (NavItem & { children?: NavItem[] })[] = [
   { href: "/dashboard", icon: "dashboard", label: "Visão geral" },
   { href: "/clientes", icon: "users", label: "Clientes" },
-  { href: "/servicos", icon: "briefcase", label: "Serviços" },
+  {
+    children: [{ href: "/produtos" as Route, icon: "trend-up", label: "Produtos próprios" }],
+    href: "/servicos",
+    icon: "briefcase",
+    label: "Serviços",
+  },
   { href: "/cobrancas", icon: "receipt", label: "Cobranças" },
   { href: "/despesas", icon: "wallet", label: "Despesas" },
   { href: "/dominios", icon: "globe", label: "Domínios" },

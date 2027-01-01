@@ -12,6 +12,7 @@ import {
   isoDateOfInstant,
 } from "@/features/mvp/format";
 import { isExpenseRecurrence } from "@/features/mvp/expense-recurrence";
+import { loadRevenueReminderItems } from "@/features/products/load";
 import { loadReportReminderItems } from "@/features/reports/reminder-items";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
@@ -37,7 +38,7 @@ export type AttentionItem = {
   /** Repetição de um lembrete avulso (`none` quando não se repete). */
   recurrence?: string;
   severity: "danger" | "warning";
-  source: "adjustment" | "charge" | "domain" | "expense" | "manual" | "report";
+  source: "adjustment" | "charge" | "domain" | "expense" | "manual" | "product" | "report";
   /** Despesa que sai da conta da empresa: a baixa começa nessa resposta (ADR-0041). */
   paidByCompany?: boolean;
   /** Despesa de série ativa: pagar já cria a próxima ocorrência. */
@@ -109,6 +110,7 @@ export const getAttentionItems = cache(async function getAttentionItems(
     { count: manualCount, data: manualAlerts },
     { count: undatedCount, data: undatedCharges },
     reportItems,
+    productItems,
   ] = await Promise.all([
     context.supabase
       .from("charges")
@@ -169,6 +171,7 @@ export const getAttentionItems = cache(async function getAttentionItems(
       .limit(50),
     // Relatórios a enviar (ADR-0039): derivados da configuração do cliente, nada gravado.
     loadReportReminderItems(context, today, limit).catch(() => []),
+    loadRevenueReminderItems(context, today).catch(() => []),
   ]);
 
   // Serviço pausado suspende os alertas das cobranças dele (ADR-0015): foi o usuário que pediu.
@@ -188,6 +191,7 @@ export const getAttentionItems = cache(async function getAttentionItems(
 
   const items: AttentionItem[] = [
     ...reportItems,
+    ...productItems,
     ...(manualAlerts ?? []).map((alert) => ({
       amount: alert.amount,
       date: alert.due_on,
@@ -315,7 +319,8 @@ export const getAttentionItems = cache(async function getAttentionItems(
   return {
     items,
     /** Lembretes avulsos, reajustes e relatórios: não vencem como cobrança, não são "atraso". */
-    reminders: (manualCount ?? 0) + (adjustmentCount ?? 0) + reportItems.length,
+    reminders:
+      (manualCount ?? 0) + (adjustmentCount ?? 0) + reportItems.length + productItems.length,
     /** Cobranças sem data prevista: pendentes, mas sem prazo, então também não são "atraso". */
     undated: Math.max(0, (undatedCount ?? 0) - hiddenPausedUndated),
     total:
@@ -325,7 +330,8 @@ export const getAttentionItems = cache(async function getAttentionItems(
       (domainCount ?? 0) +
       (adjustmentCount ?? 0) +
       (manualCount ?? 0) +
-      reportItems.length,
+      reportItems.length +
+      productItems.length,
   };
 });
 

@@ -913,6 +913,7 @@ export async function createExpense(_state: ActionState, formData: FormData): Pr
       .maybeSingle();
     if (existing) statusRedirect(`/despesas?focus=${existing.id}`, "domain-expense-exists");
   }
+  const productId = identifierSchema.safeParse(formData.get("productId"));
   const category = await resolveExpenseCategory(supabase, workspaceId, values.data.category);
   // O nome só existe no repasse: o banco recusa um pagador em custo da empresa ou pessoal.
   const reimbursedBy = values.data.expenseScope === "third_party" ? values.data.reimbursedBy : null;
@@ -977,6 +978,15 @@ export async function createExpense(_state: ActionState, formData: FormData): Pr
     createdId = created.id;
   }
 
+  // Custo de um produto próprio (ADR-0043). A FK recusa produto de outro workspace.
+  if (createdId && productId.success) {
+    await supabase
+      .from("expenses")
+      .update({ product_id: productId.data })
+      .eq("id", createdId)
+      .eq("workspace_id", workspaceId);
+    revalidatePath(`/produtos/${productId.data}`);
+  }
   // O banco nasce com "saiu da conta da empresa"; só o pago por fora precisa ser gravado.
   if (createdId && values.data.expenseScope !== "company" && !values.data.paidByCompany) {
     await writePaidByCompany(supabase, workspaceId, createdId, false);

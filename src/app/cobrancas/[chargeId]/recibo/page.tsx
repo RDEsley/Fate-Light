@@ -39,7 +39,8 @@ export default async function ReceiptPage({ params }: { params: Promise<{ charge
       .maybeSingle(),
   ]);
   if (error) throw new Error("Não foi possível carregar o recibo.");
-  const receipt = charge
+  // Receita de produto próprio não tem um cliente a quem dar recibo.
+  const receipt = charge?.client_id
     ? buildReceipt(charge, issuer, context.workspaceName, context.workspaceTimezone)
     : null;
   if (!receipt) notFound();

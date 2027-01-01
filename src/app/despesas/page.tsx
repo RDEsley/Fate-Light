@@ -86,6 +86,8 @@ export default async function ExpensesPage({
     page?: string;
     per?: string;
     q?: string;
+    /** Produto próprio a que a despesa nova vai pertencer. */
+    product?: string;
     /** Despesa avulsa que se repete, de onde sai a nova recorrente. */
     repeat?: string;
     scope?: string;
@@ -201,7 +203,11 @@ export default async function ExpensesPage({
   const total = count ?? 0;
   const [prefill, suggestions] = await Promise.all([
     parameters.action === "new-expense"
-      ? loadExpensePrefill(context, { domain: parameters.domain, repeat: parameters.repeat }, today)
+      ? loadExpensePrefill(
+          context,
+          { domain: parameters.domain, product: parameters.product, repeat: parameters.repeat },
+          today,
+        )
       : null,
     loadRepetitionSuggestions(context, today),
   ]);
@@ -271,6 +277,7 @@ export default async function ExpensesPage({
         clientEntityId: expense.client_entity_id,
         clientId: expense.client_id,
         clientName: expense.clients?.name,
+        productName: expense.own_products?.name,
         description: expense.description,
         documents: (expense.fiscal_documents ?? []).map((document) => ({
           createdAt: isoDateOfInstant(document.created_at, context.workspaceTimezone),
@@ -469,7 +476,13 @@ export default async function ExpensesPage({
             clients={clientOptions}
             defaults={prefill?.defaults}
             entities={entityOptions}
-            hiddenFields={prefill?.domainId ? { domainId: prefill.domainId } : undefined}
+            hiddenFields={
+              prefill?.domainId
+                ? { domainId: prefill.domainId }
+                : prefill?.productId
+                  ? { productId: prefill.productId }
+                  : undefined
+            }
             key={parameters.domain ?? parameters.repeat ?? "new"}
           />
         </FormPanel>

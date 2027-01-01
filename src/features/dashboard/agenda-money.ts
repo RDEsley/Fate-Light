@@ -4,7 +4,8 @@ import { persistedToCents } from "@/features/mvp/money";
 type Amount = number | string | null | undefined;
 
 export type AgendaChargeRow = {
-  client_id: string;
+  /** Nulo só na receita de produto próprio, que já nasce paga e não entra na agenda. */
+  client_id: string | null;
   client_services: { status: string } | null;
   due_date: string | null;
   gross_total: Amount;
@@ -46,7 +47,7 @@ export function agendaMoney(
     if (!charge.due_date || cents <= 0 || charge.client_services?.status === "paused") continue;
     if (charge.due_date < today) {
       money.overdueReceivable.cents += cents;
-      debtors.add(charge.client_id);
+      if (charge.client_id) debtors.add(charge.client_id);
     } else if (charge.due_date <= weekEnd) {
       money.weekReceivable.cents += cents;
       money.weekReceivable.count += 1;

@@ -18,6 +18,7 @@ export function activityHref(event: ActivityRef, existing: ReadonlySet<string>) 
   if (event.entity_type === "charge") return `/cobrancas?focus=${event.entity_id}`;
   if (event.entity_type === "expense") return `/despesas?focus=${event.entity_id}`;
   if (event.entity_type === "domain") return `/dominios?focus=${event.entity_id}`;
+  if (event.entity_type === "product") return `/produtos/${event.entity_id}`;
   if (event.entity_type === "client_service" && event.client_id)
     return `/clientes/${event.client_id}?focus=service-${event.entity_id}#servicos`;
   return null;

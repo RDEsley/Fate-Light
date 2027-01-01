@@ -30,6 +30,7 @@ const entityOptions = [
   ["all", "Tudo"],
   ["client", "Clientes"],
   ["client_service", "Serviços aplicados"],
+  ["product", "Produtos próprios"],
   ["charge", "Cobranças"],
   ["expense", "Despesas"],
   ["domain", "Domínios"],
@@ -39,6 +40,7 @@ const entityMeta: Record<string, { icon: IconName; label: string }> = {
   charge: { icon: "receipt", label: "Cobrança" },
   client: { icon: "user", label: "Cliente" },
   client_service: { icon: "briefcase", label: "Serviço" },
+  product: { icon: "trend-up", label: "Produto próprio" },
   domain: { icon: "globe", label: "Domínio" },
   expense: { icon: "wallet", label: "Despesa" },
 };
@@ -122,6 +124,7 @@ export default async function HistoryPage({
           [
             ["charges", idsOf("charge")],
             ["client_services", idsOf("client_service")],
+            ["own_products", idsOf("product")],
             ["domains", idsOf("domain")],
             ["expenses", idsOf("expense")],
           ] as const
