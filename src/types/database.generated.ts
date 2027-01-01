@@ -262,7 +262,7 @@ export type Database = {
           cancel_reason_code: string | null
           cancelled_at: string | null
           client_entity_id: string | null
-          client_id: string
+          client_id: string | null
           client_service_id: string | null
           company_revenue: number
           created_at: string
@@ -278,6 +278,8 @@ export type Database = {
           notes: string | null
           paid_at: string | null
           payment_method: string | null
+          product_id: string | null
+          product_month: string | null
           reminded_at: string | null
           source_charge_id: string | null
           status: string
@@ -293,7 +295,7 @@ export type Database = {
           cancel_reason_code?: string | null
           cancelled_at?: string | null
           client_entity_id?: string | null
-          client_id: string
+          client_id?: string | null
           client_service_id?: string | null
           company_revenue?: number
           created_at?: string
@@ -309,6 +311,8 @@ export type Database = {
           notes?: string | null
           paid_at?: string | null
           payment_method?: string | null
+          product_id?: string | null
+          product_month?: string | null
           reminded_at?: string | null
           source_charge_id?: string | null
           status?: string
@@ -324,7 +328,7 @@ export type Database = {
           cancel_reason_code?: string | null
           cancelled_at?: string | null
           client_entity_id?: string | null
-          client_id?: string
+          client_id?: string | null
           client_service_id?: string | null
           company_revenue?: number
           created_at?: string
@@ -340,6 +344,8 @@ export type Database = {
           notes?: string | null
           paid_at?: string | null
           payment_method?: string | null
+          product_id?: string | null
+          product_month?: string | null
           reminded_at?: string | null
           source_charge_id?: string | null
           status?: string
@@ -368,6 +374,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "client_entities"
             referencedColumns: ["workspace_id", "client_id", "id"]
+          },
+          {
+            foreignKeyName: "charges_product_fk"
+            columns: ["workspace_id", "product_id"]
+            isOneToOne: false
+            referencedRelation: "own_products"
+            referencedColumns: ["workspace_id", "id"]
           },
           {
             foreignKeyName: "charges_service_fk"
@@ -1262,6 +1275,7 @@ export type Database = {
           id: string
           notes: string | null
           payment_responsibility: string
+          product_id: string | null
           registrar: string | null
           status: string
           updated_at: string
@@ -1280,6 +1294,7 @@ export type Database = {
           id?: string
           notes?: string | null
           payment_responsibility: string
+          product_id?: string | null
           registrar?: string | null
           status?: string
           updated_at?: string
@@ -1298,6 +1313,7 @@ export type Database = {
           id?: string
           notes?: string | null
           payment_responsibility?: string
+          product_id?: string | null
           registrar?: string | null
           status?: string
           updated_at?: string
@@ -1325,6 +1341,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "client_entities"
             referencedColumns: ["workspace_id", "client_id", "id"]
+          },
+          {
+            foreignKeyName: "domains_product_fk"
+            columns: ["workspace_id", "product_id"]
+            isOneToOne: false
+            referencedRelation: "own_products"
+            referencedColumns: ["workspace_id", "id"]
           },
           {
             foreignKeyName: "domains_workspace_id_fkey"
@@ -1438,6 +1461,7 @@ export type Database = {
           paid_at: string | null
           paid_by_company: boolean
           payment_method: string | null
+          product_id: string | null
           recurrence_active: boolean
           recurrence_frequency: string | null
           recurrence_group_id: string | null
@@ -1471,6 +1495,7 @@ export type Database = {
           paid_at?: string | null
           paid_by_company?: boolean
           payment_method?: string | null
+          product_id?: string | null
           recurrence_active?: boolean
           recurrence_frequency?: string | null
           recurrence_group_id?: string | null
@@ -1504,6 +1529,7 @@ export type Database = {
           paid_at?: string | null
           paid_by_company?: boolean
           payment_method?: string | null
+          product_id?: string | null
           recurrence_active?: boolean
           recurrence_frequency?: string | null
           recurrence_group_id?: string | null
@@ -1542,6 +1568,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "client_entities"
             referencedColumns: ["workspace_id", "client_id", "id"]
+          },
+          {
+            foreignKeyName: "expenses_product_fk"
+            columns: ["workspace_id", "product_id"]
+            isOneToOne: false
+            referencedRelation: "own_products"
+            referencedColumns: ["workspace_id", "id"]
           },
           {
             foreignKeyName: "expenses_workspace_id_fkey"
@@ -1851,6 +1884,104 @@ export type Database = {
           },
           {
             foreignKeyName: "manual_alerts_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      own_product_skips: {
+        Row: {
+          created_at: string
+          created_by: string
+          month: string
+          product_id: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          month: string
+          product_id: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          month?: string
+          product_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "own_product_skips_product_fk"
+            columns: ["workspace_id", "product_id"]
+            isOneToOne: false
+            referencedRelation: "own_products"
+            referencedColumns: ["workspace_id", "id"]
+          },
+          {
+            foreignKeyName: "own_product_skips_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      own_products: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          kind: string
+          name: string
+          notes: string | null
+          payer: string | null
+          payment_day: number | null
+          started_on: string | null
+          status: string
+          updated_at: string
+          updated_by: string
+          url: string | null
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          kind?: string
+          name: string
+          notes?: string | null
+          payer?: string | null
+          payment_day?: number | null
+          started_on?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string
+          url?: string | null
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          kind?: string
+          name?: string
+          notes?: string | null
+          payer?: string | null
+          payment_day?: number | null
+          started_on?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string
+          url?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "own_products_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
@@ -2812,6 +2943,15 @@ export type Database = {
         Args: { p_delivery_ids: string[] }
         Returns: undefined
       }
+      move_client_records_to_product: {
+        Args: {
+          p_charge_ids: string[]
+          p_client_id: string
+          p_expense_ids: string[]
+          p_product_id: string
+        }
+        Returns: Json
+      }
       preview_consolidate_client_into_entity: {
         Args: { p_source_client_id: string; p_target_client_id: string }
         Returns: Json
@@ -2848,6 +2988,17 @@ export type Database = {
           p_wa_message_id: string
         }
         Returns: boolean
+      }
+      register_product_revenue: {
+        Args: {
+          p_amount: number
+          p_month?: string
+          p_notes?: string
+          p_paid_on: string
+          p_payment_method?: string
+          p_product_id: string
+        }
+        Returns: string
       }
       request_current_account_lifecycle: {
         Args: { p_request_type: string }

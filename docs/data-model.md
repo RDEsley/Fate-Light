@@ -415,6 +415,13 @@ diante e não reescreve as pagas.
 `domain_id` e `domain_renewal_on` ligam a despesa à renovação de um domínio. O par é único por
 workspace, então a mesma renovação não ganha duas despesas.
 
+### `own_products` e `own_product_skips`
+
+Produtos da própria empresa que geram receita ([ADR-0043](adr/0043-own-products.md)).
+`charges.product_id` ocupa o lugar de `client_id` (exatamente um dos dois), só em cobrança paga e
+com o mês de referência em `product_month`. `expenses.product_id` e `domains.product_id` ligam
+custos ao produto. `own_product_skips` guarda os meses marcados como sem receita.
+
 ### `expense_suggestion_dismissals`
 
 Sugestões de recorrência que o usuário dispensou, pela assinatura da despesa (cliente e descrição
