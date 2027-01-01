@@ -573,7 +573,7 @@ export function AppFrame({
         {/* pb-24: no celular, reserva o espaço da navegação fixa de baixo para que ela não cubra
             a última ação da página (ex.: "Criar cobrança avulsa"). */}
         <section
-          className="mx-auto w-full max-w-[92rem] px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pt-8"
+          className="mx-auto w-full max-w-[92rem] px-4 pt-4 pb-24 sm:px-6 sm:pt-5 lg:px-8"
           id="conteudo"
         >
           {guest ? (
@@ -598,20 +598,21 @@ export function AppFrame({
           {/* Acima do conteúdo: a animação de entrada cria um contexto de empilhamento em cada
               bloco, e o menu aberto pelas ações do topo ficava por baixo da lista. */}
           <div
-            className="relative z-10 mb-6 flex flex-wrap items-start justify-between gap-4"
+            className="page-header"
             data-animate="enter"
             hidden={loading}
           >
-            <div className="max-w-3xl">
-              <p className="page-eyebrow">
-                <span className="page-eyebrow__dot" /> {workspaceName}
-              </p>
-              <h1 className="mt-2 text-3xl font-black tracking-[-0.04em] sm:text-4xl">{title}</h1>
-              <p className="text-muted mt-2 max-w-2xl text-sm leading-6 sm:text-base">
-                {description}
-              </p>
+            <div className="page-header__text">
+              <div className="page-header__title">
+                <h1>{title}</h1>
+                {/* No celular o nome da empresa fica só no menu do perfil, para não gastar linha. */}
+                <p className="page-eyebrow">
+                  <span className="page-eyebrow__dot" /> {workspaceName}
+                </p>
+              </div>
+              <p className="page-header__description">{description}</p>
             </div>
-            {actions ? <div className="page-actions max-w-full shrink-0">{actions}</div> : null}
+            {actions ? <div className="page-actions max-w-full">{actions}</div> : null}
           </div>
           <div data-animate="enter">{children}</div>
         </section>

@@ -303,7 +303,7 @@ export default async function DashboardPage({
 
   return (
     <AccountShell
-      description={`Você está em ${context.workspaceName}. Veja o que precisa de ação e como o período está se comportando.`}
+      description={"Como o mês deve fechar e o que precisa de você agora."}
       title={`Olá, ${firstName}!`}
     >
       {hasError ? (

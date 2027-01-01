@@ -3910,9 +3910,53 @@ a.auth-shell__switch {
   gap: 0.3rem;
 }
 
-/* Rótulo da empresa acima do título da página: um selo, para não sumir no fundo creme. */
+/* Cabeçalho das páginas: título, empresa e ações numa faixa só, para o conteúdo começar cedo. */
+.page-header {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+  gap: 0.65rem 1.25rem;
+}
+
+.page-header[hidden] {
+  display: none;
+}
+
+.page-header__text {
+  min-width: 0;
+  flex: 1 1 20rem;
+}
+
+.page-header__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+}
+
+.page-header__title h1 {
+  font-size: 1.5rem;
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.page-header__description {
+  max-width: 46rem;
+  margin-top: 0.2rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+/* Rótulo da empresa ao lado do título da página: um selo, para não sumir no fundo creme. */
 .page-eyebrow {
-  display: inline-flex;
+  display: none;
   width: fit-content;
   align-items: center;
   border: 1px solid color-mix(in srgb, var(--brand) 28%, transparent);
@@ -3925,6 +3969,16 @@ a.auth-shell__switch {
   gap: 0.45rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+}
+
+@media (width >= 40rem) {
+  .page-header__title h1 {
+    font-size: 1.75rem;
+  }
+
+  .page-eyebrow {
+    display: inline-flex;
+  }
 }
 
 .page-eyebrow__dot {
@@ -13045,6 +13099,16 @@ input:placeholder-shown {
   .page-toolbar__actions .button {
     width: 100%;
     padding-inline: 0.7rem;
+  }
+
+  /* Duas ações por linha: sem o ícone, o rótulo inteiro cabe em meia tela de 360 px. */
+  .page-actions > div > a.button--secondary:not(:only-child) {
+    padding-inline: 0.4rem;
+    font-size: 0.8125rem;
+  }
+
+  .page-actions > div > a.button--secondary:not(:only-child) > svg {
+    display: none;
   }
 
   /* Preso ao próprio botão, o menu saía pela esquerda da tela; aqui ele ocupa a linha. */
