@@ -81,6 +81,14 @@ export function assistantModel() {
   return resolveAssistantModel(environment);
 }
 
+/**
+ * O assistente responde alguma coisa a esta sessão? Sem modelo configurado, ou com dados reais
+ * desligados, o botão do topo não aparece: ele só abria um aviso de indisponível.
+ */
+export function assistantOffered(guest: boolean) {
+  return Boolean(assistantModel()) && (guest || getServerEnvironment().AGENT_REAL_DATA_ENABLED);
+}
+
 export function approvalSecret() {
   const environment = getServerEnvironment();
   if (environment.AGENT_APPROVAL_SECRET) return environment.AGENT_APPROVAL_SECRET;

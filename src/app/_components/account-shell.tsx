@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { WorkspaceTimeZoneProvider } from "@/components/ui/workspace-time-zone";
 import { getAttentionItems } from "@/features/alerts/attention";
+import { assistantOffered } from "@/features/assistant/server";
 import { isPlatformAdmin } from "@/features/platform-admin/guard";
 import { avatarObjectPath } from "@/features/profile/avatar";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
@@ -30,6 +31,7 @@ export async function AccountShell({ actions, children, description, title }: Ac
     <WorkspaceTimeZoneProvider timeZone={context.workspaceTimezone}>
       <AppFrame
         actions={actions}
+        assistant={assistantOffered(context.guest)}
         attentionItems={attention.items}
         attentionTotal={attention.total}
         avatarUrl={avatar?.signedUrl ?? null}

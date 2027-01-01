@@ -129,6 +129,7 @@ export function readShellIdentity(): ShellIdentity | null {
 
 export function AppFrame({
   actions,
+  assistant = false,
   attentionItems,
   attentionTotal,
   avatarUrl = null,
@@ -142,6 +143,8 @@ export function AppFrame({
   workspaceName,
 }: {
   actions?: ReactNode;
+  /** O assistente está disponível nesta sessão; sem ele, o topo não mostra o botão. */
+  assistant?: boolean;
   attentionItems: AttentionItem[];
   attentionTotal: number;
   /** URL assinada e curta da foto de perfil; sem ela o topo mostra as iniciais. */
@@ -416,9 +419,9 @@ export function AppFrame({
                 /
               </kbd>
             </form>
-            {loading ? null : (
+            {assistant ? (
               <AssistantPanel fullName={fullName} guest={guest} workspaceName={workspaceName} />
-            )}
+            ) : null}
           </div>
 
           {/* O painel de notificações ancora na borda direita deste grupo, e não no sino,
