@@ -367,6 +367,7 @@ function AlertListRow({
   // Salvar volta para esta mesma tela sem remontar a linha. Guardar a versão aberta, em vez de
   // um liga/desliga, faz a edição fechar sozinha quando o lembrete chega com outros dados.
   const version = JSON.stringify([
+    row.amount,
     row.clientId,
     row.date,
     row.notes,
@@ -494,6 +495,19 @@ function AlertListRow({
             <Icon className="size-4" name={sourceIcons[row.source]} /> {kind.open}
           </Link>
         )}
+        {row.source === "domain" && row.recordId ? (
+          <Link
+            className="service-action"
+            href={
+              (row.renewalExpenseId
+                ? `/despesas?focus=${row.renewalExpenseId}`
+                : `/despesas?action=new-expense&domain=${row.recordId}#nova-despesa`) as Route
+            }
+          >
+            <Icon className="size-4" name="wallet" />{" "}
+            {row.renewalExpenseId ? "Ver despesa de renovação" : "Criar despesa de renovação"}
+          </Link>
+        ) : null}
         {row.manualId && row.clientId ? (
           // A âncora leva à seção de lembretes da ficha, onde este alerta aparece.
           <Link className="service-action" href={`/clientes/${row.clientId}#lembretes` as Route}>
@@ -542,9 +556,9 @@ function AlertListRow({
           <p className="helper-note" role="note">
             <Icon className="size-4" name="info" />
             <span>
-              Aqui você ajusta só o lembrete: texto, data, prioridade, cliente e repetição. Valores
-              ficam nos registros financeiros: despesas em <Link href="/despesas">Despesas</Link>,
-              cobranças e serviços na{" "}
+              Aqui você ajusta só o lembrete. O valor dele é uma referência e não entra no caixa: o
+              que é pago ou recebido fica nos registros financeiros, despesas em{" "}
+              <Link href="/despesas">Despesas</Link>, cobranças e serviços na{" "}
               {row.clientId ? (
                 <Link href={`/clientes/${row.clientId}` as Route}>ficha do cliente</Link>
               ) : (
@@ -555,6 +569,7 @@ function AlertListRow({
           </p>
           <ManualAlertForm
             alert={{
+              amount: row.amount,
               clientId: row.clientId,
               dueOn: row.date,
               id: row.manualId,

@@ -15,6 +15,7 @@ import { undoToken } from "@/features/undo/token";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 
 const manualAlertSchema = z.object({
+  amount: z.coerce.number().min(0).max(9_999_999_999_999).multipleOf(0.01).default(0),
   clientId: z.uuid().optional(),
   dueOn: z.iso.date(),
   notes: z.string().trim().max(1000).optional(),
@@ -48,6 +49,7 @@ function revalidateAlertSurfaces() {
 
 export async function createManualAlert(formData: FormData) {
   const parsed = manualAlertSchema.safeParse({
+    amount: formData.get("amount") || undefined,
     clientId: formData.get("clientId") || undefined,
     dueOn: formData.get("dueOn"),
     notes: formData.get("notes") || undefined,
@@ -62,6 +64,7 @@ export async function createManualAlert(formData: FormData) {
   const { data: created, error } = await context.supabase
     .from("manual_alerts")
     .insert({
+      amount: parsed.data.amount || null,
       client_id: parsed.data.clientId ?? null,
       due_on: parsed.data.dueOn,
       notes: parsed.data.notes,
@@ -82,6 +85,7 @@ export async function createManualAlert(formData: FormData) {
 /** Edita um lembrete ainda aberto; o filtro por workspace e estado vem da sessão, não do form. */
 export async function updateManualAlert(formData: FormData) {
   const parsed = manualAlertSchema.extend({ id: z.uuid() }).safeParse({
+    amount: formData.get("amount") || undefined,
     clientId: formData.get("clientId") || undefined,
     dueOn: formData.get("dueOn"),
     id: formData.get("id"),
@@ -112,6 +116,7 @@ export async function updateManualAlert(formData: FormData) {
     .from("manual_alerts")
     .update({
       ...(startsSeries ? { recurrence_anchor_on: parsed.data.dueOn } : {}),
+      amount: parsed.data.amount || null,
       client_id: parsed.data.clientId ?? null,
       due_on: parsed.data.dueOn,
       notes: parsed.data.notes ?? null,

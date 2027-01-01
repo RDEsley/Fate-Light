@@ -8,9 +8,11 @@ import { FormActions, TextField } from "@/components/ui/field";
 import { Form } from "@/components/ui/form";
 import { ClientCombobox, DateField, type ClientOption } from "@/components/ui/form-controls";
 import { FormMore } from "@/components/ui/form-panel";
+import { MoneyField } from "@/components/ui/money-field";
 import { SelectField } from "@/components/ui/select-field";
 import { alertRecurrences, type AlertRecurrence } from "@/features/alerts/board";
-import { addDays } from "@/features/mvp/format";
+import { amountInText } from "@/features/alerts/amount-in-text";
+import { addDays, formatCurrency } from "@/features/mvp/format";
 
 import { createManualAlert, updateManualAlert } from "./actions";
 
@@ -38,6 +40,7 @@ export function validateManualAlert(formData: FormData) {
 
 /** Lembrete existente, quando o formulário é de edição. */
 export type ManualAlertDraft = {
+  amount?: number | null;
   clientId: string | null;
   dueOn: string;
   id: string;
@@ -65,6 +68,9 @@ export function ManualAlertForm({
   today: string;
 }) {
   const [date, setDate] = useState(alert?.dueOn ?? "");
+  // O valor já foi digitado no texto ("R$ 1.609.60"). Aqui ele só é sugerido, nunca convertido.
+  const suggested =
+    alert && !alert.amount ? amountInText(`${alert.title} ${alert.notes ?? ""}`) : null;
 
   return (
     <Form
@@ -120,6 +126,17 @@ export function ManualAlertForm({
           ]}
         />
       </div>
+      <MoneyField
+        defaultValue={alert?.amount ? String(alert.amount) : ""}
+        hint={
+          suggested
+            ? `O texto cita ${formatCurrency(suggested)}. Preencha aqui para o valor aparecer formatado.`
+            : "Só uma referência: não entra no caixa nem nas despesas."
+        }
+        label="Valor"
+        name="amount"
+        optional
+      />
       <FormMore
         defaultOpen={Boolean(
           defaultClientId || (alert && (alert.clientId || alert.recurrence !== "none")),
