@@ -26,6 +26,17 @@ const deadlineClasses = {
   warning: "charge-status--pending",
 };
 
+/** O que dá para fazer ao abrir o registro; a baixa em si continua com confirmação lá. */
+const sourceActions: Record<AlertSource, string> = {
+  adjustment: "Revisar",
+  charge: "Receber",
+  domain: "Renovar",
+  expense: "Pagar",
+  manual: "Resolver",
+  product: "Registrar",
+  report: "Enviar",
+};
+
 /** Quantos itens a agenda do painel mostra; o restante fica na central de alertas. */
 export const agendaSize = 6;
 
@@ -95,6 +106,10 @@ export function AttentionAgenda({
                   data-financial-value={row.amount === null ? undefined : ""}
                 >
                   {row.amount === null ? formatDatePtBr(row.date) : formatCurrency(row.amount)}
+                </span>
+                <span className="attention-agenda__action">
+                  {sourceActions[row.source]}
+                  <Icon className="size-3.5" name="chevron-right" />
                 </span>
               </Link>
             </li>

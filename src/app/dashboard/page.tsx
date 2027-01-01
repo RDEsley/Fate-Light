@@ -19,6 +19,7 @@ import { toAlertRows } from "@/features/alerts/board";
 import { attentionBreakdown, describeAttentionBreakdown } from "@/features/alerts/breakdown";
 import { agendaMoney } from "@/features/dashboard/agenda-money";
 import { cashForecast } from "@/features/dashboard/forecast";
+import { monthOutlook } from "@/features/dashboard/outlook";
 import { spreadAdjustment, spreadEntries, spreadFrequencies } from "@/features/dashboard/spread";
 import { loadVariableRevenue } from "@/features/products/load";
 import { recentMonths, trendPoint } from "@/features/dashboard/trend";
@@ -29,6 +30,7 @@ import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 import { AttentionAgenda } from "./attention-agenda";
 import { CashForecastPanel } from "./cash-forecast";
+import { MonthOutlookPanel } from "./month-outlook";
 import { PeriodRangePicker } from "./period-range-picker";
 import { TrendChart } from "./trend-chart";
 
@@ -201,6 +203,7 @@ export default async function DashboardPage({
       expensesCents: point.expensesCents + spreadAdjustment(spreadRows, month.start, month.end),
     };
   });
+  const currentMonth = months.length - 1;
   const trendError = monthResults.some((result) => result.error);
 
   // Tudo em centavos inteiros (ADR-0005): o resultado é uma subtração de reais, e ponto
@@ -263,6 +266,12 @@ export default async function DashboardPage({
         services: forecastServices.data,
         today,
       });
+  // Sempre o mês atual e os pagamentos reais, sem a visão diluída nem o período escolhido.
+  const settledMonth = monthResults[currentMonth];
+  const outlook =
+    forecast && settledMonth && !settledMonth.error
+      ? monthOutlook(trendPoint(months[currentMonth], settledMonth.data ?? null), forecast)
+      : null;
   const money =
     agendaCharges.error || agendaExpenses.error
       ? null
@@ -297,31 +306,6 @@ export default async function DashboardPage({
       description={`Você está em ${context.workspaceName}. Veja o que precisa de ação e como o período está se comportando.`}
       title={`Olá, ${firstName}!`}
     >
-      <div className="mb-5 flex flex-col gap-4 rounded-2xl border-2 border-slate-700/10 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
-        <PeriodRangePicker
-          baseHref={`/dashboard?period=custom${spreadQuery}`}
-          end={end}
-          label={`${period === "all" ? "Desde o primeiro registro" : formatDatePtBr(start)} — ${formatDatePtBr(end)}`}
-          start={start}
-          today={today}
-        />
-        <nav
-          aria-label="Período do dashboard"
-          className="period-presets grid grid-cols-2 gap-1 rounded-xl bg-[#eef1ed] p-1 sm:flex sm:flex-wrap"
-        >
-          {periods.map((option) => (
-            <Link
-              aria-current={period === option.value ? "page" : undefined}
-              className={`${period === option.value ? "border-line-strong text-foreground bg-white shadow-sm" : "text-muted hover:text-foreground"} rounded-lg border border-transparent px-3 py-2 text-center text-xs font-black max-sm:last:col-span-2`}
-              href={`/dashboard?period=${option.value}${spreadQuery}` as Route}
-              key={option.value}
-            >
-              {option.label}
-            </Link>
-          ))}
-        </nav>
-      </div>
-
       {hasError ? (
         <div
           className="bg-negative-soft text-negative border-negative/25 mb-5 flex items-start gap-3 rounded-2xl border-2 p-4"
@@ -336,12 +320,38 @@ export default async function DashboardPage({
       ) : null}
 
       <div>
+        {outlook ? <MonthOutlookPanel outlook={outlook} /> : null}
         <AttentionAgenda
           money={money}
           rows={agendaRows}
           summary={attentionSummary}
           total={attentionTotal}
         />
+
+        <div className="mt-5 mb-3 flex flex-col gap-4 rounded-2xl border-2 border-slate-700/10 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
+          <PeriodRangePicker
+            baseHref={`/dashboard?period=custom${spreadQuery}`}
+            end={end}
+            label={`${period === "all" ? "Desde o primeiro registro" : formatDatePtBr(start)} — ${formatDatePtBr(end)}`}
+            start={start}
+            today={today}
+          />
+          <nav
+            aria-label="Período do dashboard"
+            className="period-presets grid grid-cols-2 gap-1 rounded-xl bg-[#eef1ed] p-1 sm:flex sm:flex-wrap"
+          >
+            {periods.map((option) => (
+              <Link
+                aria-current={period === option.value ? "page" : undefined}
+                className={`${period === option.value ? "border-line-strong text-foreground bg-white shadow-sm" : "text-muted hover:text-foreground"} rounded-lg border border-transparent px-3 py-2 text-center text-xs font-black max-sm:last:col-span-2`}
+                href={`/dashboard?period=${option.value}${spreadQuery}` as Route}
+                key={option.value}
+              >
+                {option.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
 
         <div className="dashboard-view-toggle">
           <Link
