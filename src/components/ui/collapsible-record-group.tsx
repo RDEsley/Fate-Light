@@ -13,14 +13,18 @@ export function CollapsibleRecordGroup({
   count,
   forceOpen = false,
   icon = "check",
+  shown,
   storageKey,
   title,
 }: {
   children: ReactNode;
+  /** Total do grupo no filtro inteiro, não só nesta página. */
   count: number;
   /** Abre mesmo recolhido: o registro citado por um alerta está aqui dentro. */
   forceOpen?: boolean;
   icon?: IconName;
+  /** Linhas nesta página; quando é só parte do total, o cabeçalho diz "10 de 84". */
+  shown?: number;
   storageKey: string;
   title: string;
 }) {
@@ -46,7 +50,9 @@ export function CollapsibleRecordGroup({
       <button aria-expanded={open} className="record-list__group" onClick={toggle} type="button">
         <Icon className="size-4" name={icon} />
         <span>{title}</span>
-        <span className="record-list__group-count">{count}</span>
+        <span className="record-list__group-count">
+          {shown !== undefined && shown < count ? `${shown} de ${count}` : count}
+        </span>
         <span className="record-list__group-action">
           {open ? "Ocultar" : "Mostrar"}
           <Icon className="size-3.5" name="arrow-down" />

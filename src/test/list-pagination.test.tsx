@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { AttentionAgenda } from "@/app/dashboard/attention-agenda";
 import { ListPagination } from "@/components/ui/list-pagination";
-import { pageOfGroups, parsePageSize } from "@/features/search/pagination";
+import { pageOfGroups, pageOfSections, parsePageSize } from "@/features/search/pagination";
 
 const group = (rows: string[]) => async (from: number, to: number) => ({
   count: rows.length,
@@ -33,6 +33,19 @@ describe("paginação das listas", () => {
     ]);
     expect(pages[1]?.data).toHaveLength(15);
     expect(pages[0]?.count).toBe(32);
+  });
+
+  it("conta cada bloco no filtro inteiro, não só na página", async () => {
+    const sections = [
+      { reads: [group(numbered("a", 5))] },
+      { reads: [group([])] },
+      { reads: [group(numbered("p", 84))] },
+    ];
+    const page = await pageOfSections({ page: 1, sections, size: 15 });
+    expect(page.counts).toEqual([5, 0, 84]);
+    expect(page.data).toHaveLength(15);
+    const last = await pageOfSections({ page: 6, sections, size: 15 });
+    expect(last.data).toEqual(numbered("p", 84).slice(70));
   });
 
   it("não aparece quando tudo cabe na primeira página", () => {

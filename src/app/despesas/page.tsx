@@ -182,7 +182,7 @@ export default async function ExpensesPage({
       : range(state === "all" ? null : state)(firstRow, firstRow + pageSize - 1);
   // Registro aberto por um alerta ou depois de salvar: se cair fora da página, vai ao topo.
   const focusId = uuidParameter(parameters.focus);
-  const [{ data: rows, error, count }, focused] = await Promise.all([
+  const [expensesPage, focused] = await Promise.all([
     listRequest,
     focusId
       ? expenseListRequest(context, { ...filters, ...unfiltered }, null).eq("id", focusId)
@@ -194,6 +194,8 @@ export default async function ExpensesPage({
   const expenseSearch = (
     targetPage: number,
     targetState = state,
+  const { count, data: rows, error } = expensesPage;
+  const [, paidTotal = 0] = "counts" in expensesPage ? expensesPage.counts : [];
     targetDue = dueWindow,
     keepPeriod = true,
     targetScope = scope,
@@ -443,7 +445,7 @@ export default async function ExpensesPage({
           {done.length ? (
             grouped ? (
               <CollapsibleRecordGroup
-                count={done.length}
+                count={Math.max(paidTotal, done.length)}
                 forceOpen={done.some((expense) => expense.id === parameters.focus)}
                 storageKey="expenses-paid"
                 title="Pagas"
