@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   redirect: vi.fn((path: string) => {
     throw new Error(`REDIRECT:${path}`);
   }),
+  rpc: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
@@ -37,6 +38,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createServerSupabaseClient: vi.fn(async () => ({
     auth: { getClaims: mocks.claims },
     from: mocks.from,
+    rpc: mocks.rpc,
   })),
 }));
 vi.mock("@/lib/supabase/proxy", () => ({
@@ -68,7 +70,7 @@ function asGuest(guest = true) {
   );
 }
 
-function realAccount() {
+function realAccount(lastSeenAt: string | null = null) {
   const query = {
     eq: vi.fn(),
     select: vi.fn(),
@@ -77,7 +79,10 @@ function realAccount() {
   query.select.mockReturnValue(query);
   query.eq.mockReturnValue(query);
   query.single
-    .mockResolvedValueOnce({ data: { full_name: "Pessoa Real" }, error: null })
+    .mockResolvedValueOnce({
+      data: { full_name: "Pessoa Real", last_seen_at: lastSeenAt },
+      error: null,
+    })
     .mockResolvedValueOnce({
       data: {
         workspace_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
@@ -96,6 +101,7 @@ describe("modo visitante — contexto das telas", () => {
     mocks.headers.clear();
     mocks.redirect.mockClear();
     mocks.from.mockReset();
+    mocks.rpc.mockReset().mockResolvedValue({ data: null, error: null });
     mocks.destination.mockReset();
     mocks.claims.mockReset().mockResolvedValue({ data: { claims: {} }, error: null });
     mocks.cookieStore.get.mockReset();
@@ -156,6 +162,21 @@ describe("modo visitante — contexto das telas", () => {
       userId: "user-id",
       workspaceName: "Empresa Real",
     });
+  });
+
+  it("grava o último acesso da conta real sem barrar a tela quando a gravação falha", async () => {
+    realAccount();
+    mocks.rpc.mockResolvedValue({ data: null, error: { message: "indisponível" } });
+
+    await expect(requireWorkspaceContext()).resolves.toMatchObject({ fullName: "Pessoa Real" });
+    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith("touch_last_seen");
+  });
+
+  it("não repete a gravação do último acesso dentro da mesma hora", async () => {
+    realAccount(new Date().toISOString());
+
+    await requireWorkspaceContext();
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
   it("respeita o estado da conta real antes de liberar as telas", async () => {
