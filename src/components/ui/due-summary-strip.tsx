@@ -20,7 +20,7 @@ export function DueSummaryStrip({
 }: {
   /** Quando informado, cada total vira atalho para a lista filtrada pela mesma situação. */
   hrefs?: { overdue: string; paid: string; upcoming: string };
-  /** "Recebido no mês" em cobranças, "Pago no mês" em despesas. */
+  /** "Recebido no mês" em cobranças, "Pago no mês" em despesas; sem "no mês" em outro período. */
   paidLabel: string;
   summary: DueSummary;
 }) {
@@ -45,12 +45,12 @@ export function DueSummaryStrip({
       tone: "warning",
     },
     {
-      cents: summary.paidThisMonthCents,
+      cents: summary.paidCents,
       count: null,
       href: hrefs?.paid,
       icon: "check-circle",
       label: paidLabel,
-      revenueCents: revenue?.paidThisMonth,
+      revenueCents: revenue?.paid,
       tone: "brand",
     },
   ] satisfies {

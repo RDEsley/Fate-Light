@@ -21,18 +21,19 @@ export function ListPeriodBar({
   period: ListPeriod | null;
   today: string;
 }) {
-  const end = period?.end ?? today;
+  const custom = period && !period.month ? period : null;
+  const end = custom?.end ?? today;
   return (
-    <div className="list-period-bar" data-active={period ? "true" : undefined}>
+    <div className="list-period-bar" data-active={custom ? "true" : undefined}>
       <PeriodRangePicker
         baseHref={baseHref}
         end={end}
-        label={period ? describeListPeriod(period) : "Qualquer data"}
-        start={period?.start ?? (end < today ? end : today)}
+        label={custom ? describeListPeriod(custom) : "Outras datas"}
+        start={custom?.start ?? (end < today ? end : today)}
         title="Período"
         today={today}
       />
-      {period ? (
+      {custom ? (
         <Link
           aria-label="Limpar período"
           className="list-period-bar__clear"
@@ -42,6 +43,31 @@ export function ListPeriodBar({
         </Link>
       ) : null}
     </div>
+  );
+}
+
+/** Os dois recortes mais usados, sempre à vista: o mês em que a lista abre e o histórico todo. */
+export function ListPeriodPills({
+  allHref,
+  monthHref,
+  period,
+}: {
+  allHref: string;
+  monthHref: string;
+  period: ListPeriod | null;
+}) {
+  return (
+    <>
+      <nav aria-label="Filtrar por período" className="client-filter-pills">
+        <Link aria-current={period?.month ? "page" : undefined} href={monthHref as Route}>
+          Este mês
+        </Link>
+        <Link aria-current={period ? undefined : "page"} href={allHref as Route}>
+          Tudo
+        </Link>
+      </nav>
+      <span aria-hidden="true" className="list-filters__divider" />
+    </>
   );
 }
 

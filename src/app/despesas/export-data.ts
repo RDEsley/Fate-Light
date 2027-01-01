@@ -11,7 +11,7 @@ import {
 } from "@/features/mvp/expense-list-request";
 import { parseExpenseScope } from "@/features/mvp/expense-scope";
 import { addDays, isoDateInTimeZone } from "@/features/mvp/format";
-import { parseListPeriod, periodInstants } from "@/features/search/list-period";
+import { periodInstants, resolveListPeriod } from "@/features/search/list-period";
 import { uuidParameter } from "@/features/search/list-query";
 import { findRelatedRecords } from "@/features/search/related-records";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
@@ -29,20 +29,32 @@ export async function loadExpensesForExport(request: NextRequest) {
   const query = parameters.get("q")?.trim().slice(0, 80) ?? "";
   const state = parseExpenseState(parameters.get("state"));
   const dueWindow = parseExpenseDueWindow(parameters.get("due"));
+  const scope = parseExpenseScope(parameters.get("scope"));
   const today = isoDateInTimeZone(context.workspaceTimezone);
-  const period = parseListPeriod(
-    parameters.get("from") ?? undefined,
-    parameters.get("to") ?? undefined,
+  const clientId = uuidParameter(parameters.get("clientId"));
+  const entityId = uuidParameter(parameters.get("entity"));
+  const period = resolveListPeriod(
+    {
+      from: parameters.get("from") ?? undefined,
+      period: parameters.get("period") ?? undefined,
+      to: parameters.get("to") ?? undefined,
+    },
+    {
+      narrowed: Boolean(
+        query || state !== "all" || dueWindow !== "all" || scope !== "all" || clientId || entityId,
+      ),
+      today,
+    },
   );
   const related = await findRelatedRecords(context.supabase, context.workspaceId, query);
   const filters: ExpenseListFilters = {
-    clientId: uuidParameter(parameters.get("clientId")),
+    clientId,
     dueWindow,
-    entityId: uuidParameter(parameters.get("entity")),
+    entityId,
     instants: period ? periodInstants(period, context.workspaceTimezone) : null,
     nextWeek: addDays(today, 7),
     period,
-    scope: parseExpenseScope(parameters.get("scope")),
+    scope,
     search: expenseSearchFilter(query, related),
     today,
   };

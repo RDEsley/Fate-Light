@@ -12,7 +12,7 @@ import {
 } from "@/features/charges/list-request";
 import { newestResolvedFirst } from "@/features/charges/resolution-order";
 import { addDays, isoDateInTimeZone } from "@/features/mvp/format";
-import { parseListPeriod, periodInstants } from "@/features/search/list-period";
+import { periodInstants, resolveListPeriod } from "@/features/search/list-period";
 import { uuidParameter } from "@/features/search/list-query";
 import { findRelatedRecords } from "@/features/search/related-records";
 import { requireWorkspaceContext } from "@/lib/auth/workspace-context";
@@ -30,14 +30,20 @@ export async function loadChargesForExport(request: NextRequest) {
   const query = parameters.get("q")?.trim().slice(0, 80) ?? "";
   const state = parseChargeState(parameters.get("state"));
   const today = isoDateInTimeZone(context.workspaceTimezone);
-  const period = parseListPeriod(
-    parameters.get("from") ?? undefined,
-    parameters.get("to") ?? undefined,
+  const clientId = uuidParameter(parameters.get("clientId"));
+  const entityId = uuidParameter(parameters.get("entity"));
+  const period = resolveListPeriod(
+    {
+      from: parameters.get("from") ?? undefined,
+      period: parameters.get("period") ?? undefined,
+      to: parameters.get("to") ?? undefined,
+    },
+    { narrowed: Boolean(query || state !== "all" || clientId || entityId), today },
   );
   const related = await findRelatedRecords(context.supabase, context.workspaceId, query);
   const filters: ChargeListFilters = {
-    clientId: uuidParameter(parameters.get("clientId")),
-    entityId: uuidParameter(parameters.get("entity")),
+    clientId,
+    entityId,
     instants: period ? periodInstants(period, context.workspaceTimezone) : null,
     nextWeek: addDays(today, 7),
     period,

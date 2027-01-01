@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AccountShell } from "@/app/_components/account-shell";
-import { ListPeriodBar, ListPeriodNote } from "@/app/_components/list-period-bar";
+import { ListPeriodBar, ListPeriodNote, ListPeriodPills } from "@/app/_components/list-period-bar";
 import { SearchTruncatedNote } from "@/app/_components/search-truncated-note";
 import { MvpStatusMessage } from "@/app/_components/mvp-status-message";
 import { DueSummaryStrip } from "@/components/ui/due-summary-strip";
@@ -26,20 +26,27 @@ import {
 import { isPageBeyondEnd, uuidParameter } from "@/features/search/list-query";
 import { findRelatedRecords } from "@/features/search/related-records";
 import { preloadAttentionItems } from "@/features/alerts/attention";
-import { paidSinceForMonth, summarizeDue } from "@/features/mvp/due-summary";
+import { summarizeDue } from "@/features/mvp/due-summary";
 import { expenseCategoryLabel } from "@/features/mvp/expense-categories";
 import { expenseRecurrenceShortLabel } from "@/features/mvp/expense-recurrence";
 import { parseExpenseScope } from "@/features/mvp/expense-scope";
 import {
   type ExpenseListFilters,
   expenseListRequest,
+  expenseTotalsRequest,
   expenseSearchFilter,
   parseExpenseDueWindow,
   parseExpenseState,
   unfiltered,
 } from "@/features/mvp/expense-list-request";
 import { loadExpenseCategoryOptions } from "@/features/mvp/load-expense-categories";
-import { parseListPeriod, periodInstants } from "@/features/search/list-period";
+import {
+  currentMonthPeriod,
+  periodInstants,
+  resolveListPeriod,
+  writeListPeriod,
+  type ListPeriod,
+} from "@/features/search/list-period";
 import {
   defaultPageSize,
   pageOfGroups,
@@ -59,7 +66,7 @@ import { ExpenseRow, expenseColumnLabels, expenseColumns } from "./expense-row";
 export const metadata: Metadata = { title: "Despesas" };
 
 const scopeFilters = [
-  ["all", "Tudo"],
+  ["all", "Toda natureza"],
   ["company", "Empresa"],
   ["personal", "Pessoal"],
   ["third_party", "Repasses"],
@@ -85,6 +92,8 @@ export default async function ExpensesPage({
     from?: string;
     page?: string;
     per?: string;
+    /** `all` é "Tudo"; `month`, o mês atual. Datas escolhidas vão em `from` e `to`. */
+    period?: string;
     q?: string;
     /** Produto próprio a que a despesa nova vai pertencer. */
     product?: string;
@@ -109,24 +118,31 @@ export default async function ExpensesPage({
   const page = parsePage(parameters.page);
   const pageSize = parsePageSize(parameters.per);
   // Recorte de datas: a pagar pelo vencimento, paga pelo dia do pagamento no fuso do workspace.
-  const period = parseListPeriod(parameters.from, parameters.to);
+  const narrowed = Boolean(
+    query ||
+    state !== "all" ||
+    dueWindow !== "all" ||
+    scope !== "all" ||
+    filteredClientId ||
+    filteredEntityId,
+  );
+  const period = resolveListPeriod(parameters, { narrowed, today });
 
   // A busca por cliente/empresa olha também os arquivados; as listas abaixo são dos seletores.
-  const relatedRequest = findRelatedRecords(context.supabase, context.workspaceId, query);
-  // Totais do topo: todas as pendentes e as pagas do mês, sem o corte da lista. Seguem o
-  // filtro de cliente/empresa, não a busca de texto.
-  const summaryRows = (status: "paid" | "pending") => (from: number, to: number) => {
-    let request = context.supabase
-      .from("expenses")
-      .select("id, amount, due_date, paid_at")
-      .eq("workspace_id", context.workspaceId)
-      .eq("status", status);
-    if (status === "paid") request = request.gte("paid_at", paidSinceForMonth(today));
-    if (filteredClientId) request = request.eq("client_id", filteredClientId);
-    if (filteredEntityId) request = request.eq("client_entity_id", filteredEntityId);
-    if (scope !== "all") request = request.eq("expense_scope", scope);
-    return request.order("id").range(from, to);
+  const related = await findRelatedRecords(context.supabase, context.workspaceId, query);
+  const filters: ExpenseListFilters = {
+    clientId: filteredClientId,
+    dueWindow,
+    entityId: filteredEntityId,
+    instants: period ? periodInstants(period, context.workspaceTimezone) : null,
+    nextWeek,
+    period,
+    scope,
+    search: expenseSearchFilter(query, related),
+    today,
   };
+  const totals = (status: "paid" | "pending") =>
+    fetchAllRows((from, to) => expenseTotalsRequest(context, filters, status).range(from, to));
   // Listas de apoio dos seletores, inteiras: o PostgREST corta cada pedido em 1.000.
   const [{ data: clients }, { data: entityRows }, pendingTotals, paidTotals, categoryOptions] =
     await Promise.all([
@@ -151,8 +167,8 @@ export default async function ExpensesPage({
           .order("id")
           .range(from, to),
       ),
-      fetchAllRows(summaryRows("pending")),
-      fetchAllRows(summaryRows("paid")),
+      totals("pending"),
+      totals("paid"),
       loadExpenseCategoryOptions(context),
     ]);
   const summary =
@@ -160,23 +176,9 @@ export default async function ExpensesPage({
       ? null
       : summarizeDue(
           pendingTotals.data.map((row) => ({ amount: row.amount, due_date: row.due_date })),
-          paidTotals.data.map((row) => ({ amount: row.amount, paid_at: row.paid_at })),
+          paidTotals.data.map((row) => ({ amount: row.amount })),
           today,
-          context.workspaceTimezone,
         );
-
-  const related = await relatedRequest;
-  const filters: ExpenseListFilters = {
-    clientId: filteredClientId,
-    dueWindow,
-    entityId: filteredEntityId,
-    instants: period ? periodInstants(period, context.workspaceTimezone) : null,
-    nextWeek,
-    period,
-    scope,
-    search: expenseSearchFilter(query, related),
-    today,
-  };
 
   // Em "Todas", duas consultas de propósito: o que falta pagar sobe pelo vencimento mais
   // próximo (as vencidas ficam no topo) e o que já foi pago desce pelo pagamento mais
@@ -229,13 +231,23 @@ export default async function ExpensesPage({
     targetPage: number,
     targetState = state,
     targetDue = dueWindow,
-    keepPeriod = true,
+    // `default` não grava nada: a lista volta ao período com que abriria sozinha.
+    targetPeriod: ListPeriod | "default" | null = period,
     targetScope = scope,
     targetSize = pageSize,
   ) => {
     const next = new URLSearchParams();
-    if (keepPeriod && period?.start) next.set("from", period.start);
-    if (keepPeriod && period?.end) next.set("to", period.end);
+    if (targetPeriod !== "default") {
+      const targetNarrowed = Boolean(
+        query ||
+        targetState !== "all" ||
+        targetDue !== "all" ||
+        targetScope !== "all" ||
+        filteredClientId ||
+        filteredEntityId,
+      );
+      writeListPeriod(next, targetPeriod, targetNarrowed);
+    }
     if (query) next.set("q", query);
     if (targetState !== "all") next.set("state", targetState);
     if (targetDue !== "all") next.set("due", targetDue);
@@ -251,10 +263,10 @@ export default async function ExpensesPage({
     targetPage: number,
     targetState = state,
     targetDue = dueWindow,
-    keepPeriod = true,
+    targetPeriod: ListPeriod | "default" | null = period,
     targetScope = scope,
   ) =>
-    `/despesas${expenseSearch(targetPage, targetState, targetDue, keepPeriod, targetScope)}` as never;
+    `/despesas${expenseSearch(targetPage, targetState, targetDue, targetPeriod, targetScope)}` as never;
   if (page > 1 && (isPageBeyondEnd(error) || (!error && total <= firstRow))) {
     redirect(expenseHref(1));
   }
@@ -324,15 +336,8 @@ export default async function ExpensesPage({
   const grouped = state === "all" && dueWindow === "all";
   const open = expenses.filter((expense) => !grouped || expense.status === "pending");
   const done = grouped ? expenses.filter((expense) => expense.status !== "pending") : [];
-  const filtered = Boolean(
-    query ||
-    state !== "all" ||
-    dueWindow !== "all" ||
-    scope !== "all" ||
-    period ||
-    filteredClientId ||
-    filteredEntityId,
-  );
+  const customPeriod = period && !period.month ? period : null;
+  const filtered = narrowed || Boolean(customPeriod);
 
   return (
     <AccountShell
@@ -355,11 +360,11 @@ export default async function ExpensesPage({
       {summary ? (
         <DueSummaryStrip
           hrefs={{
-            overdue: "/despesas?due=overdue",
-            paid: "/despesas?state=paid",
-            upcoming: "/despesas?state=pending",
+            overdue: expenseHref(1, "all", "overdue"),
+            paid: expenseHref(1, "paid", "all"),
+            upcoming: expenseHref(1, "pending", "all"),
           }}
-          paidLabel="Pago no mês"
+          paidLabel={period?.month ? "Pago no mês" : "Pago"}
           summary={summary}
         />
       ) : null}
@@ -384,15 +389,17 @@ export default async function ExpensesPage({
             <input name="per" type="hidden" value={pageSize} />
           ) : null}
           {dueWindow !== "all" ? <input name="due" type="hidden" value={dueWindow} /> : null}
-          {period?.start ? <input name="from" type="hidden" value={period.start} /> : null}
-          {period?.end ? <input name="to" type="hidden" value={period.end} /> : null}
+          {customPeriod?.start ? (
+            <input name="from" type="hidden" value={customPeriod.start} />
+          ) : null}
+          {customPeriod?.end ? <input name="to" type="hidden" value={customPeriod.end} /> : null}
           {filteredClientId ? (
             <input name="clientId" type="hidden" value={filteredClientId} />
           ) : null}
           {filteredEntityId ? <input name="entity" type="hidden" value={filteredEntityId} /> : null}
           <ListPeriodBar
-            baseHref={expenseHref(1, state, dueWindow, false)}
-            clearHref={expenseHref(1, state, dueWindow, false)}
+            baseHref={expenseHref(1, state, dueWindow, "default")}
+            clearHref={expenseHref(1, state, dueWindow, "default")}
             period={period}
             today={today}
           />
@@ -401,6 +408,11 @@ export default async function ExpensesPage({
           </button>
         </div>
         <div className="list-filters__chips">
+          <ListPeriodPills
+            allHref={expenseHref(1, state, dueWindow, null)}
+            monthHref={expenseHref(1, state, dueWindow, currentMonthPeriod(today))}
+            period={period}
+          />
           <nav aria-label="Filtrar despesas" className="client-filter-pills">
             {stateFilters.map(([value, label]) => (
               // "Vencidas" já é um recorte das pendentes: escolher uma situação sai dele.
@@ -430,7 +442,7 @@ export default async function ExpensesPage({
             {scopeFilters.map(([value, label]) => (
               <Link
                 aria-current={scope === value ? "page" : undefined}
-                href={expenseHref(1, state, dueWindow, true, value)}
+                href={expenseHref(1, state, dueWindow, period, value)}
                 key={value}
               >
                 {label}
@@ -438,7 +450,13 @@ export default async function ExpensesPage({
             ))}
           </nav>
           {period ? (
-            <ListPeriodNote note="A pagar pelo vencimento, pagas pelo dia do pagamento." />
+            <ListPeriodNote
+              note={
+                period.month
+                  ? "Vence ou foi pago neste mês, mais o que ficou atrasado de antes."
+                  : "A pagar pelo vencimento, pagas pelo dia do pagamento."
+              }
+            />
           ) : null}
         </div>
       </form>
@@ -517,10 +535,23 @@ export default async function ExpensesPage({
               <Link className="button button--secondary button--small" href="/despesas">
                 Limpar filtros
               </Link>
+            ) : period ? (
+              <Link
+                className="button button--secondary button--small"
+                href={expenseHref(1, state, dueWindow, null)}
+              >
+                Ver tudo
+              </Link>
             ) : null
           }
           icon="wallet"
-          title={filtered ? "Nenhuma despesa com esses filtros" : "Nenhuma despesa por aqui"}
+          title={
+            filtered
+              ? "Nenhuma despesa com esses filtros"
+              : period
+                ? "Nenhuma despesa neste mês"
+                : "Nenhuma despesa por aqui"
+          }
         >
           {filtered
             ? "Tente outra busca, outra situação ou outro período."
@@ -529,7 +560,7 @@ export default async function ExpensesPage({
       )}
       <ListPagination
         hrefFor={(targetPage, targetSize) =>
-          `/despesas${expenseSearch(targetPage, state, dueWindow, true, scope, targetSize)}`
+          `/despesas${expenseSearch(targetPage, state, dueWindow, period, scope, targetSize)}`
         }
         label="Paginação de despesas"
         page={page}

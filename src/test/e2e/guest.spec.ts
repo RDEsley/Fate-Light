@@ -230,6 +230,26 @@ test.describe("modo visitante", () => {
     expect(lines.slice(1).every((line) => line.includes('"Paga"'))).toBe(true);
   });
 
+  test("abre Cobranças e Despesas no mês atual e mostra tudo num clique", async ({ page }) => {
+    for (const list of ["cobrancas", "despesas"]) {
+      await page.goto(`/${list}`);
+      const periods = page.getByRole("navigation", { name: "Filtrar por período" });
+      await expect(periods.getByRole("link", { name: "Este mês" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      await expect(page.getByText(/^(Recebido|Pago) no mês$/)).toBeVisible();
+      await periods.getByRole("link", { name: "Tudo" }).click();
+      await expect(page).toHaveURL(new RegExp(`/${list}\\?period=all$`));
+      await expect(page.getByText(/^(Recebido|Pago)$/)).toBeVisible();
+      // O período acompanha a troca de situação, e o total do topo também.
+      await periods.getByRole("link", { name: "Este mês" }).click();
+      await expect(page).toHaveURL(new RegExp(`/${list}$`));
+      await page.getByRole("link", { exact: true, name: "Pagas" }).click();
+      await expect(page).toHaveURL(new RegExp(`/${list}\\?(?=.*state=paid).*period=month`));
+    }
+  });
+
   test("exporta as despesas em CSV a partir da lista", async ({ page }) => {
     await page.goto("/despesas?state=pending");
     const downloadPromise = page.waitForEvent("download");
@@ -426,14 +446,15 @@ test.describe("modo visitante", () => {
   });
 
   test("barra envio, confirmação e ação direta, mas deixa buscar e filtrar", async ({ page }) => {
-    await page.goto("/cobrancas");
+    // "Tudo", porque o vencimento fictício é relativo a hoje e no fim do mês cai no seguinte.
+    await page.goto("/cobrancas?period=all");
     const charge = "Banner para campanha de inverno";
 
     // Envio de formulário: o pagamento não é registrado e a pessoa continua onde estava.
     await page.getByRole("button", { name: `Receber ${charge}` }).click();
     await page.getByRole("button", { name: "Marcar como paga" }).click();
     await expect(page.getByText(notice)).toBeVisible();
-    await expect(page).toHaveURL(/\/cobrancas$/);
+    await expect(page).toHaveURL(/\/cobrancas\?period=all$/);
     await page.getByRole("button", { name: "Voltar" }).click();
 
     // Confirmação destrutiva: o aviso vem antes de o diálogo abrir.

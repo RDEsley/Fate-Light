@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AccountShell } from "@/app/_components/account-shell";
-import { ListPeriodBar, ListPeriodNote } from "@/app/_components/list-period-bar";
+import { ListPeriodBar, ListPeriodNote, ListPeriodPills } from "@/app/_components/list-period-bar";
 import { SearchTruncatedNote } from "@/app/_components/search-truncated-note";
 import { MvpStatusMessage } from "@/app/_components/mvp-status-message";
 import { DueSummaryStrip } from "@/components/ui/due-summary-strip";
@@ -20,6 +20,7 @@ import {
   type ChargeStatus,
   chargeByIdRequest,
   chargeListRequest,
+  chargeTotalsRequest,
   chargeSearchFilter,
   chargeStateFilters,
   parseChargeState,
@@ -27,11 +28,17 @@ import {
 import { newestResolvedFirst } from "@/features/charges/resolution-order";
 import { clientEntityTypeLabel } from "@/features/clients/entity-schemas";
 import { toFiscalDocumentKind } from "@/features/documents/fiscal-document";
-import { paidSinceForMonth, summarizeDue } from "@/features/mvp/due-summary";
+import { summarizeDue } from "@/features/mvp/due-summary";
 import { addDays, isoDateInTimeZone, isoDateOfInstant } from "@/features/mvp/format";
 import { ownRevenue } from "@/features/mvp/schemas";
 import { isPageBeyondEnd, uuidParameter } from "@/features/search/list-query";
-import { parseListPeriod, periodInstants } from "@/features/search/list-period";
+import {
+  currentMonthPeriod,
+  periodInstants,
+  resolveListPeriod,
+  writeListPeriod,
+  type ListPeriod,
+} from "@/features/search/list-period";
 import { findRelatedRecords } from "@/features/search/related-records";
 import {
   buildManualReminder,
@@ -66,6 +73,8 @@ export default async function ChargesPage({
     from?: string;
     page?: string;
     per?: string;
+    /** `all` é "Tudo"; `month`, o mês atual. Datas escolhidas vão em `from` e `to`. */
+    period?: string;
     q?: string;
     state?: string;
     status?: string;
@@ -85,7 +94,8 @@ export default async function ChargesPage({
   const firstRow = (page - 1) * pageSize;
   // Recorte de datas: pendente pelo vencimento, paga pelo dia do pagamento e cancelada pelo dia
   // do cancelamento, no fuso do workspace. É o destino dos cartões do painel.
-  const period = parseListPeriod(parameters.from, parameters.to);
+  const narrowed = Boolean(query || state !== "all" || filteredClientId || filteredEntityId);
+  const period = resolveListPeriod(parameters, { narrowed, today });
 
   const relatedSearch = await findRelatedRecords(context.supabase, context.workspaceId, query);
 
@@ -125,22 +135,8 @@ export default async function ChargesPage({
         ? range("pending", state)(firstRow, lastRow)
         : range(state)(firstRow, lastRow);
 
-  // Totais do topo: todas as pendentes e as pagas do mês, sem o corte de 200 da lista. Seguem
-  // o filtro de cliente/empresa, não a busca de texto.
-  const summaryRows = (status: "paid" | "pending") => (from: number, to: number) => {
-    let request = context.supabase
-      .from("charges")
-      .select(
-        "id, gross_total, company_revenue, additional_fee, additional_fee_is_revenue, due_date, paid_at",
-      )
-      .eq("workspace_id", context.workspaceId)
-      .eq("status", status);
-    if (status === "paid") request = request.gte("paid_at", paidSinceForMonth(today));
-    else request = request.neq("gross_total", 0);
-    if (filteredClientId) request = request.eq("client_id", filteredClientId);
-    if (filteredEntityId) request = request.eq("client_entity_id", filteredEntityId);
-    return request.order("id").range(from, to);
-  };
+  const totals = (status: "paid" | "pending") =>
+    fetchAllRows((from, to) => chargeTotalsRequest(context, filters, status).range(from, to));
   const [chargesPage, { data: entityRows }, pendingTotals, paidTotals, { data: clientRows }] =
     await Promise.all([
       chargesRequest,
@@ -151,8 +147,8 @@ export default async function ChargesPage({
         .eq("workspace_id", context.workspaceId)
         .is("archived_at", null)
         .order("display_name"),
-      fetchAllRows(summaryRows("pending")),
-      fetchAllRows(summaryRows("paid")),
+      totals("pending"),
+      totals("paid"),
       // Clientes para "Nova cobrança": escolher aqui e continuar na ficha.
       fetchAllRows((from, to) =>
         context.supabase
@@ -179,11 +175,9 @@ export default async function ChargesPage({
           })),
           paidTotals.data.map((row) => ({
             amount: row.gross_total,
-            paid_at: row.paid_at,
             revenue: ownRevenue(row),
           })),
           today,
-          context.workspaceTimezone,
         );
   // Cobrança aberta por um alerta ou depois de salvar: se cair fora da página, vai ao topo.
   const focusId = uuidParameter(parameters.focus);
@@ -208,7 +202,8 @@ export default async function ChargesPage({
   const chargeSearch = (
     targetPage: number,
     targetState = state,
-    keepPeriod = true,
+    // `default` não grava nada: a lista volta ao período com que abriria sozinha.
+    targetPeriod: ListPeriod | "default" | null = period,
     targetSize = pageSize,
   ) => {
     const next = new URLSearchParams();
@@ -216,15 +211,22 @@ export default async function ChargesPage({
     if (targetState !== "all") next.set("state", targetState);
     if (filteredClientId) next.set("clientId", filteredClientId);
     if (filteredEntityId) next.set("entity", filteredEntityId);
-    if (keepPeriod && period?.start) next.set("from", period.start);
-    if (keepPeriod && period?.end) next.set("to", period.end);
+    if (targetPeriod !== "default") {
+      const targetNarrowed = Boolean(
+        query || targetState !== "all" || filteredClientId || filteredEntityId,
+      );
+      writeListPeriod(next, targetPeriod, targetNarrowed);
+    }
     if (targetSize !== defaultPageSize) next.set("per", String(targetSize));
     if (targetPage > 1) next.set("page", String(targetPage));
     const suffix = next.toString();
     return suffix ? `?${suffix}` : "";
   };
-  const chargeHref = (targetPage: number, targetState = state, keepPeriod = true) =>
-    `/cobrancas${chargeSearch(targetPage, targetState, keepPeriod)}` as never;
+  const chargeHref = (
+    targetPage: number,
+    targetState = state,
+    targetPeriod: ListPeriod | "default" | null = period,
+  ) => `/cobrancas${chargeSearch(targetPage, targetState, targetPeriod)}` as never;
 
   if (page > 1 && (isPageBeyondEnd(error) || (!error && total <= firstRow))) {
     redirect(chargeHref(1));
@@ -299,9 +301,8 @@ export default async function ChargesPage({
   );
   const courtesies = state === "all" ? charges.filter(isOpenCourtesy) : [];
   const done = state === "all" ? charges.filter((charge) => charge.status !== "pending") : [];
-  const filtered = Boolean(
-    query || state !== "all" || period || filteredClientId || filteredEntityId,
-  );
+  const customPeriod = period && !period.month ? period : null;
+  const filtered = narrowed || Boolean(customPeriod);
 
   return (
     <AccountShell
@@ -342,11 +343,11 @@ export default async function ChargesPage({
       {summary ? (
         <DueSummaryStrip
           hrefs={{
-            overdue: "/cobrancas?state=overdue",
-            paid: "/cobrancas?state=paid",
-            upcoming: "/cobrancas?state=pending",
+            overdue: chargeHref(1, "overdue"),
+            paid: chargeHref(1, "paid"),
+            upcoming: chargeHref(1, "pending"),
           }}
-          paidLabel="Recebido no mês"
+          paidLabel={period?.month ? "Recebido no mês" : "Recebido"}
           summary={summary}
         />
       ) : null}
@@ -374,11 +375,13 @@ export default async function ChargesPage({
           {pageSize !== defaultPageSize ? (
             <input name="per" type="hidden" value={pageSize} />
           ) : null}
-          {period?.start ? <input name="from" type="hidden" value={period.start} /> : null}
-          {period?.end ? <input name="to" type="hidden" value={period.end} /> : null}
+          {customPeriod?.start ? (
+            <input name="from" type="hidden" value={customPeriod.start} />
+          ) : null}
+          {customPeriod?.end ? <input name="to" type="hidden" value={customPeriod.end} /> : null}
           <ListPeriodBar
-            baseHref={chargeHref(1, state, false)}
-            clearHref={chargeHref(1, state, false)}
+            baseHref={chargeHref(1, state, "default")}
+            clearHref={chargeHref(1, state, "default")}
             period={period}
             today={today}
           />
@@ -387,6 +390,11 @@ export default async function ChargesPage({
           </button>
         </div>
         <div className="list-filters__chips">
+          <ListPeriodPills
+            allHref={chargeHref(1, state, null)}
+            monthHref={chargeHref(1, state, currentMonthPeriod(today))}
+            period={period}
+          />
           <nav aria-label="Filtrar por situação" className="client-filter-pills">
             {chargeStateFilters.map(([value, label]) => (
               <Link
@@ -399,7 +407,13 @@ export default async function ChargesPage({
             ))}
           </nav>
           {period ? (
-            <ListPeriodNote note="Pendentes pelo vencimento, pagas pelo dia do pagamento." />
+            <ListPeriodNote
+              note={
+                period.month
+                  ? "Vence ou foi pago neste mês, mais o que ficou atrasado ou sem data."
+                  : "Pendentes pelo vencimento, pagas pelo dia do pagamento."
+              }
+            />
           ) : null}
         </div>
       </form>
@@ -492,10 +506,23 @@ export default async function ChargesPage({
               <Link className="button button--secondary button--small" href="/cobrancas">
                 Limpar filtros
               </Link>
+            ) : period ? (
+              <Link
+                className="button button--secondary button--small"
+                href={chargeHref(1, state, null)}
+              >
+                Ver tudo
+              </Link>
             ) : null
           }
           icon="receipt"
-          title={filtered ? "Nenhuma cobrança com esses filtros" : "Nenhuma cobrança por aqui"}
+          title={
+            filtered
+              ? "Nenhuma cobrança com esses filtros"
+              : period
+                ? "Nenhuma cobrança neste mês"
+                : "Nenhuma cobrança por aqui"
+          }
         >
           {filtered
             ? "Tente outra busca, outra situação ou outro período."
@@ -504,7 +531,7 @@ export default async function ChargesPage({
       )}
       <ListPagination
         hrefFor={(targetPage, targetSize) =>
-          `/cobrancas${chargeSearch(targetPage, state, true, targetSize)}`
+          `/cobrancas${chargeSearch(targetPage, state, period, targetSize)}`
         }
         label="Paginação de cobranças"
         page={page}

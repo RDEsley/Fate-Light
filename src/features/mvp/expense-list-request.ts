@@ -1,6 +1,10 @@
 import type { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import type { ListPeriod } from "@/features/search/list-period";
-import { appendIdInFilter, textSearchParts } from "@/features/search/list-query";
+import {
+  appendIdInFilter,
+  type FilterableRequest,
+  textSearchParts,
+} from "@/features/search/list-query";
 import { expenseCategories, foldExpenseCategory } from "@/features/mvp/expense-categories";
 import type { ExpenseScope } from "@/features/mvp/expense-scope";
 
@@ -89,10 +93,7 @@ export function expenseListRequest(
     // Desempate para a paginação não repetir nem pular despesas do mesmo dia.
     .order("id");
   if (status) request = request.eq("status", status);
-  if (filters.scope !== "all") request = request.eq("expense_scope", filters.scope);
-  if (filters.clientId) request = request.eq("client_id", filters.clientId);
-  if (filters.entityId) request = request.eq("client_entity_id", filters.entityId);
-  if (filters.search) request = request.or(filters.search);
+  request = withExpenseFilters(request, filters, status);
   if (filters.dueWindow === "next7") {
     request = request.gte("due_date", filters.today).lte("due_date", filters.nextWeek);
   }
@@ -100,11 +101,48 @@ export function expenseListRequest(
     request = request.lt("due_date", filters.today);
     if (!status) request = request.eq("status", "pending");
   }
+  return request;
+}
+
+/**
+ * Totais do topo da lista: o mesmo período, cliente, empresa, natureza e busca, sem o corte da
+ * página. Não seguem a situação porque a própria faixa separa vencidas, a vencer e pagas.
+ */
+export function expenseTotalsRequest(
+  context: Pick<WorkspaceContext, "supabase" | "workspaceId">,
+  filters: ExpenseListFilters,
+  status: "paid" | "pending",
+) {
+  return withExpenseFilters(
+    context.supabase
+      .from("expenses")
+      .select("id, amount, due_date")
+      .eq("workspace_id", context.workspaceId)
+      .eq("status", status)
+      .order("id"),
+    filters,
+    status,
+  );
+}
+
+function withExpenseFilters<Request extends FilterableRequest>(
+  base: Request,
+  filters: ExpenseListFilters,
+  status: "paid" | "pending" | null,
+) {
+  let request = base;
+  if (filters.scope !== "all") request = request.eq("expense_scope", filters.scope);
+  if (filters.clientId) request = request.eq("client_id", filters.clientId);
+  if (filters.entityId) request = request.eq("client_entity_id", filters.entityId);
+  if (filters.search) request = request.or(filters.search);
   if (filters.period && status === "paid" && filters.instants) {
     if (filters.instants.gte) request = request.gte("paid_at", filters.instants.gte);
     if (filters.instants.lt) request = request.lt("paid_at", filters.instants.lt);
   } else if (filters.period) {
-    if (filters.period.start) request = request.gte("due_date", filters.period.start);
+    // No mês atual, a conta atrasada de um mês anterior continua na lista.
+    if (filters.period.start && !filters.period.month) {
+      request = request.gte("due_date", filters.period.start);
+    }
     if (filters.period.end) request = request.lte("due_date", filters.period.end);
   }
   return request;

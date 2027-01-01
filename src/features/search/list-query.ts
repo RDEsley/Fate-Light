@@ -99,3 +99,13 @@ export function idsMatchingText<T extends Record<string, unknown>>(
     )
     .map((row) => String(row[idField]));
 }
+
+/** Filtros do PostgREST que a lista e os totais dela aplicam igual, seja qual for o `select`. */
+export interface FilterableRequest {
+  eq(column: string, value: number | string): this;
+  gte(column: string, value: string): this;
+  lt(column: string, value: string): this;
+  lte(column: string, value: string): this;
+  neq(column: string, value: number | string): this;
+  or(filters: string): this;
+}

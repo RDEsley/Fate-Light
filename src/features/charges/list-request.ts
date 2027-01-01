@@ -1,6 +1,10 @@
 import type { requireWorkspaceContext } from "@/lib/auth/workspace-context";
 import type { ListPeriod } from "@/features/search/list-period";
-import { appendIdInFilter, textSearchParts } from "@/features/search/list-query";
+import {
+  appendIdInFilter,
+  type FilterableRequest,
+  textSearchParts,
+} from "@/features/search/list-query";
 
 type WorkspaceContext = Awaited<ReturnType<typeof requireWorkspaceContext>>;
 
@@ -93,21 +97,60 @@ export function chargeListRequest(
     // Muitas cobranças vencem no mesmo dia: sem desempate, uma podia repetir numa página e
     // outra não aparecer em nenhuma.
     .order("id");
-  // Ciclo de R$ 0 não é dívida: só espera confirmação, então tem recorte próprio e fica fora das
-  // pendentes e vencidas.
-  if (status === "pending") {
-    request = window === "courtesy" ? request.eq("gross_total", 0) : request.neq("gross_total", 0);
-  }
-  if (filters.clientId) request = request.eq("client_id", filters.clientId);
-  if (filters.entityId) request = request.eq("client_entity_id", filters.entityId);
+  request = withChargeFilters(request, filters, status, window === "courtesy");
   if (window === "overdue") request = request.lt("due_date", filters.today);
   if (window === "next7") {
     request = request.gte("due_date", filters.today).lte("due_date", filters.nextWeek);
   }
   if (window === "undated") request = request.is("due_date", null);
+  return request;
+}
+
+/**
+ * Totais do topo da lista: o mesmo período, cliente, empresa e busca, sem o corte da página. Não
+ * seguem a situação porque a própria faixa separa vencidas, a vencer e recebidas.
+ */
+export function chargeTotalsRequest(
+  context: Pick<WorkspaceContext, "supabase" | "workspaceId">,
+  filters: ChargeListFilters,
+  status: "paid" | "pending",
+) {
+  return withChargeFilters(
+    context.supabase
+      .from("charges")
+      .select(
+        "id, gross_total, company_revenue, additional_fee, additional_fee_is_revenue, due_date",
+      )
+      .eq("workspace_id", context.workspaceId)
+      .eq("status", status)
+      .order("id"),
+    filters,
+    status,
+    false,
+  );
+}
+
+function withChargeFilters<Request extends FilterableRequest>(
+  base: Request,
+  filters: ChargeListFilters,
+  status: ChargeStatus,
+  courtesy: boolean,
+) {
+  let request = base;
+  // Ciclo de R$ 0 não é dívida: só espera confirmação, então tem recorte próprio e fica fora das
+  // pendentes e vencidas.
+  if (status === "pending") {
+    request = courtesy ? request.eq("gross_total", 0) : request.neq("gross_total", 0);
+  }
+  if (filters.clientId) request = request.eq("client_id", filters.clientId);
+  if (filters.entityId) request = request.eq("client_entity_id", filters.entityId);
   if (filters.period && status === "pending") {
-    if (filters.period.start) request = request.gte("due_date", filters.period.start);
-    if (filters.period.end) request = request.lte("due_date", filters.period.end);
+    if (filters.period.month) {
+      request = request.or(`due_date.lte.${filters.period.end},due_date.is.null`);
+    } else {
+      if (filters.period.start) request = request.gte("due_date", filters.period.start);
+      if (filters.period.end) request = request.lte("due_date", filters.period.end);
+    }
   }
   if (filters.instants && status !== "pending") {
     const column = status === "paid" ? "paid_at" : "cancelled_at";
