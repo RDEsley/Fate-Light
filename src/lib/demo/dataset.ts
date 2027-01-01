@@ -638,6 +638,7 @@ export function buildDemoDataset(today: string) {
     client_entity_id: null,
     client_id: null,
     company_paid_amount: null,
+    debt_id: null,
     domain_id: null,
     domain_renewal_on: null,
     expense_scope: "company",
@@ -780,6 +781,15 @@ export function buildDemoDataset(today: string) {
       paid_at: instant(-2),
       paid_by_company: true,
       status: "paid",
+    }),
+    // Parcela ligada a uma dívida (ADR-0044): pagar reduz o saldo devedor.
+    expense(30, {
+      amount: 420,
+      category: "other",
+      debt_id: id(25, 1),
+      description: "Parcela: Financiamento da câmera",
+      due_date: day(12),
+      ...monthly(7, 6),
     }),
     // Recargas avulsas de mesmo nome e intervalo mensal: o sistema sugere a recorrência.
     ...[-63, -33, -3].map((offset, index) =>
@@ -1337,9 +1347,111 @@ export function buildDemoDataset(today: string) {
     apiKey(3, "Teste antigo", -90, { revoked_at: instant(-41), revoked_by: demoUserId }),
   ];
 
+  // Planejamento do dinheiro (ADR-0044): saldo conferido, destinos, separações e uma dívida.
+  const destinationId = (index: number) => id(22, index);
+  const destination = (
+    index: number,
+    values: Pick<Row<"money_destinations">, "balance" | "kind" | "name"> &
+      Partial<Row<"money_destinations">>,
+  ): Row<"money_destinations"> => ({
+    ...audit,
+    active: true,
+    id: destinationId(index),
+    monthly_plan: null,
+    target_amount: null,
+    target_date: null,
+    ...values,
+  });
+  const moneyDestinations = [
+    destination(1, { balance: 255.6, kind: "bills", name: "Contas e dívidas" }),
+    destination(2, { balance: 0, kind: "living", name: "Gasto mensal" }),
+    destination(3, {
+      balance: 3000,
+      kind: "reserve",
+      monthly_plan: 1000,
+      name: "Reserva de segurança",
+    }),
+    destination(4, { balance: 1200, kind: "investment", name: "Investimentos" }),
+    destination(5, {
+      balance: 1500,
+      kind: "goal",
+      monthly_plan: 600,
+      name: "Notebook novo",
+      target_amount: 6000,
+      target_date: day(210),
+    }),
+  ];
+  const separations = [
+    { at: -40, items: [0, 0, 2000, 600, 1000], total: 4000 },
+    { at: -9, items: [900, 0, 1000, 600, 500], total: 3000 },
+  ];
+  const moneyDistributions = separations.map(({ at, total }, index) => ({
+    created_at: instant(at),
+    created_by: demoUserId,
+    id: id(23, index + 1),
+    kind: "distribution",
+    request_id: id(23, index + 101),
+    total,
+    undone_at: null as string | null,
+    workspace_id: demoWorkspaceId,
+  }));
+  const moneyMovements: Row<"money_movements">[] = separations.flatMap(({ at, items }, index) =>
+    items.flatMap((amount, position) =>
+      amount
+        ? [
+            {
+              amount,
+              created_at: instant(at),
+              destination_id: destinationId(position + 1),
+              distribution_id: id(23, index + 1),
+              expense_id: null,
+              id: id(24, index * 10 + position + 1),
+              workspace_id: demoWorkspaceId,
+            },
+          ]
+        : [],
+    ),
+  );
+  const balanceChecks: Row<"balance_checks">[] = [
+    {
+      amount: 18500,
+      checked_on: day(-10),
+      created_at: instant(-10),
+      created_by: demoUserId,
+      day_paid: 0,
+      day_received: 0,
+      day_third_party: 0,
+      estimated_amount: null,
+      id: id(26, 1),
+      third_party_amount: 1500,
+      workspace_id: demoWorkspaceId,
+    },
+  ];
+  const debts: Row<"debts">[] = [
+    {
+      ...audit,
+      balance: 3840,
+      due_day: Number(day(12).slice(8, 10)),
+      id: id(25, 1),
+      initial_balance: 6000,
+      installment: 420,
+      monthly_rate: 2.9,
+      name: "Financiamento da câmera",
+    },
+  ];
+  const financialPlans: Row<"financial_plans">[] = [
+    {
+      ...audit,
+      company_spending: 3200,
+      personal_spending: 1800,
+      profile: "balanced",
+    },
+  ];
+
   return {
     activity_events: activityEvents,
     api_keys: apiKeys,
+    balance_checks: balanceChecks,
     charges,
     client_directory: clientDirectory,
     client_report_documents: [] as Row<"client_report_documents">[],
@@ -1351,13 +1463,18 @@ export function buildDemoDataset(today: string) {
     client_entities: clientEntities,
     client_services: clientServices,
     clients,
+    debts,
     domains,
     expense_categories: expenseCategories,
     expense_suggestion_dismissals: [] as Row<"expense_suggestion_dismissals">[],
     expenses,
+    financial_plans: financialPlans,
     fiscal_documents: [],
     import_jobs: [],
     manual_alerts: manualAlerts,
+    money_destinations: moneyDestinations,
+    money_distributions: moneyDistributions,
+    money_movements: moneyMovements,
     own_product_skips: [] as Row<"own_product_skips">[],
     own_products: ownProducts,
     profiles,

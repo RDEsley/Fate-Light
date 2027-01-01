@@ -253,6 +253,56 @@ export type Database = {
           },
         ]
       }
+      balance_checks: {
+        Row: {
+          amount: number
+          checked_on: string
+          created_at: string
+          created_by: string | null
+          day_paid: number
+          day_received: number
+          day_third_party: number
+          estimated_amount: number | null
+          id: string
+          third_party_amount: number
+          workspace_id: string
+        }
+        Insert: {
+          amount: number
+          checked_on: string
+          created_at?: string
+          created_by?: string | null
+          day_paid?: number
+          day_received?: number
+          day_third_party?: number
+          estimated_amount?: number | null
+          id?: string
+          third_party_amount?: number
+          workspace_id: string
+        }
+        Update: {
+          amount?: number
+          checked_on?: string
+          created_at?: string
+          created_by?: string | null
+          day_paid?: number
+          day_received?: number
+          day_third_party?: number
+          estimated_amount?: number | null
+          id?: string
+          third_party_amount?: number
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "balance_checks_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       charges: {
         Row: {
           additional_fee: number
@@ -1262,6 +1312,104 @@ export type Database = {
           },
         ]
       }
+      debt_payments: {
+        Row: {
+          amount: number
+          debt_id: string
+          expense_id: string
+          interest: number
+          paid_on: string
+          principal: number
+          workspace_id: string
+        }
+        Insert: {
+          amount: number
+          debt_id: string
+          expense_id: string
+          interest: number
+          paid_on: string
+          principal: number
+          workspace_id: string
+        }
+        Update: {
+          amount?: number
+          debt_id?: string
+          expense_id?: string
+          interest?: number
+          paid_on?: string
+          principal?: number
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "debt_payments_debt_fk"
+            columns: ["workspace_id", "debt_id"]
+            isOneToOne: false
+            referencedRelation: "debts"
+            referencedColumns: ["workspace_id", "id"]
+          },
+          {
+            foreignKeyName: "debt_payments_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      debts: {
+        Row: {
+          balance: number
+          created_at: string
+          created_by: string | null
+          due_day: number
+          id: string
+          initial_balance: number
+          installment: number
+          monthly_rate: number
+          name: string
+          updated_at: string
+          updated_by: string | null
+          workspace_id: string
+        }
+        Insert: {
+          balance: number
+          created_at?: string
+          created_by?: string | null
+          due_day: number
+          id?: string
+          initial_balance: number
+          installment: number
+          monthly_rate?: number
+          name: string
+          updated_at?: string
+          updated_by?: string | null
+          workspace_id: string
+        }
+        Update: {
+          balance?: number
+          created_at?: string
+          created_by?: string | null
+          due_day?: number
+          id?: string
+          initial_balance?: number
+          installment?: number
+          monthly_rate?: number
+          name?: string
+          updated_at?: string
+          updated_by?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "debts_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       domains: {
         Row: {
           auto_renew: boolean
@@ -1448,6 +1596,7 @@ export type Database = {
           company_paid_amount: number | null
           created_at: string
           created_by: string
+          debt_id: string | null
           description: string
           domain_id: string | null
           domain_renewal_on: string | null
@@ -1482,6 +1631,7 @@ export type Database = {
           company_paid_amount?: number | null
           created_at?: string
           created_by?: string
+          debt_id?: string | null
           description: string
           domain_id?: string | null
           domain_renewal_on?: string | null
@@ -1516,6 +1666,7 @@ export type Database = {
           company_paid_amount?: number | null
           created_at?: string
           created_by?: string
+          debt_id?: string | null
           description?: string
           domain_id?: string | null
           domain_renewal_on?: string | null
@@ -1556,6 +1707,13 @@ export type Database = {
             referencedColumns: ["workspace_id", "id"]
           },
           {
+            foreignKeyName: "expenses_debt_fk"
+            columns: ["workspace_id", "debt_id"]
+            isOneToOne: false
+            referencedRelation: "debts"
+            referencedColumns: ["workspace_id", "id"]
+          },
+          {
             foreignKeyName: "expenses_domain_fk"
             columns: ["workspace_id", "domain_id"]
             isOneToOne: false
@@ -1580,6 +1738,47 @@ export type Database = {
             foreignKeyName: "expenses_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      financial_plans: {
+        Row: {
+          company_spending: number | null
+          created_at: string
+          created_by: string | null
+          personal_spending: number | null
+          profile: string
+          updated_at: string
+          updated_by: string | null
+          workspace_id: string
+        }
+        Insert: {
+          company_spending?: number | null
+          created_at?: string
+          created_by?: string | null
+          personal_spending?: number | null
+          profile?: string
+          updated_at?: string
+          updated_by?: string | null
+          workspace_id: string
+        }
+        Update: {
+          company_spending?: number | null
+          created_at?: string
+          created_by?: string | null
+          personal_spending?: number | null
+          profile?: string
+          updated_at?: string
+          updated_by?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_plans_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
             referencedRelation: "workspaces"
             referencedColumns: ["id"]
           },
@@ -1891,6 +2090,155 @@ export type Database = {
           },
         ]
       }
+      money_destinations: {
+        Row: {
+          active: boolean
+          balance: number
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          monthly_plan: number | null
+          name: string
+          target_amount: number | null
+          target_date: string | null
+          updated_at: string
+          updated_by: string | null
+          workspace_id: string
+        }
+        Insert: {
+          active?: boolean
+          balance?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          monthly_plan?: number | null
+          name: string
+          target_amount?: number | null
+          target_date?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          workspace_id: string
+        }
+        Update: {
+          active?: boolean
+          balance?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          monthly_plan?: number | null
+          name?: string
+          target_amount?: number | null
+          target_date?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "money_destinations_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      money_distributions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          request_id: string
+          total: number
+          undone_at: string | null
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          request_id: string
+          total: number
+          undone_at?: string | null
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          request_id?: string
+          total?: number
+          undone_at?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "money_distributions_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      money_movements: {
+        Row: {
+          amount: number
+          created_at: string
+          destination_id: string
+          distribution_id: string | null
+          expense_id: string | null
+          id: string
+          workspace_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          destination_id: string
+          distribution_id?: string | null
+          expense_id?: string | null
+          id?: string
+          workspace_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          destination_id?: string
+          distribution_id?: string | null
+          expense_id?: string | null
+          id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "money_movements_destination_fk"
+            columns: ["workspace_id", "destination_id"]
+            isOneToOne: false
+            referencedRelation: "money_destinations"
+            referencedColumns: ["workspace_id", "id"]
+          },
+          {
+            foreignKeyName: "money_movements_distribution_fk"
+            columns: ["workspace_id", "distribution_id"]
+            isOneToOne: false
+            referencedRelation: "money_distributions"
+            referencedColumns: ["workspace_id", "id"]
+          },
+          {
+            foreignKeyName: "money_movements_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       own_product_skips: {
         Row: {
           created_at: string
@@ -2086,6 +2434,41 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "services_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      third_party_releases: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          id: string
+          request_id: string
+          workspace_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          request_id: string
+          workspace_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          request_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "third_party_releases_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
@@ -2811,6 +3194,15 @@ export type Database = {
           created: boolean
         }[]
       }
+      create_debt_expense: {
+        Args: {
+          p_amount: number
+          p_debt_id: string
+          p_due_date: string
+          p_recurring: boolean
+        }
+        Returns: Json
+      }
       create_expense_with_recurrence: {
         Args: {
           p_amount: number
@@ -2884,6 +3276,20 @@ export type Database = {
           due_this_week: number
           due_today: number
           overdue: number
+        }[]
+      }
+      financial_position: {
+        Args: { p_workspace_id: string }
+        Returns: {
+          available: number
+          balance: number
+          checked_amount: number
+          checked_on: string
+          paid: number
+          received: number
+          released: number
+          separated: number
+          third_party: number
         }[]
       }
       get_current_account_gate: {
@@ -2961,6 +3367,15 @@ export type Database = {
         Returns: Json
       }
       purge_expired_agent_data: { Args: never; Returns: undefined }
+      record_balance_check: {
+        Args: {
+          p_amount: number
+          p_checked_on: string
+          p_third_party: number
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
       record_guest_agent_run: {
         Args: {
           p_duration_ms: number
@@ -3000,6 +3415,10 @@ export type Database = {
         }
         Returns: string
       }
+      release_third_party_money: {
+        Args: { p_amount: number; p_request_id: string; p_workspace_id: string }
+        Returns: Json
+      }
       request_current_account_lifecycle: {
         Args: { p_request_type: string }
         Returns: {
@@ -3026,6 +3445,15 @@ export type Database = {
       restore_single_service_charges: {
         Args: { p_service_id: string }
         Returns: string
+      }
+      separate_money: {
+        Args: {
+          p_items: Json
+          p_request_id: string
+          p_total?: number
+          p_workspace_id: string
+        }
+        Returns: Json
       }
       set_client_service_installments: {
         Args: { p_installment_count: number; p_service_id: string }
@@ -3060,6 +3488,18 @@ export type Database = {
         }
         Returns: Json
       }
+      start_financial_plan: {
+        Args: {
+          p_amount: number
+          p_checked_on: string
+          p_company_spending?: number
+          p_personal_spending?: number
+          p_profile: string
+          p_third_party: number
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
       stop_expense_recurrence: { Args: { p_expense_id: string }; Returns: Json }
       transfer_client_data: {
         Args: {
@@ -3067,6 +3507,10 @@ export type Database = {
           p_source_client_id: string
           p_target_client_id: string
         }
+        Returns: Json
+      }
+      undo_money_distribution: {
+        Args: { p_distribution_id: string }
         Returns: Json
       }
       update_client_service: {

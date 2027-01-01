@@ -422,6 +422,24 @@ Produtos da própria empresa que geram receita ([ADR-0043](adr/0043-own-products
 com o mês de referência em `product_month`. `expenses.product_id` e `domains.product_id` ligam
 custos ao produto. `own_product_skips` guarda os meses marcados como sem receita.
 
+### Planejamento do dinheiro (ADR-0044)
+
+| Tabela                 | Papel                                                                                           |
+| ---------------------- | ----------------------------------------------------------------------------------------------- |
+| `financial_plans`      | Um por workspace: perfil e gasto mensal corrigido (nulo usa a estimativa).                      |
+| `balance_checks`       | Saldo informado, data, dinheiro de terceiros e o que já estava registrado no dia.               |
+| `third_party_releases` | Verba ou repasse já usado; sai do saldo e do dinheiro de terceiros.                             |
+| `money_destinations`   | Destino com saldo (`check >= 0`), meta, prazo e plano mensal. Só objetivos são criados à mão.   |
+| `money_distributions`  | Separação, depósito ou retirada; `request_id` único por workspace; `undone_at` quando desfeita. |
+| `money_movements`      | Movimento de um destino, vindo de uma separação ou de uma despesa paga.                         |
+| `debts`                | Dívida com saldo devedor, juros ao mês, parcela e dia.                                          |
+| `debt_payments`        | Juros e abatimento de cada despesa paga com `expenses.debt_id`.                                 |
+
+RLS forçada por workspace. Saldo de destino, separação, movimento, conferência e baixa de verba não
+têm escrita direta: mudam por `start_financial_plan`, `record_balance_check`,
+`release_third_party_money`, `separate_money`, `undo_money_distribution` e pelo gatilho de
+`expenses`. Saldo e disponível são derivados por `financial_position`, nunca armazenados.
+
 ### `expense_suggestion_dismissals`
 
 Sugestões de recorrência que o usuário dispensou, pela assinatura da despesa (cliente e descrição
