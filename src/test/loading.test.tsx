@@ -45,4 +45,14 @@ describe("Loading", () => {
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     navigation.pathname = "/login";
   });
+
+  it("toda tela do menu mantém a moldura enquanto carrega", () => {
+    for (const pathname of ["/financeiro/organizar", "/produtos", "/extrato", "/importar"]) {
+      navigation.pathname = pathname;
+      const { unmount } = render(<Loading />);
+      expect(screen.getByRole("navigation", { name: "Navegação principal" })).toBeInTheDocument();
+      unmount();
+    }
+    navigation.pathname = "/login";
+  });
 });
