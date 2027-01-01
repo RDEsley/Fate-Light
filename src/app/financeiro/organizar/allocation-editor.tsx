@@ -252,7 +252,7 @@ export function AllocationEditor({
             </li>
           </ul>
           <p className="planning-note">
-            Nada é pago nem transferido por aqui. As contas ficam na lista do Financeiro para você
+            Nada é pago nem transferido por aqui. As contas ficam na lista do Planejamento para você
             pagar uma a uma, e o dinheiro continua onde está até você mover no seu banco.
           </p>
           <Form action={formAction} state={state}>

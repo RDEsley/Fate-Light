@@ -32,7 +32,7 @@ export default async function OrganizePage({
     <AccountShell
       actions={
         <Link className="button button--ghost" href={"/financeiro" as Route}>
-          <Icon className="size-4" name="arrow-left" /> Financeiro
+          <Icon className="size-4" name="arrow-left" /> Planejamento
         </Link>
       }
       description="Veja a sugestão, ajuste como quiser e confirme. Nada é pago automaticamente."
@@ -52,7 +52,7 @@ export default async function OrganizePage({
       ) : (
         <EmptyState icon="wallet" title="Nada disponível para separar">
           Tudo que há na conta já tem destino ou é de clientes. Registre um recebimento ou confira o
-          saldo no Financeiro.
+          saldo no Planejamento.
         </EmptyState>
       )}
     </AccountShell>

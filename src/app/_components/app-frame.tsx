@@ -26,47 +26,58 @@ import { FinancialPrivacyToggle } from "./financial-privacy";
 
 type NavItem = { href: Route; icon: IconName; label: string };
 
+type NavEntry = NavItem & { children?: NavItem[] };
+type NavGroup = { items: NavEntry[]; label: string | null };
+
+const overviewItem: NavItem = { href: "/dashboard", icon: "dashboard", label: "Visão geral" };
+const clientsItem: NavItem = { href: "/clientes", icon: "users", label: "Clientes" };
+const servicesItem: NavItem = { href: "/servicos", icon: "briefcase", label: "Serviços" };
+const chargesItem: NavItem = { href: "/cobrancas", icon: "receipt", label: "Cobranças" };
+
 /**
- * Menu principal. Telas que são outra forma de ver uma seção entram como subitem dela e só
- * aparecem com a seção aberta (Extrato dentro de Relatórios); Importar, de uso esporádico,
- * fica no rodapé do menu.
+ * Menu principal, por assunto: o dinheiro, o que é cadastrado e o que apoia o uso do sistema.
+ * Produtos próprios é uma variação de Serviços e só aparece com a seção aberta.
  */
-const navigation: (NavItem & { children?: NavItem[] })[] = [
-  { href: "/dashboard", icon: "dashboard", label: "Visão geral" },
-  { href: "/clientes", icon: "users", label: "Clientes" },
+const navigation: NavGroup[] = [
+  { items: [overviewItem], label: null },
   {
-    children: [{ href: "/produtos" as Route, icon: "trend-up", label: "Produtos próprios" }],
-    href: "/servicos",
-    icon: "briefcase",
-    label: "Serviços",
+    items: [
+      chargesItem,
+      { href: "/despesas", icon: "wallet", label: "Despesas" },
+      { href: "/financeiro" as Route, icon: "swap", label: "Planejamento" },
+      { href: "/extrato", icon: "table", label: "Extrato" },
+    ],
+    label: "Financeiro",
   },
-  { href: "/cobrancas", icon: "receipt", label: "Cobranças" },
-  { href: "/despesas", icon: "wallet", label: "Despesas" },
-  { href: "/financeiro" as Route, icon: "swap", label: "Financeiro" },
-  { href: "/dominios", icon: "globe", label: "Domínios" },
   {
-    children: [{ href: "/extrato", icon: "table", label: "Extrato" }],
-    href: "/relatorios",
-    icon: "file",
-    label: "Relatórios",
+    items: [
+      clientsItem,
+      {
+        ...servicesItem,
+        children: [{ href: "/produtos" as Route, icon: "trend-up", label: "Produtos próprios" }],
+      },
+      { href: "/dominios", icon: "globe", label: "Domínios" },
+    ],
+    label: "Cadastros",
   },
-  { href: "/alertas", icon: "bell", label: "Alertas" },
+  {
+    items: [
+      { href: "/alertas", icon: "bell", label: "Alertas" },
+      { href: "/relatorios", icon: "file", label: "Relatórios" },
+      { href: "/importar", icon: "upload", label: "Importar dados" },
+    ],
+    label: "Sistema",
+  },
 ];
 
-const importNavigation: NavItem = { href: "/importar", icon: "upload", label: "Importar dados" };
-
-/** As quatro primeiras ficam na barra do celular; o resto abre em "Mais". */
-const mobileTabs = navigation.slice(0, 4);
+/** Ficam na barra do celular; o resto abre em "Mais". */
+const mobileTabs = [overviewItem, clientsItem, servicesItem, chargesItem];
 
 function isActivePath(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-const adminNavigation: (typeof navigation)[number] = {
-  href: "/admin",
-  icon: "shield",
-  label: "Administração",
-};
+const adminItem: NavEntry = { href: "/admin", icon: "shield", label: "Administração" };
 
 const shellKey = "fate-light:shell";
 const dismissedKey = "fate-light:dismissed-alerts";
@@ -277,74 +288,77 @@ export function AppFrame({
           </button>
         </div>
 
-        <nav aria-label="Navegação principal" className="mt-8 flex-1 space-y-2">
-          {(platformAdmin ? [...navigation, adminNavigation] : navigation).map((item) => {
-            const children = "children" in item ? (item.children ?? []) : [];
-            const active = isActivePath(pathname, item.href);
-            const sectionOpen =
-              active || children.some((child) => isActivePath(pathname, child.href));
-            return (
-              <div key={item.href}>
-                <Link
-                  aria-current={active ? "page" : undefined}
-                  className={`group relative flex min-h-12 items-center gap-4 rounded-xl border-2 px-4 font-bold ${active ? "border-brand-strong/35 bg-brand-soft text-brand-strong shadow-[2px_2px_0_rgba(22,155,136,.12)]" : "text-muted hover:border-line hover:text-foreground border-transparent hover:bg-white"}`}
-                  data-tour={`nav-${item.href.slice(1)}`}
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  title={collapsed ? item.label : undefined}
-                >
-                  <Icon className="size-[1.35rem] shrink-0" name={item.icon} />
-                  {!collapsed ? <span>{item.label}</span> : null}
-                  {item.href === "/alertas" && attentionTotal ? (
-                    <span
-                      className={`${collapsed ? "absolute -mt-6 ml-5" : "ml-auto"} bg-negative grid min-w-5 place-items-center rounded-full px-1.5 text-[0.65rem] leading-5 text-white`}
-                    >
-                      {attentionTotal > 99 ? "99+" : attentionTotal}
-                    </span>
-                  ) : null}
-                </Link>
-                {sectionOpen && children.length ? (
-                  <ul className={collapsed ? "mt-1 space-y-1" : "nav-subitems"}>
-                    {children.map((child) => {
-                      const childActive = isActivePath(pathname, child.href);
-                      return (
-                        <li key={child.href}>
-                          <Link
-                            aria-current={childActive ? "page" : undefined}
-                            className="nav-subitem"
-                            data-collapsed={collapsed ? "" : undefined}
-                            href={child.href}
-                            onClick={() => setMobileOpen(false)}
-                            title={collapsed ? child.label : undefined}
+        <nav aria-label="Navegação principal" className="main-nav">
+          {navigation.map((group, index) => (
+            <div className="main-nav__group" key={group.label ?? "inicio"}>
+              {group.label ? (
+                <p className={collapsed ? "sr-only" : "main-nav__title"} id={`nav-group-${index}`}>
+                  {group.label}
+                </p>
+              ) : null}
+              <ul aria-labelledby={group.label ? `nav-group-${index}` : undefined}>
+                {(platformAdmin && group.label === "Sistema"
+                  ? [...group.items, adminItem]
+                  : group.items
+                ).map((item) => {
+                  const children = item.children ?? [];
+                  const active = isActivePath(pathname, item.href);
+                  const sectionOpen =
+                    active || children.some((child) => isActivePath(pathname, child.href));
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        aria-current={active ? "page" : undefined}
+                        className="main-nav__item"
+                        data-collapsed={collapsed ? "" : undefined}
+                        data-tour={`nav-${item.href.slice(1)}`}
+                        href={item.href}
+                        onClick={() => setMobileOpen(false)}
+                        title={collapsed ? item.label : undefined}
+                      >
+                        <Icon className="size-5 shrink-0" name={item.icon} />
+                        {!collapsed ? <span>{item.label}</span> : null}
+                        {item.href === "/alertas" && attentionTotal ? (
+                          <span
+                            className={`${collapsed ? "absolute top-0 right-1" : "ml-auto"} bg-negative grid min-w-5 place-items-center rounded-full px-1.5 text-[0.65rem] leading-5 text-white`}
                           >
-                            <Icon className="size-[1.1rem] shrink-0" name={child.icon} />
-                            {!collapsed ? <span>{child.label}</span> : null}
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : null}
-              </div>
-            );
-          })}
+                            {attentionTotal > 99 ? "99+" : attentionTotal}
+                          </span>
+                        ) : null}
+                      </Link>
+                      {sectionOpen && children.length ? (
+                        <ul className={collapsed ? "mt-1 space-y-1" : "nav-subitems"}>
+                          {children.map((child) => {
+                            const childActive = isActivePath(pathname, child.href);
+                            return (
+                              <li key={child.href}>
+                                <Link
+                                  aria-current={childActive ? "page" : undefined}
+                                  className="nav-subitem"
+                                  data-collapsed={collapsed ? "" : undefined}
+                                  href={child.href}
+                                  onClick={() => setMobileOpen(false)}
+                                  title={collapsed ? child.label : undefined}
+                                >
+                                  <Icon className="size-[1.1rem] shrink-0" name={child.icon} />
+                                  {!collapsed ? <span>{child.label}</span> : null}
+                                </Link>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
         </nav>
 
-        <div className="border-line mt-3 border-t pt-3">
+        <div className="main-nav__footer">
           {/* O visitante da demonstração e a moldura de carregamento não recebem o convite. */}
           {guest || loading ? null : <DonationInvite compact={collapsed} />}
-          <Link
-            aria-current={isActivePath(pathname, importNavigation.href) ? "page" : undefined}
-            className="nav-subitem nav-subitem--footer"
-            data-collapsed={collapsed ? "" : undefined}
-            data-tour="nav-importar"
-            href={importNavigation.href}
-            onClick={() => setMobileOpen(false)}
-            title={collapsed ? importNavigation.label : undefined}
-          >
-            <Icon className="size-5 shrink-0" name={importNavigation.icon} />
-            {!collapsed ? <span>{importNavigation.label}</span> : null}
-          </Link>
           <button
             aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
             className="text-muted hover:bg-brand-soft hidden min-h-11 w-full items-center gap-3 rounded-xl px-3 font-bold lg:flex"
@@ -597,11 +611,7 @@ export function AppFrame({
           ) : null}
           {/* Acima do conteúdo: a animação de entrada cria um contexto de empilhamento em cada
               bloco, e o menu aberto pelas ações do topo ficava por baixo da lista. */}
-          <div
-            className="page-header"
-            data-animate="enter"
-            hidden={loading}
-          >
+          <div className="page-header" data-animate="enter" hidden={loading}>
             <div className="page-header__text">
               <div className="page-header__title">
                 <h1>{title}</h1>

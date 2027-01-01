@@ -40,7 +40,7 @@ import {
 } from "./planning-forms";
 import { Simulator } from "./simulator";
 
-export const metadata: Metadata = { title: "Financeiro" };
+export const metadata: Metadata = { title: "Planejamento financeiro" };
 
 const billLimit = 8;
 
@@ -75,7 +75,7 @@ export default async function PlanningPage({
 
   if (planning.error || !planning.started || !position) {
     return (
-      <AccountShell description={description} title="Financeiro">
+      <AccountShell description={description} title="Planejamento financeiro">
         <MvpStatusMessage status={parameters.status} />
         {planning.error ? (
           <p className="feedback-banner feedback-banner--error" role="alert">
@@ -117,7 +117,7 @@ export default async function PlanningPage({
         ) : null
       }
       description={description}
-      title="Financeiro"
+      title="Planejamento financeiro"
     >
       <MvpStatusMessage status={parameters.status} />
 
