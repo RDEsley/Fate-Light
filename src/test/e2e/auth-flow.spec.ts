@@ -352,7 +352,10 @@ test.describe("authenticated MVP journey", () => {
       .filter({ hasText: "Ferramenta mensal" })
       .filter({ has: page.getByRole("button", { name: "Pagar Ferramenta mensal" }) });
     await expect(paidMonthly).toBeVisible();
-    // Próxima ocorrência pendente nasce automaticamente.
+    // A próxima ocorrência nasce sozinha, no mês seguinte: fora do recorte em que a lista abre.
+    await expect(pendingMonthly).toHaveCount(0);
+    await page.getByRole("link", { exact: true, name: "Tudo" }).click();
+    await expect(page).toHaveURL(/period=all/);
     await expect(pendingMonthly).toBeVisible();
     await openRecord(pendingMonthly, "Ferramenta mensal");
     await pendingMonthly.getByRole("button", { name: "Parar repetição" }).click();
